@@ -2,7 +2,7 @@ node_modules
 .pnpm-store
 .next
 backend
-data
+/data
 output
 public/sidebar-drafts.html
 tsconfig.tsbuildinfo

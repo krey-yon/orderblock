@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>27 · Review when you open — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./26-simple-cli.html">← prev</a>
+      ·
+      <a href="./28-incremental-review.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 27</p>
+  <h1>Review when you open</h1>
+  <p class="lede">Open a PR → pra.review enqueues. New commits re-run only if you opt into every_push cadence.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>queueReviewFromOpenedPullRequest only on opened; synchronize returns null. Cadence/once-per-head unwired. Webhook still 202-drop.</p>
+    <ul><li>src/work/queue-review-opened.ts</li><li>src/review/pull-request-lifecycle.ts</li><li>src/review/review-cadence.ts</li><li>src/review/review-once.ts</li><li>src/app/index.ts</li></ul>
+    <p><strong>Prior art:</strong> Opened helper + cadence stubs; verify sync pattern; pr-agent auto pr_actions.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO as part of 16 wiring — not a second automation system. acceptWebhook on pull_request:opened → queueReviewFromOpenedPullRequest → insertWorkAndEnqueue (already planned in 16). For synchronize: extend the opened helper (or thin sibling) to return a review WorkItem only when feature review mode is auto AND shouldReviewPush({ cadence, mode, isFirstHead }) is true; default cadence once → sync does nothing after first head; every_push opt-in via existing config cadence — do not reinvent pr_actions lists. Closed/refused stay refuse. Dedupe via delivery_id (16) + headSha once-check (28 thin store if needed). Do not auto-queue triage|verify (23 hide).</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Opened helper already exists — wire, don't rewrite</li><li>Cadence module already encodes once vs every_push</li><li>Sync opt-in matches upstream PR-Agent handle_push_trigger feel without copying it</li><li>Keeps App+webhook single path (Coolify/Compose)</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Blocked on 16 acceptWebhook enqueue</li><li>isFirstHead needs durable head memory (pairs with 28 thin sha) or sync once is wrong after restart</li><li>every_push cost/noise if operators flip cadence carelessly</li><li>Must not accidentally enqueue describe/ask on every push</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/github/webhook/dispatch-webhook.ts</li><li>src/app/index.ts</li><li>src/work/queue-review-opened.ts</li><li>src/review/pull-request-lifecycle.ts</li><li>src/review/review-cadence.ts</li><li>src/review/review-once.ts</li><li>src/config/config.ts</li><li>src/work/work-enqueue.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Auto-review on opened is the Coolify/App promise — one webhook path, not a second automation product. Sync must stay cadence opt-in (once default) so every_push does not fake breadth or burn quota. Wire inside 16; do not invent a parallel trigger system.
+    </div>
+    <p><strong>PoC scope:</strong> acceptWebhook pull_request:opened → queueReviewFromOpenedPullRequest → insertWorkAndEnqueue (part of 16). synchronize → review WorkItem only when feature mode=auto AND shouldReviewPush({ cadence, mode, isFirstHead }); default cadence once → no second job after first head; every_push via existing config only. Closed/refused stay refuse. No triage|verify auto-queue (23).</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Blocked on 16 acceptWebhook enqueue</li><li>isFirstHead wrong after restart without durable last-sha (28 thin)</li><li>every_push noise/cost if operators flip cadence carelessly</li><li>Must not enqueue describe/ask on push</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Auto</p>
+    <p><strong>Headline:</strong> Open the PR. Review starts.</p>
+    <p><strong>Support:</strong> Opened fires once on your App webhook. Sync stays quiet unless cadence is every_push. Closed never queues. No second automation product.</p>
+    <p><strong>CTA:</strong> Wire opened</p>
+    <p><strong>Visual:</strong> Coolify/App automation truth on cream — not an Automations dashboard. Geist Mono for pull_request:opened → pra.review and cadence once|every_push; white flow strip with #e3dbce rules: open → enqueue; copper on the opened arrow only; owl docs-optional; never multi-trigger grids, never auto-describe/ask on push, never Action workflow screenshots, never triage|verify auto chips.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+pull_request · your App webhook
+────────────────────────────────
+opened + auto
+  → queueReviewFromOpenedPullRequest
+  → insertWorkAndEnqueue → pra.review
+
+synchronize
+  cadence=once     → no second job
+  cadence=every_push + auto → new head → pra.review
+
+closed / refused → never enqueue
+
+One path. Your box. Sync is opt-in.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> opened → pra.review enqueued; synchronize with cadence=once → no second job; every_push+auto → new head enqueues review; closed never enqueues.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Wire with 16: acceptWebhook opened → queueReviewFromOpenedPullRequest → enqueue</p></li><li><span class="n">02</span><p>Extend sync only when mode=auto AND shouldReviewPush({ cadence, mode, isFirstHead })</p></li><li><span class="n">03</span><p>Default cadence once — every_push only via existing config; closed stays refuse</p></li><li><span class="n">04</span><p>Never auto-queue describe/ask or triage|verify; brand opened default + sync opt-in</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You open a PR and a review job appears. Push does nothing until you flip cadence. Closed stays quiet.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

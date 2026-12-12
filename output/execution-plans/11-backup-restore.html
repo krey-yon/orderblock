@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>11 · Backup on your host — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./10-restart-update.html">← prev</a>
+      ·
+      <a href="./12-managed-proxy-tips.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 11</p>
+  <h1>Backup on your host</h1>
+  <p class="lede">Host script + docs: archive .env, models.json, and a Postgres dump. No Backup panel.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No backup/restore. Durable state: Postgres volume pra-postgres + host .env. Settings env-driven. Compose no env_file. Admin/wizard persistence not built.</p>
+    <ul><li>docker-compose.yml</li><li>.gitignore</li><li>src/config/config.ts</li><li>models.json.example</li><li>dev/mock.env</li></ul>
+    <p><strong>Prior art:</strong> Coolify backups; PR-Agent .secrets.toml; wizard env files as backup unit</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin host script + docs: backup.sh archives .env, models.json, pg_dump. No panel Backup UI.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Covers env/models/DB</li><li>Works with cron</li><li>Cheap to verify</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Must schedule</li><li>Not volume clone</li><li>Tar holds secrets</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>scripts/backup.sh</li><li>docs/backup.md</li><li>docker-compose.yml</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — VM rebuild safety via host backup.sh+docs; no Backup panel.
+    </div>
+    <p><strong>PoC scope:</strong> scripts/backup.sh tar .env+models.json+pg_dump; docs/backup.md; cron tip.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Tar holds secrets</li><li>Wizard path may move</li><li>Expect one-click UI</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Docs tip</p>
+    <p><strong>Headline:</strong> Back up on your host.</p>
+    <p><strong>Support:</strong> Run backup.sh. It tars your .env, models.json, and a pg_dump. Cron it if you want. Strivon does not ship a Backup screen.</p>
+    <p><strong>CTA:</strong> Read the tip</p>
+    <p><strong>Visual:</strong> Ops/FAQ tip only — cream paper, white tip box, #e3dbce border; Geist Mono for ./scripts/backup.sh and tar paths; owl in docs chrome; copper never as an in-app Backup button; never sketch a panel Backup/Restore UI.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+FAQ · Backup
+────────────
+No Backup page in Strivon.
+
+  ./scripts/backup.sh
+
+  → strivon-backup-YYYYMMDD.tar.gz
+    .env
+    models.json
+    dump.sql
+
+Restore: stop stack → restore files → restore dump → up.
+Your host. Your cron. Secrets stay in the tar — keep it safe.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Operator runs backup.sh on the host and gets a tar with env, models, and SQL; restore steps are documented.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Ship scripts/backup.sh: pg_dump + tar .env + models.json + dump.sql</p></li><li><span class="n">02</span><p>Brand honest docs/backup.md tip — cream callout, mono commands, no panel UI</p></li><li><span class="n">03</span><p>Optional cron one-liner in the tip; never Admin Backup control</p></li><li><span class="n">04</span><p>Scrub any IA that implies one-click Backup in the product</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You can rebuild a VM from the tar + docs. The panel never pretends to be Coolify backups.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

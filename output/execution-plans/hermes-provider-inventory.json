@@ -1,0 +1,1322 @@
+{
+  "commit": "14c58b599d9c683feab93f99598cd48060aff219",
+  "base_url": "https://github.com/NousResearch/hermes-agent/blob/14c58b599d9c683feab93f99598cd48060aff219/",
+  "registry_count": 34,
+  "registry": [
+    {
+      "id": "nous",
+      "name": "Nous Portal",
+      "auth": "oauth_device_code",
+      "base_url": "DEFAULT_NOUS_INFERENCE_URL",
+      "env_vars": [],
+      "line": 176
+    },
+    {
+      "id": "openai-codex",
+      "name": "OpenAI Codex",
+      "auth": "oauth_external",
+      "base_url": "DEFAULT_CODEX_BASE_URL",
+      "env_vars": [],
+      "line": 180
+    },
+    {
+      "id": "openai-api",
+      "name": "OpenAI API",
+      "base_url": "https://api.openai.com/v1",
+      "env_vars": [
+        "OPENAI_API_KEY"
+      ],
+      "base_url_env_var": "OPENAI_BASE_URL",
+      "auth": "api_key",
+      "line": 181
+    },
+    {
+      "id": "xai-oauth",
+      "name": "xAI Grok OAuth (SuperGrok / Premium+)",
+      "auth": "oauth_external",
+      "base_url": "DEFAULT_XAI_OAUTH_BASE_URL",
+      "env_vars": [],
+      "line": 182
+    },
+    {
+      "id": "qwen-oauth",
+      "name": "Qwen OAuth",
+      "auth": "oauth_external",
+      "base_url": "DEFAULT_QWEN_BASE_URL",
+      "env_vars": [],
+      "line": 185
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "base_url": "http://127.0.0.1:1234/v1",
+      "env_vars": [
+        "LM_API_KEY"
+      ],
+      "base_url_env_var": "LM_BASE_URL",
+      "auth": "api_key",
+      "line": 186
+    },
+    {
+      "id": "zai",
+      "name": "Z.AI / GLM",
+      "base_url": "https://api.z.ai/api/paas/v4",
+      "env_vars": [
+        "GLM_API_KEY",
+        "ZAI_API_KEY",
+        "Z_AI_API_KEY"
+      ],
+      "base_url_env_var": "GLM_BASE_URL",
+      "auth": "api_key",
+      "line": 187
+    },
+    {
+      "id": "kimi-coding",
+      "name": "Kimi / Moonshot",
+      "base_url": "https://api.moonshot.ai/v1",
+      "env_vars": [
+        "KIMI_API_KEY",
+        "KIMI_CODING_API_KEY"
+      ],
+      "base_url_env_var": "KIMI_BASE_URL",
+      "auth": "api_key",
+      "line": 191
+    },
+    {
+      "id": "kimi-coding-cn",
+      "name": "Kimi / Moonshot (China)",
+      "base_url": "https://api.moonshot.cn/v1",
+      "env_vars": [
+        "KIMI_CN_API_KEY"
+      ],
+      "base_url_env_var": "",
+      "auth": "api_key",
+      "line": 193
+    },
+    {
+      "id": "stepfun",
+      "name": "StepFun Step Plan",
+      "base_url": "STEPFUN_STEP_PLAN_INTL_BASE_URL",
+      "env_vars": [
+        "STEPFUN_API_KEY"
+      ],
+      "base_url_env_var": "STEPFUN_BASE_URL",
+      "auth": "api_key",
+      "line": 194
+    },
+    {
+      "id": "arcee",
+      "name": "Arcee AI",
+      "base_url": "https://api.arcee.ai/api/v1",
+      "env_vars": [
+        "ARCEEAI_API_KEY"
+      ],
+      "base_url_env_var": "ARCEE_BASE_URL",
+      "auth": "api_key",
+      "line": 195
+    },
+    {
+      "id": "gmi",
+      "name": "GMI Cloud",
+      "base_url": "https://api.gmi-serving.com/v1",
+      "env_vars": [
+        "GMI_API_KEY"
+      ],
+      "base_url_env_var": "GMI_BASE_URL",
+      "auth": "api_key",
+      "line": 196
+    },
+    {
+      "id": "actual",
+      "name": "Actual Computer",
+      "base_url": "DEFAULT_ACTUAL_BASE_URL",
+      "env_vars": [
+        "ACTUAL_API_KEY"
+      ],
+      "base_url_env_var": "ACTUAL_BASE_URL",
+      "auth": "api_key",
+      "line": 197
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "base_url": "https://api.minimax.io/anthropic",
+      "env_vars": [
+        "MINIMAX_API_KEY"
+      ],
+      "base_url_env_var": "MINIMAX_BASE_URL",
+      "auth": "api_key",
+      "line": 198
+    },
+    {
+      "id": "minimax-oauth",
+      "name": "MiniMax (OAuth \u00b7 minimax.io)",
+      "auth": "oauth_minimax",
+      "base_url": "MINIMAX_OAUTH_GLOBAL_INFERENCE",
+      "env_vars": [],
+      "line": 199
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "base_url": "https://api.anthropic.com",
+      "env_vars": [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN"
+      ],
+      "base_url_env_var": "ANTHROPIC_BASE_URL",
+      "auth": "api_key",
+      "line": 210
+    },
+    {
+      "id": "alibaba",
+      "name": "Qwen Cloud",
+      "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "env_vars": [
+        "DASHSCOPE_API_KEY"
+      ],
+      "base_url_env_var": "DASHSCOPE_BASE_URL",
+      "auth": "api_key",
+      "line": 212
+    },
+    {
+      "id": "alibaba-coding-plan",
+      "name": "Alibaba Cloud (Coding Plan)",
+      "base_url": "https://coding-intl.dashscope.aliyuncs.com/v1",
+      "env_vars": [
+        "ALIBABA_CODING_PLAN_API_KEY",
+        "DASHSCOPE_API_KEY"
+      ],
+      "base_url_env_var": "ALIBABA_CODING_PLAN_BASE_URL",
+      "auth": "api_key",
+      "line": 214
+    },
+    {
+      "id": "minimax-cn",
+      "name": "MiniMax (China)",
+      "base_url": "https://api.minimaxi.com/anthropic",
+      "env_vars": [
+        "MINIMAX_CN_API_KEY"
+      ],
+      "base_url_env_var": "MINIMAX_CN_BASE_URL",
+      "auth": "api_key",
+      "line": 216
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "base_url": "https://api.deepseek.com/v1",
+      "env_vars": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "base_url_env_var": "DEEPSEEK_BASE_URL",
+      "auth": "api_key",
+      "line": 218
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "base_url": "https://api.x.ai/v1",
+      "env_vars": [
+        "XAI_API_KEY"
+      ],
+      "base_url_env_var": "XAI_BASE_URL",
+      "auth": "api_key",
+      "line": 219
+    },
+    {
+      "id": "nvidia",
+      "name": "NVIDIA NIM",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "env_vars": [
+        "NVIDIA_API_KEY"
+      ],
+      "base_url_env_var": "NVIDIA_BASE_URL",
+      "auth": "api_key",
+      "line": 220
+    },
+    {
+      "id": "ai-gateway",
+      "name": "Vercel AI Gateway",
+      "base_url": "https://ai-gateway.vercel.sh/v1",
+      "env_vars": [
+        "AI_GATEWAY_API_KEY"
+      ],
+      "base_url_env_var": "AI_GATEWAY_BASE_URL",
+      "auth": "api_key",
+      "line": 221
+    },
+    {
+      "id": "opencode-zen",
+      "name": "OpenCode Zen",
+      "base_url": "https://opencode.ai/zen/v1",
+      "env_vars": [
+        "OPENCODE_ZEN_API_KEY"
+      ],
+      "base_url_env_var": "OPENCODE_ZEN_BASE_URL",
+      "auth": "api_key",
+      "line": 223
+    },
+    {
+      "id": "opencode-go",
+      "name": "OpenCode Go",
+      "base_url": "https://opencode.ai/zen/go/v1",
+      "env_vars": [
+        "OPENCODE_GO_API_KEY"
+      ],
+      "base_url_env_var": "OPENCODE_GO_BASE_URL",
+      "auth": "api_key",
+      "line": 227
+    },
+    {
+      "id": "kilocode",
+      "name": "Kilo Code",
+      "base_url": "https://api.kilo.ai/api/gateway",
+      "env_vars": [
+        "KILOCODE_API_KEY"
+      ],
+      "base_url_env_var": "KILOCODE_BASE_URL",
+      "auth": "api_key",
+      "line": 229
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "base_url": "https://router.huggingface.co/v1",
+      "env_vars": [
+        "HF_TOKEN"
+      ],
+      "base_url_env_var": "HF_BASE_URL",
+      "auth": "api_key",
+      "line": 230
+    },
+    {
+      "id": "xiaomi",
+      "name": "Xiaomi MiMo",
+      "base_url": "https://api.xiaomimimo.com/v1",
+      "env_vars": [
+        "XIAOMI_API_KEY"
+      ],
+      "base_url_env_var": "XIAOMI_BASE_URL",
+      "auth": "api_key",
+      "line": 231
+    },
+    {
+      "id": "tencent-tokenhub",
+      "name": "Tencent TokenHub",
+      "base_url": "https://tokenhub.tencentmaas.com/v1",
+      "env_vars": [
+        "TOKENHUB_API_KEY"
+      ],
+      "base_url_env_var": "TOKENHUB_BASE_URL",
+      "auth": "api_key",
+      "line": 232
+    },
+    {
+      "id": "tencent-tokenplan",
+      "name": "Tencent TokenPlan",
+      "base_url": "https://api.lkeap.cloud.tencent.com/plan/anthropic",
+      "env_vars": [
+        "TOKENPLAN_API_KEY"
+      ],
+      "base_url_env_var": "TOKENPLAN_BASE_URL",
+      "auth": "api_key",
+      "line": 234
+    },
+    {
+      "id": "ollama-cloud",
+      "name": "Ollama Cloud",
+      "base_url": "DEFAULT_OLLAMA_CLOUD_BASE_URL",
+      "env_vars": [
+        "OLLAMA_API_KEY"
+      ],
+      "base_url_env_var": "OLLAMA_BASE_URL",
+      "auth": "api_key",
+      "line": 236
+    },
+    {
+      "id": "bedrock",
+      "name": "AWS Bedrock",
+      "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com",
+      "env_vars": [],
+      "base_url_env_var": "BEDROCK_BASE_URL",
+      "auth": "aws_sdk",
+      "line": 237
+    },
+    {
+      "id": "vertex",
+      "name": "Google Vertex AI",
+      "base_url": "",
+      "env_vars": [],
+      "base_url_env_var": "",
+      "auth": "vertex",
+      "line": 241
+    },
+    {
+      "id": "azure-foundry",
+      "name": "Azure Foundry",
+      "base_url": "",
+      "env_vars": [
+        "AZURE_FOUNDRY_API_KEY"
+      ],
+      "base_url_env_var": "AZURE_FOUNDRY_BASE_URL",
+      "auth": "api_key",
+      "line": 242
+    }
+  ],
+  "plugin_directory_count": 38,
+  "profiles": [
+    {
+      "name": "actual",
+      "aliases": [
+        "actual-computer",
+        "actualcomputer",
+        "aci"
+      ],
+      "display_name": "Actual Computer",
+      "description": "Actual Computer - hosted inference via api.actual.inc, or local offline inference via model.base_url in config.yaml",
+      "signup_url": "https://actual.inc",
+      "env_vars": [
+        "ACTUAL_API_KEY"
+      ],
+      "base_url": "DEFAULT_ACTUAL_BASE_URL",
+      "auth_type": "api_key",
+      "api_mode": "chat_completions",
+      "file": "plugins/model-providers/actual/__init__.py",
+      "line": 82
+    },
+    {
+      "name": "ai-gateway",
+      "aliases": [
+        "vercel",
+        "vercel-ai-gateway",
+        "ai_gateway",
+        "aigateway"
+      ],
+      "env_vars": [
+        "AI_GATEWAY_API_KEY"
+      ],
+      "base_url": "https://ai-gateway.vercel.sh/v1",
+      "default_headers": {
+        "HTTP-Referer": "https://hermes-agent.nousresearch.com",
+        "X-Title": "Hermes Agent"
+      },
+      "default_aux_model": "google/gemini-3-flash",
+      "file": "plugins/model-providers/ai-gateway/__init__.py",
+      "line": 21
+    },
+    {
+      "name": "alibaba",
+      "aliases": [
+        "dashscope",
+        "alibaba-cloud",
+        "qwen-dashscope",
+        "aliyun"
+      ],
+      "env_vars": [
+        "DASHSCOPE_API_KEY"
+      ],
+      "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "file": "plugins/model-providers/alibaba/__init__.py",
+      "line": 22
+    },
+    {
+      "name": "alibaba-cn",
+      "aliases": [
+        "dashscope-cn",
+        "alibaba-cloud-cn"
+      ],
+      "display_name": "Alibaba Cloud DashScope (China)",
+      "description": "Alibaba Cloud DashScope, mainland-China endpoint",
+      "env_vars": [
+        "DASHSCOPE_API_KEY",
+        "DASHSCOPE_CN_BASE_URL"
+      ],
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "file": "plugins/model-providers/alibaba/__init__.py",
+      "line": 27
+    },
+    {
+      "name": "alibaba-token-plan",
+      "aliases": [
+        "dashscope-token-plan"
+      ],
+      "display_name": "Alibaba Cloud (Token Plan)",
+      "description": "Alibaba Cloud Model Studio Token Plan (flat-token tier)",
+      "signup_url": "https://help.aliyun.com/zh/model-studio/",
+      "env_vars": [
+        "ALIBABA_TOKEN_PLAN_API_KEY",
+        "ALIBABA_TOKEN_PLAN_BASE_URL"
+      ],
+      "base_url": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+      "auth_type": "api_key",
+      "file": "plugins/model-providers/alibaba/__init__.py",
+      "line": 35
+    },
+    {
+      "name": "alibaba-token-plan-cn",
+      "aliases": [
+        "dashscope-token-plan-cn"
+      ],
+      "display_name": "Alibaba Cloud (Token Plan, China)",
+      "description": "Alibaba Cloud Model Studio Token Plan, mainland-China endpoint",
+      "signup_url": "https://help.aliyun.com/zh/model-studio/",
+      "env_vars": [
+        "ALIBABA_TOKEN_PLAN_CN_API_KEY",
+        "ALIBABA_TOKEN_PLAN_API_KEY",
+        "ALIBABA_TOKEN_PLAN_CN_BASE_URL"
+      ],
+      "base_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "auth_type": "api_key",
+      "file": "plugins/model-providers/alibaba/__init__.py",
+      "line": 43
+    },
+    {
+      "name": "alibaba-coding-plan",
+      "aliases": [
+        "alibaba_coding",
+        "alibaba-coding",
+        "dashscope-coding"
+      ],
+      "display_name": "Alibaba Cloud (Coding Plan)",
+      "description": "Alibaba Cloud Coding Plan (Dedicated coding tier)",
+      "signup_url": "https://help.aliyun.com/zh/model-studio/",
+      "env_vars": [
+        "ALIBABA_CODING_PLAN_API_KEY",
+        "DASHSCOPE_API_KEY",
+        "ALIBABA_CODING_PLAN_BASE_URL"
+      ],
+      "base_url": "https://coding-intl.dashscope.aliyuncs.com/v1",
+      "auth_type": "api_key",
+      "file": "plugins/model-providers/alibaba-coding-plan/__init__.py",
+      "line": 22
+    },
+    {
+      "name": "alibaba-coding-plan-cn",
+      "aliases": [
+        "alibaba-coding-cn",
+        "dashscope-coding-cn"
+      ],
+      "display_name": "Alibaba Cloud (Coding Plan, China)",
+      "description": "Alibaba Cloud Coding Plan, mainland-China endpoint",
+      "signup_url": "https://help.aliyun.com/zh/model-studio/",
+      "env_vars": [
+        "ALIBABA_CODING_PLAN_CN_API_KEY",
+        "ALIBABA_CODING_PLAN_API_KEY",
+        "DASHSCOPE_API_KEY",
+        "ALIBABA_CODING_PLAN_CN_BASE_URL"
+      ],
+      "base_url": "https://coding.dashscope.aliyuncs.com/v1",
+      "auth_type": "api_key",
+      "file": "plugins/model-providers/alibaba-coding-plan/__init__.py",
+      "line": 31
+    },
+    {
+      "name": "anthropic",
+      "aliases": [
+        "claude",
+        "claude-oauth",
+        "claude-code"
+      ],
+      "api_mode": "anthropic_messages",
+      "env_vars": [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_TOKEN",
+        "CLAUDE_CODE_OAUTH_TOKEN"
+      ],
+      "base_url": "https://api.anthropic.com",
+      "auth_type": "api_key",
+      "default_aux_model": "claude-haiku-4-5-20251001",
+      "file": "plugins/model-providers/anthropic/__init__.py",
+      "line": 49
+    },
+    {
+      "name": "arcee",
+      "aliases": [
+        "arcee-ai",
+        "arceeai"
+      ],
+      "env_vars": [
+        "ARCEEAI_API_KEY"
+      ],
+      "base_url": "https://api.arcee.ai/api/v1",
+      "file": "plugins/model-providers/arcee/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "azure-foundry",
+      "aliases": [
+        "azure",
+        "azure-ai-foundry",
+        "azure-ai"
+      ],
+      "display_name": "Azure Foundry",
+      "description": "Microsoft Foundry - OpenAI-compatible endpoint (user-supplied base URL)",
+      "signup_url": "https://ai.azure.com/",
+      "env_vars": [
+        "AZURE_FOUNDRY_API_KEY",
+        "AZURE_FOUNDRY_BASE_URL"
+      ],
+      "base_url": "",
+      "auth_type": "api_key",
+      "file": "plugins/model-providers/azure-foundry/__init__.py",
+      "line": 7
+    },
+    {
+      "name": "bedrock",
+      "aliases": [
+        "aws",
+        "aws-bedrock",
+        "amazon-bedrock",
+        "amazon"
+      ],
+      "api_mode": "bedrock_converse",
+      "env_vars": [],
+      "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com",
+      "auth_type": "aws_sdk",
+      "supports_model_listing": false,
+      "file": "plugins/model-providers/bedrock/__init__.py",
+      "line": 11
+    },
+    {
+      "name": "commandcode",
+      "aliases": [
+        "commandcode-chat"
+      ],
+      "api_mode": "chat_completions",
+      "env_vars": [
+        "COMMANDCODE_API_KEY",
+        "COMMANDCODE_BASE_URL"
+      ],
+      "display_name": "CommandCode",
+      "description": "CommandCode \u2014 20+ models via OpenAI-compatible API",
+      "signup_url": "https://commandcode.ai/",
+      "base_url": "_COMMANDCODE_BASE",
+      "models_url": "_COMMANDCODE_MODELS_URL",
+      "fallback_models": [
+        "deepseek/deepseek-v4-pro",
+        "deepseek/deepseek-v4-flash",
+        "Qwen/Qwen3.7-Max",
+        "Qwen/Qwen3.6-Plus",
+        "moonshotai/Kimi-K2.6",
+        "zai-org/GLM-5.1",
+        "MiniMaxAI/MiniMax-M2.7",
+        "stepfun/Step-3.5-Flash",
+        "xiaomi/mimo-v2.5-pro",
+        "google/gemini-3.5-flash",
+        "gpt-5.5"
+      ],
+      "default_aux_model": "deepseek/deepseek-v4-flash",
+      "file": "plugins/model-providers/commandcode/__init__.py",
+      "line": 73
+    },
+    {
+      "name": "commandcode-anthropic",
+      "aliases": [
+        "commandcode-claude"
+      ],
+      "api_mode": "anthropic_messages",
+      "env_vars": [
+        "COMMANDCODE_API_KEY",
+        "COMMANDCODE_ANTHROPIC_BASE_URL"
+      ],
+      "display_name": "CommandCode (Anthropic)",
+      "description": "CommandCode \u2014 Claude models via Anthropic Messages API",
+      "signup_url": "https://commandcode.ai/",
+      "base_url": "_COMMANDCODE_BASE",
+      "models_url": "_COMMANDCODE_MODELS_URL",
+      "fallback_models": [
+        "claude-sonnet-4-6",
+        "claude-opus-4-7",
+        "claude-haiku-4-5-20251001"
+      ],
+      "default_aux_model": "claude-haiku-4-5-20251001",
+      "file": "plugins/model-providers/commandcode/__init__.py",
+      "line": 88
+    },
+    {
+      "name": "custom",
+      "aliases": [
+        "ollama",
+        "local",
+        "vllm",
+        "llamacpp",
+        "llama.cpp",
+        "llama-cpp"
+      ],
+      "env_vars": [],
+      "base_url": "",
+      "file": "plugins/model-providers/custom/__init__.py",
+      "line": 95
+    },
+    {
+      "name": "deepinfra",
+      "aliases": [
+        "deep-infra",
+        "deepinfra-ai"
+      ],
+      "display_name": "DeepInfra",
+      "description": "DeepInfra \u2014 100+ open models, pay-per-use",
+      "signup_url": "https://deepinfra.com/dash/api_keys",
+      "env_vars": [
+        "DEEPINFRA_API_KEY",
+        "DEEPINFRA_BASE_URL"
+      ],
+      "base_url": "https://api.deepinfra.com/v1/openai",
+      "auth_type": "api_key",
+      "default_max_tokens": null,
+      "default_aux_model": "deepseek-ai/DeepSeek-V4-Flash",
+      "fallback_models": [],
+      "file": "plugins/model-providers/deepinfra/__init__.py",
+      "line": 53
+    },
+    {
+      "name": "deepseek",
+      "aliases": [
+        "deepseek-chat",
+        "deep-seek"
+      ],
+      "env_vars": [
+        "DEEPSEEK_API_KEY"
+      ],
+      "display_name": "DeepSeek",
+      "description": "DeepSeek \u2014 native DeepSeek API",
+      "signup_url": "https://platform.deepseek.com/",
+      "fallback_models": [
+        "deepseek-v4-pro",
+        "deepseek-flash"
+      ],
+      "base_url": "https://api.deepseek.com/v1",
+      "default_aux_model": "deepseek-flash",
+      "unsupported_response_formats": [
+        "json_schema"
+      ],
+      "file": "plugins/model-providers/deepseek/__init__.py",
+      "line": 54
+    },
+    {
+      "name": "fireworks",
+      "aliases": [
+        "fireworks-ai",
+        "fw"
+      ],
+      "display_name": "Fireworks AI",
+      "description": "Fireworks AI \u2014 OpenAI-compatible direct model API",
+      "signup_url": "https://app.fireworks.ai/settings/users/api-keys",
+      "env_vars": [
+        "FIREWORKS_API_KEY"
+      ],
+      "base_url": "https://api.fireworks.ai/inference/v1",
+      "auth_type": "api_key",
+      "default_headers": "LazyHeaders({'HTTP-Referer': 'https://hermes-agent.nousresearch.com', 'X-Title': 'Hermes Agent', 'User-Agent': lambda: hermes_user_agent('HermesAgent')})",
+      "default_aux_model": "accounts/fireworks/models/glm-5p2",
+      "fallback_models": [
+        "accounts/fireworks/models/kimi-k2p6",
+        "accounts/fireworks/models/glm-5p2",
+        "accounts/fireworks/models/kimi-k2p7-code"
+      ],
+      "file": "plugins/model-providers/fireworks/__init__.py",
+      "line": 29
+    },
+    {
+      "name": "gmi",
+      "aliases": [
+        "gmi-cloud",
+        "gmicloud"
+      ],
+      "display_name": "GMI Cloud",
+      "description": "GMI Cloud \u2014 multi-model direct API (slash-form model IDs)",
+      "signup_url": "https://www.gmicloud.ai/",
+      "env_vars": [
+        "GMI_API_KEY",
+        "GMI_BASE_URL"
+      ],
+      "base_url": "https://api.gmi-serving.com/v1",
+      "auth_type": "api_key",
+      "default_headers": "LazyHeaders({'User-Agent': lambda: hermes_user_agent('HermesAgent')})",
+      "default_aux_model": "google/gemini-3.1-flash-lite-preview",
+      "fallback_models": [
+        "zai-org/GLM-5.1-FP8",
+        "deepseek-ai/DeepSeek-V3.2",
+        "moonshotai/Kimi-K2.5",
+        "google/gemini-3.1-flash-lite-preview",
+        "anthropic/claude-sonnet-5",
+        "anthropic/claude-sonnet-4.6",
+        "openai/gpt-5.4"
+      ],
+      "file": "plugins/model-providers/gmi/__init__.py",
+      "line": 7
+    },
+    {
+      "name": "solstice",
+      "aliases": [
+        "solstice-oauth"
+      ],
+      "display_name": "Solstice",
+      "description": "Solstice (your own per-user quota, OAuth sign-in)",
+      "auth_type": "oauth_external",
+      "base_url": "INFERENCE_BASE_URL",
+      "hidden": true,
+      "supports_health_check": false,
+      "supports_model_listing": false,
+      "supports_vision": true,
+      "fallback_models": "FALLBACK_MODELS",
+      "default_aux_model": "gemini-flash-lite-latest",
+      "setup_reasoning_efforts": "_setup_efforts",
+      "auth_handler": "_auth_handler",
+      "refresh_credential": "pkce_refresh_credential(_BASE_CFG)",
+      "picker_after": "router",
+      "registry_after": "router.com",
+      "file": "plugins/model-providers/google/account.py",
+      "line": 151
+    },
+    {
+      "name": "gemini",
+      "aliases": [
+        "google",
+        "google-gemini",
+        "google-ai-studio"
+      ],
+      "api_mode": "chat_completions",
+      "display_name": "Google AI Studio",
+      "description": "Google AI Studio (Native Gemini API)",
+      "env_vars": [
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY"
+      ],
+      "base_url": "https://generativelanguage.googleapis.com/v1beta",
+      "auth_type": "api_key",
+      "supports_vision": true,
+      "default_aux_model": "gemini-3.6-flash",
+      "forwards_max_tokens": true,
+      "hostnames": [
+        "generativelanguage.googleapis.com"
+      ],
+      "models_dev_id": "google",
+      "replays_tool_call_signatures": true,
+      "static_models": [
+        "gemini-3.8-flash",
+        "gemini-4-neon",
+        "gemini-4-hydrogen",
+        "gemini-4-carbon",
+        "gemini-4-argon",
+        "gemini-3.7-flash",
+        "gemini-3.1-pro-preview",
+        "gemini-3-pro-preview",
+        "gemini-3.6-flash",
+        "gemini-3.1-flash-lite-preview"
+      ],
+      "picker_after": "huggingface",
+      "picker_group": [
+        "google",
+        "Google Gemini",
+        "Google AI Studio (API key)"
+      ],
+      "catalog_aliases": true,
+      "base_url_env_var": "GEMINI_BASE_URL",
+      "registry_after": "lmstudio",
+      "strict_client": true,
+      "file": "plugins/model-providers/google/api_key.py",
+      "line": 107
+    },
+    {
+      "name": "huggingface",
+      "aliases": [
+        "hf",
+        "hugging-face",
+        "huggingface-hub"
+      ],
+      "env_vars": [
+        "HF_TOKEN"
+      ],
+      "display_name": "HuggingFace",
+      "description": "HuggingFace Inference API",
+      "signup_url": "https://huggingface.co/settings/tokens",
+      "fallback_models": [
+        "Qwen/Qwen3.5-72B-Instruct",
+        "deepseek-ai/DeepSeek-V3.2"
+      ],
+      "base_url": "https://router.huggingface.co/v1",
+      "file": "plugins/model-providers/huggingface/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "kilocode",
+      "aliases": [
+        "kilo-code",
+        "kilo",
+        "kilo-gateway"
+      ],
+      "env_vars": [
+        "KILOCODE_API_KEY"
+      ],
+      "base_url": "https://api.kilo.ai/api/gateway",
+      "default_aux_model": "google/gemini-3.6-flash",
+      "file": "plugins/model-providers/kilocode/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "meta-ai",
+      "aliases": [
+        "meta",
+        "muse",
+        "muse-spark",
+        "model-api",
+        "msl"
+      ],
+      "display_name": "Meta Model API",
+      "description": "Meta Muse Spark family (Meta Superintelligence Labs)",
+      "signup_url": "https://developer.meta.com/ai/",
+      "env_vars": [
+        "MODEL_API_KEY",
+        "META_API_KEY",
+        "META_MODEL_API_KEY",
+        "META_BASE_URL"
+      ],
+      "base_url": "os.getenv('META_BASE_URL', '').strip() or 'https://api.meta.ai/v1'",
+      "auth_type": "api_key",
+      "api_mode": "codex_responses",
+      "supports_vision": true,
+      "supports_vision_tool_messages": false,
+      "default_aux_model": "muse-spark-1.2-contributor",
+      "default_max_tokens": 16384,
+      "fallback_models": [
+        "muse-spark-1.2"
+      ],
+      "file": "plugins/model-providers/meta-ai/__init__.py",
+      "line": 57
+    },
+    {
+      "name": "minimax",
+      "aliases": [
+        "mini-max"
+      ],
+      "api_mode": "anthropic_messages",
+      "env_vars": [
+        "MINIMAX_API_KEY"
+      ],
+      "base_url": "https://api.minimax.io/anthropic",
+      "auth_type": "api_key",
+      "default_aux_model": "MiniMax-M3",
+      "file": "plugins/model-providers/minimax/__init__.py",
+      "line": 40
+    },
+    {
+      "name": "minimax-cn",
+      "aliases": [
+        "minimax-china",
+        "minimax_cn"
+      ],
+      "api_mode": "anthropic_messages",
+      "env_vars": [
+        "MINIMAX_CN_API_KEY"
+      ],
+      "base_url": "https://api.minimaxi.com/anthropic",
+      "auth_type": "api_key",
+      "default_aux_model": "MiniMax-M3",
+      "file": "plugins/model-providers/minimax/__init__.py",
+      "line": 45
+    },
+    {
+      "name": "minimax-oauth",
+      "aliases": [
+        "minimax_oauth",
+        "minimax-portal",
+        "minimax-global",
+        "minimax-oauth-io"
+      ],
+      "api_mode": "anthropic_messages",
+      "display_name": "MiniMax (OAuth)",
+      "description": "MiniMax via OAuth browser flow \u2014 no API key required",
+      "signup_url": "https://api.minimax.io/",
+      "env_vars": [],
+      "base_url": "https://api.minimax.io/anthropic",
+      "auth_type": "oauth_external",
+      "default_aux_model": "MiniMax-M2.7",
+      "file": "plugins/model-providers/minimax/__init__.py",
+      "line": 51
+    },
+    {
+      "name": "nebius-token-factory",
+      "aliases": [
+        "nebius",
+        "nebius-tokenfactory",
+        "nebius-tf",
+        "token-factory",
+        "tokenfactory"
+      ],
+      "display_name": "Nebius Token Factory",
+      "description": "Nebius Token Factory \u2014 OpenAI-compatible inference",
+      "signup_url": "https://tokenfactory.nebius.com/",
+      "env_vars": [
+        "NEBIUS_API_KEY",
+        "NEBIUS_TOKEN_FACTORY_API_KEY",
+        "NEBIUS_BASE_URL"
+      ],
+      "base_url": "https://api.tokenfactory.nebius.com/v1",
+      "models_url": "https://api.tokenfactory.nebius.com/v1/models?verbose=true",
+      "auth_type": "api_key",
+      "default_aux_model": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+      "fallback_models": [
+        "Qwen/Qwen3.5-397B-A17B-fast",
+        "deepseek-ai/DeepSeek-V4-Pro",
+        "zai-org/GLM-5.1",
+        "moonshotai/Kimi-K2.5-fast",
+        "MiniMaxAI/MiniMax-M2.5-fast",
+        "deepseek-ai/DeepSeek-V3.2-fast",
+        "NousResearch/Hermes-4-70B",
+        "openai/gpt-oss-120b-fast",
+        "meta-llama/Llama-3.3-70B-Instruct"
+      ],
+      "file": "plugins/model-providers/nebius-token-factory/__init__.py",
+      "line": 34
+    },
+    {
+      "name": "nous",
+      "aliases": [
+        "nous-portal",
+        "nousresearch"
+      ],
+      "env_vars": [
+        "NOUS_API_KEY"
+      ],
+      "display_name": "Nous Research",
+      "description": "Nous Research \u2014 Hermes model family",
+      "signup_url": "https://nousresearch.com/",
+      "fallback_models": [
+        "hermes-3-405b",
+        "hermes-3-70b"
+      ],
+      "base_url": "https://inference-api.nousresearch.com/v1",
+      "auth_type": "oauth_device_code",
+      "prompt_cache_max_ttl": "1h",
+      "prompt_cache_markers_from_catalog": true,
+      "file": "plugins/model-providers/nous/__init__.py",
+      "line": 71
+    },
+    {
+      "name": "novita",
+      "aliases": [
+        "novita-ai",
+        "novitaai"
+      ],
+      "display_name": "NovitaAI",
+      "description": "NovitaAI \u2014 AI-native cloud for builders and agents",
+      "signup_url": "https://novita.ai/settings/key-management",
+      "env_vars": [
+        "NOVITA_API_KEY",
+        "NOVITA_BASE_URL"
+      ],
+      "base_url": "https://api.novita.ai/openai/v1",
+      "auth_type": "api_key",
+      "default_aux_model": "deepseek/deepseek-v3-0324",
+      "fallback_models": [
+        "moonshotai/kimi-k2.5",
+        "minimax/minimax-m2.7",
+        "zai-org/glm-5",
+        "deepseek/deepseek-v3-0324",
+        "deepseek/deepseek-r1-0528",
+        "qwen/qwen3-235b-a22b-fp8"
+      ],
+      "file": "plugins/model-providers/novita/__init__.py",
+      "line": 7
+    },
+    {
+      "name": "nvidia",
+      "aliases": [
+        "nvidia-nim",
+        "nim",
+        "build-nvidia",
+        "nemotron"
+      ],
+      "env_vars": [
+        "NVIDIA_API_KEY"
+      ],
+      "display_name": "NVIDIA NIM",
+      "description": "NVIDIA NIM \u2014 accelerated inference",
+      "signup_url": "https://build.nvidia.com/",
+      "fallback_models": [
+        "nvidia/llama-3.1-nemotron-70b-instruct",
+        "nvidia/llama-3.3-70b-instruct"
+      ],
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "default_max_tokens": 16384,
+      "file": "plugins/model-providers/nvidia/__init__.py",
+      "line": 27
+    },
+    {
+      "name": "ollama-cloud",
+      "aliases": [
+        "ollama_cloud"
+      ],
+      "default_aux_model": "nemotron-3-nano:30b",
+      "env_vars": [
+        "OLLAMA_API_KEY"
+      ],
+      "base_url": "https://ollama.com/v1",
+      "file": "plugins/model-providers/ollama-cloud/__init__.py",
+      "line": 38
+    },
+    {
+      "name": "openai-codex",
+      "aliases": [
+        "codex",
+        "openai_codex"
+      ],
+      "api_mode": "codex_responses",
+      "env_vars": [],
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "auth_type": "oauth_external",
+      "file": "plugins/model-providers/openai-codex/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "opencode-zen",
+      "aliases": [
+        "opencode",
+        "opencode_zen",
+        "zen"
+      ],
+      "env_vars": [
+        "OPENCODE_ZEN_API_KEY"
+      ],
+      "base_url": "https://opencode.ai/zen/v1",
+      "default_headers": "LazyHeaders(_ATTRIBUTION_HEADERS)",
+      "default_aux_model": "gemini-3-flash",
+      "file": "plugins/model-providers/opencode-zen/__init__.py",
+      "line": 130
+    },
+    {
+      "name": "opencode-go",
+      "aliases": [
+        "opencode_go",
+        "go",
+        "opencode-go-sub"
+      ],
+      "env_vars": [
+        "OPENCODE_GO_API_KEY"
+      ],
+      "base_url": "https://opencode.ai/zen/go/v1",
+      "default_headers": "LazyHeaders(_ATTRIBUTION_HEADERS)",
+      "default_aux_model": "glm-5",
+      "classify_api_error": "_classify_go_error",
+      "supports_vision_tool_messages": false,
+      "file": "plugins/model-providers/opencode-zen/__init__.py",
+      "line": 136
+    },
+    {
+      "name": "openrouter",
+      "aliases": [
+        "or"
+      ],
+      "env_vars": [
+        "OPENROUTER_API_KEY"
+      ],
+      "display_name": "OpenRouter",
+      "description": "OpenRouter \u2014 unified API for 200+ models",
+      "signup_url": "https://openrouter.ai/keys",
+      "base_url": "https://openrouter.ai/api/v1",
+      "models_url": "https://openrouter.ai/api/v1/models",
+      "fallback_models": [
+        "anthropic/claude-sonnet-4.6",
+        "openai/gpt-5.4",
+        "deepseek/deepseek-chat",
+        "google/gemini-3.8-flash",
+        "google/gemini-3.7-flash",
+        "qwen/qwen3-plus"
+      ],
+      "file": "plugins/model-providers/openrouter/__init__.py",
+      "line": 207
+    },
+    {
+      "name": "qwen-oauth",
+      "aliases": [
+        "qwen",
+        "qwen-portal",
+        "qwen-cli"
+      ],
+      "env_vars": [
+        "QWEN_API_KEY"
+      ],
+      "base_url": "https://portal.qwen.ai/v1",
+      "auth_type": "oauth_external",
+      "default_max_tokens": 65536,
+      "file": "plugins/model-providers/qwen-oauth/__init__.py",
+      "line": 67
+    },
+    {
+      "name": "router",
+      "aliases": [
+        "ramp-router",
+        "ramp",
+        "router.com"
+      ],
+      "api_mode": "codex_responses",
+      "display_name": "Ramp Router",
+      "description": "Ramp Router (router.com) \u2014 routes each request to the cheapest model that clears your quality bar",
+      "signup_url": "https://app.router.com/keys",
+      "env_vars": [
+        "RAMP_ROUTER_API_KEY",
+        "ROUTER_API_KEY",
+        "RAMP_ROUTER_BASE_URL"
+      ],
+      "base_url": "_base_url()",
+      "auth_type": "api_key",
+      "default_headers": "LazyHeaders({'User-Agent': lambda: hermes_user_agent('Hermes-Agent')})",
+      "supports_vision": true,
+      "default_aux_model": "gpt-5.4-mini",
+      "fallback_models": [],
+      "file": "plugins/model-providers/router/__init__.py",
+      "line": 290
+    },
+    {
+      "name": "stepfun",
+      "aliases": [
+        "step",
+        "stepfun-coding-plan"
+      ],
+      "default_aux_model": "step-3.5-flash",
+      "env_vars": [
+        "STEPFUN_API_KEY"
+      ],
+      "base_url": "https://api.stepfun.ai/step_plan/v1",
+      "file": "plugins/model-providers/stepfun/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "upstage",
+      "aliases": [
+        "solar"
+      ],
+      "display_name": "Upstage Solar",
+      "description": "Upstage (Solar API)",
+      "signup_url": "https://console.upstage.ai/api-keys",
+      "env_vars": [
+        "UPSTAGE_API_KEY",
+        "UPSTAGE_BASE_URL"
+      ],
+      "base_url": "https://api.upstage.ai/v1",
+      "auth_type": "api_key",
+      "fallback_models": [
+        "solar-pro3"
+      ],
+      "file": "plugins/model-providers/upstage/__init__.py",
+      "line": 50
+    },
+    {
+      "name": "vertex",
+      "aliases": [
+        "google-vertex",
+        "vertex-ai",
+        "gcp-vertex",
+        "vertexai"
+      ],
+      "api_mode": "chat_completions",
+      "env_vars": [],
+      "base_url": "https://aiplatform.googleapis.com",
+      "auth_type": "vertex",
+      "default_aux_model": "google/gemini-3.6-flash",
+      "supports_model_listing": false,
+      "file": "plugins/model-providers/vertex/__init__.py",
+      "line": 28
+    },
+    {
+      "name": "xai",
+      "aliases": [
+        "grok",
+        "x-ai",
+        "x.ai"
+      ],
+      "api_mode": "codex_responses",
+      "env_vars": [
+        "XAI_API_KEY"
+      ],
+      "base_url": "https://api.x.ai/v1",
+      "auth_type": "api_key",
+      "default_headers": "LazyHeaders({'User-Agent': lambda: hermes_user_agent('Hermes-Agent')})",
+      "file": "plugins/model-providers/xai/__init__.py",
+      "line": 7
+    },
+    {
+      "name": "xiaomi",
+      "aliases": [
+        "mimo",
+        "xiaomi-mimo"
+      ],
+      "env_vars": [
+        "XIAOMI_API_KEY"
+      ],
+      "base_url": "https://api.xiaomimimo.com/v1",
+      "supports_health_check": false,
+      "supports_vision": true,
+      "supports_vision_tool_messages": false,
+      "file": "plugins/model-providers/xiaomi/__init__.py",
+      "line": 6
+    },
+    {
+      "name": "zai",
+      "aliases": [
+        "glm",
+        "z-ai",
+        "z.ai",
+        "zhipu"
+      ],
+      "env_vars": [
+        "GLM_API_KEY",
+        "ZAI_API_KEY",
+        "Z_AI_API_KEY"
+      ],
+      "display_name": "Z.AI (GLM)",
+      "description": "Z.AI / GLM \u2014 Zhipu AI models",
+      "signup_url": "https://z.ai/",
+      "fallback_models": [
+        "glm-5.2",
+        "glm-5",
+        "glm-4-9b"
+      ],
+      "base_url": "https://api.z.ai/api/paas/v4",
+      "default_aux_model": "glm-4.5-flash",
+      "file": "plugins/model-providers/zai/__init__.py",
+      "line": 73
+    },
+    {
+      "name": "lmstudio",
+      "display_name": "LM Studio",
+      "env_vars": [
+        "LM_API_KEY",
+        "LM_BASE_URL"
+      ],
+      "file": "plugins/model-providers/lmstudio/__init__.py",
+      "line": 40,
+      "auth_type": "api_key",
+      "api_mode": "chat_completions",
+      "base_url": "Registry default http://127.0.0.1:1234/v1; intentionally absent in profile"
+    }
+  ],
+  "platforms": [
+    "local",
+    "telegram",
+    "discord",
+    "whatsapp",
+    "whatsapp_cloud",
+    "slack",
+    "signal",
+    "mattermost",
+    "matrix",
+    "email",
+    "sms",
+    "api_server",
+    "webhook",
+    "msgraph_webhook",
+    "bluebubbles",
+    "relay"
+  ],
+  "notes": [
+    "34 static auth registry rows before plugin mirroring; not total supported providers.",
+    "38 bundled plugin directories/manifests; several register multiple regional/auth profiles.",
+    "45 statically declared concrete profile constructor names found including LM Studio; runtime registry discovery may differ with dependencies/user overrides.",
+    "models.dev metadata catalog is additional and dynamic; do not claim every catalog entry is a tested integration.",
+    "16 gateway Platform enum members includes local/API/webhooks/experimental relay, not 16 messaging products."
+  ]
+}

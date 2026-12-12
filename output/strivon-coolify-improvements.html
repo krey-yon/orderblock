@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Strivon — Coolify-style improvements</title>
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --surface: #ffffff;
+    --raised: #f0ece4;
+    --line: #e3dbce;
+    --text: #26231e;
+    --muted: #554e43;
+    --faint: #766d60;
+    --accent: #bc4724;
+    --accent-soft: #fbf5ec;
+    --wash: #f5e9d8;
+    --ok: #1a7f37;
+    --ok-soft: #dcf7e3;
+    --bad: #c9262f;
+    --bad-soft: #ffe9e6;
+    --warn: #9a6700;
+    --warn-soft: #fff1cf;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Geist", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(1100px 480px at 8% -8%, #ead7bc55, transparent 60%),
+      radial-gradient(800px 360px at 92% 0%, #f5e9d888, transparent 55%),
+      var(--bg);
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 2.25rem 1.25rem 4.5rem; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid #ead7bc;
+    padding: 0.3rem 0.65rem; border-radius: 999px;
+  }
+  h1 {
+    font-size: clamp(1.85rem, 4vw, 2.6rem); font-weight: 560;
+    letter-spacing: -0.04em; line-height: 1.12; margin: 0.9rem 0 0.65rem;
+  }
+  .lede { color: var(--muted); font-size: 1.05rem; max-width: 40rem; margin: 0 0 1.25rem; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+    font-family: var(--mono); font-size: 0.72rem; color: var(--faint);
+    margin-bottom: 1.75rem;
+  }
+  .pill {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 0.28rem 0.65rem;
+  }
+  nav.toc {
+    position: sticky; top: 0; z-index: 4;
+    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 0.7rem 0.9rem; margin-bottom: 1.75rem;
+  }
+  nav.toc ul {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.45rem 1rem; font-size: 0.84rem;
+  }
+  nav.toc a { color: var(--muted); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  section { margin: 0 0 2rem; }
+  h2 {
+    font-size: 1.2rem; letter-spacing: -0.02em; margin: 0 0 0.85rem;
+    padding-bottom: 0.45rem; border-bottom: 1px solid var(--line);
+  }
+  .flow {
+    display: grid; gap: 0.55rem;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    margin: 0 0 1.5rem;
+  }
+  .step {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 0.85rem 0.9rem;
+  }
+  .step b {
+    display: block; font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  .step span { font-size: 0.9rem; color: var(--muted); }
+  ol.points {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 0.45rem;
+  }
+  ol.points li {
+    display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.65rem;
+    align-items: start;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 0.7rem 0.85rem;
+  }
+  ol.points li .n {
+    font-family: var(--mono); font-size: 0.72rem; color: var(--faint);
+    padding-top: 0.15rem;
+  }
+  ol.points li p { margin: 0; font-size: 0.95rem; }
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 0.65rem;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    border-radius: 999px; padding: 0.12rem 0.45rem; margin-right: 0.35rem;
+    vertical-align: 0.05em;
+  }
+  .tag.must { background: var(--bad-soft); color: var(--bad); }
+  .tag.next { background: var(--warn-soft); color: var(--warn); }
+  .tag.later { background: var(--raised); color: var(--faint); }
+  .tag.edge { background: var(--ok-soft); color: var(--ok); }
+  .note {
+    background: var(--wash); border: 1px solid #ead7bc;
+    border-radius: 12px; padding: 0.9rem 1rem; color: var(--muted);
+    font-size: 0.92rem; margin-bottom: 1.5rem;
+  }
+  footer {
+    margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 0.72rem; color: var(--faint);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Strivon · improvement list</p>
+  <h1>Coolify-style install + everything else to fix</h1>
+  <p class="lede">Plain one-liners. Dream path: someone pastes your install URL on their VM, gets a working panel, sets a domain, drops in GitHub + model keys, and reviews start shipping.</p>
+  <div class="meta">
+    <span class="pill">from PR-Agent compare + Strivon audit</span>
+    <span class="pill">less technical</span>
+    <span class="pill">Coolify first</span>
+  </div>
+
+  <nav class="toc" aria-label="Sections">
+    <ul>
+      <li><a href="#dream">Dream flow</a></li>
+      <li><a href="#coolify">Coolify-style</a></li>
+      <li><a href="#broken">Make it work</a></li>
+      <li><a href="#product">Product features</a></li>
+      <li><a href="#trust">Trust &amp; safety</a></li>
+      <li><a href="#ops">Ops &amp; polish</a></li>
+      <li><a href="#keep">Keep your edges</a></li>
+    </ul>
+  </nav>
+
+  <div class="note">
+    Right now Strivon has strong building blocks and a nice marketing site — but a new host still cannot go from “I have a VM” to “agent reviews my PRs” without hand-wiring. Coolify wins because that path is one screen.
+  </div>
+
+  <section id="dream">
+    <h2>Dream flow (Coolify vibes)</h2>
+    <div class="flow">
+      <div class="step"><b>1 · Install</b><span>One command on your VM</span></div>
+      <div class="step"><b>2 · Open URL</b><span>Panel appears on a port</span></div>
+      <div class="step"><b>3 · Domain</b><span>Attach your own domain + HTTPS</span></div>
+      <div class="step"><b>4 · Admin</b><span>Create the first login</span></div>
+      <div class="step"><b>5 · Credentials</b><span>GitHub App + model keys</span></div>
+      <div class="step"><b>6 · Live</b><span>PRs start getting reviewed</span></div>
+    </div>
+  </section>
+
+  <section id="coolify">
+    <h2>Coolify-style host experience</h2>
+    <ol class="points">
+      <li><span class="n">01</span><p><span class="tag must">must</span>One install command that brings up the whole stack and prints a clickable URL.</p></li>
+      <li><span class="n">02</span><p><span class="tag must">must</span>First open shows “create admin” instead of a blank health page.</p></li>
+      <li><span class="n">03</span><p><span class="tag must">must</span>Setup wizard: domain → GitHub App → model keys → done.</p></li>
+      <li><span class="n">04</span><p><span class="tag must">must</span>Paste a custom domain and get HTTPS without editing nginx by hand.</p></li>
+      <li><span class="n">05</span><p><span class="tag must">must</span>Copy-ready webhook URL for the GitHub App (no guessing hostnames).</p></li>
+      <li><span class="n">06</span><p><span class="tag must">must</span>Upload / paste App ID, private key, and webhook secret in the UI — not only via .env.</p></li>
+      <li><span class="n">07</span><p><span class="tag must">must</span>Add OpenAI / Anthropic / Google / custom OpenAI-compatible keys with a “Test connection” button.</p></li>
+      <li><span class="n">08</span><p><span class="tag next">next</span>Pick primary model (and later a fallback) from a simple list, Hermes-style.</p></li>
+      <li><span class="n">09</span><p><span class="tag next">next</span>Instance health page: web up, worker up, database up, queue depth.</p></li>
+      <li><span class="n">10</span><p><span class="tag next">next</span>One-click restart / update of the Strivon containers from the panel.</p></li>
+      <li><span class="n">11</span><p><span class="tag next">next</span>Backup and restore secrets + settings (so a VM rebuild is not a disaster).</p></li>
+      <li><span class="n">12</span><p><span class="tag later">later</span>Optional “managed proxy” tips for Cloudflare / Traefik / Caddy like Coolify’s domain panel.</p></li>
+      <li><span class="n">13</span><p><span class="tag later">later</span>Invite a second operator without sharing the server SSH key.</p></li>
+      <li><span class="n">14</span><p><span class="tag must">must</span>Ship a real .env.example — the site already tells people to copy one that is missing.</p></li>
+      <li><span class="n">15</span><p><span class="tag next">next</span>Install docs that match Coolify energy: screenshot of the URL, then “paste keys here.”</p></li>
+    </ol>
+  </section>
+
+  <section id="broken">
+    <h2>Make the agent actually work</h2>
+    <ol class="points">
+      <li><span class="n">16</span><p><span class="tag must">must</span>When GitHub pings Strivon, save the event and put a job on the queue — today the ping is accepted and dropped.</p></li>
+      <li><span class="n">17</span><p><span class="tag must">must</span>Make the worker actually pick up jobs and run them — today it starts and waits forever.</p></li>
+      <li><span class="n">18</span><p><span class="tag must">must</span>Run a real model review and post findings back to the PR (inline + summary + check).</p></li>
+      <li><span class="n">19</span><p><span class="tag must">must</span>Make /describe write a real PR title and summary with the model — not a template echo.</p></li>
+      <li><span class="n">20</span><p><span class="tag must">must</span>Make /ask answer with the model — not return the prompt text.</p></li>
+      <li><span class="n">21</span><p><span class="tag must">must</span>Either ship /cancel or remove it from the website — marketing promises a command that does not exist.</p></li>
+      <li><span class="n">22</span><p><span class="tag next">next</span>Stop using throwaway memory for leases and ask limits — they vanish on restart.</p></li>
+      <li><span class="n">23</span><p><span class="tag next">next</span>Replace stub paths for triage and verify with real behavior or hide them until ready.</p></li>
+      <li><span class="n">24</span><p><span class="tag must">must</span>Align the website with what the code can do today — “works on every PR” is not true yet.</p></li>
+    </ol>
+  </section>
+
+  <section id="product">
+    <h2>Product features PR-Agent already has</h2>
+    <ol class="points">
+      <li><span class="n">25</span><p><span class="tag next">next</span>GitHub Action install for people who do not want a full VM yet.</p></li>
+      <li><span class="n">26</span><p><span class="tag next">next</span>Simple CLI: point at a PR URL and run review / describe / ask.</p></li>
+      <li><span class="n">27</span><p><span class="tag next">next</span>Auto-run on PR open (and optional re-run on new commits).</p></li>
+      <li><span class="n">28</span><p><span class="tag next">next</span>Incremental review — only look at what changed since last time.</p></li>
+      <li><span class="n">29</span><p><span class="tag next">next</span>Smart handling of huge PRs so they do not blow the model context.</p></li>
+      <li><span class="n">30</span><p><span class="tag next">next</span>Read AGENTS.md / project rules from the repo before reviewing.</p></li>
+      <li><span class="n">31</span><p><span class="tag next">next</span>Ticket / issue context (link the PR to the ticket it claims to fix).</p></li>
+      <li><span class="n">32</span><p><span class="tag later">later</span>Pull CI failure logs into the review so the agent sees red builds.</p></li>
+      <li><span class="n">33</span><p><span class="tag later">later</span>Suggest labels, changelog notes, and optional doc comments.</p></li>
+      <li><span class="n">34</span><p><span class="tag later">later</span>Committable code suggestions people can accept in one click.</p></li>
+      <li><span class="n">35</span><p><span class="tag later">later</span>Optional GitLab / Bitbucket later — GitHub-first is fine if self-host UX wins first.</p></li>
+      <li><span class="n">36</span><p><span class="tag next">next</span>Repo-level toggles for which commands auto-run (like a small .strivon.toml).</p></li>
+      <li><span class="n">37</span><p><span class="tag later">later</span>Push summaries to Slack / Teams / a webhook for ops teams.</p></li>
+      <li><span class="n">38</span><p><span class="tag next">next</span>Dashboard KPIs: PRs reviewed, findings by severity, queue wait, estimated cost.</p></li>
+      <li><span class="n">39</span><p><span class="tag next">next</span>PR list + findings pages with deep links back into GitHub.</p></li>
+      <li><span class="n">40</span><p><span class="tag later">later</span>Per-repo pause / resume from the console.</p></li>
+    </ol>
+  </section>
+
+  <section id="trust">
+    <h2>Trust &amp; safety (your edge — finish it)</h2>
+    <ol class="points">
+      <li><span class="n">41</span><p><span class="tag must">must</span>Wire fork hold: do not auto-review random forks until someone on the team allows it.</p></li>
+      <li><span class="n">42</span><p><span class="tag must">must</span>Treat PR body / comments as untrusted text in the live path, not only in helpers.</p></li>
+      <li><span class="n">43</span><p><span class="tag next">next</span>Persist write locks so two reviews cannot stomp the same PR.</p></li>
+      <li><span class="n">44</span><p><span class="tag next">next</span>Keep secrets out of logs for real (keys, PEM, database URL).</p></li>
+      <li><span class="n">45</span><p><span class="tag next">next</span>UI that clearly says: your keys stay on your VM — no Strivon cloud.</p></li>
+      <li><span class="n">46</span><p><span class="tag later">later</span>Host-only settings that a repo file cannot override (copy PR-Agent’s good idea).</p></li>
+    </ol>
+  </section>
+
+  <section id="ops">
+    <h2>Ops, docs, polish</h2>
+    <ol class="points">
+      <li><span class="n">47</span><p><span class="tag next">next</span>Basic metrics that survive restarts (reviews done, failures, latency).</p></li>
+      <li><span class="n">48</span><p><span class="tag later">later</span>Optional OpenTelemetry export for people who already run Grafana.</p></li>
+      <li><span class="n">49</span><p><span class="tag next">next</span>Docs site with install, wizard screenshots, and slash-command cheat sheet.</p></li>
+      <li><span class="n">50</span><p><span class="tag next">next</span>Provider catalog that matches the FAQ (not only a local Ollama example).</p></li>
+      <li><span class="n">51</span><p><span class="tag later">later</span>Language options for review comments.</p></li>
+      <li><span class="n">52</span><p><span class="tag later">later</span>Ignore rules for generated files / noisy paths from the UI.</p></li>
+      <li><span class="n">53</span><p><span class="tag next">next</span>Build the admin shell already drawn in the Excalidraw file — cream / copper, owl in the chrome.</p></li>
+      <li><span class="n">54</span><p><span class="tag must">must</span>End-to-end smoke test: webhook in → comment out — so “it works” is not a hope.</p></li>
+    </ol>
+  </section>
+
+  <section id="keep">
+    <h2>Keep these edges</h2>
+    <ol class="points">
+      <li><span class="n">55</span><p><span class="tag edge">edge</span>Self-host purity: your App, your keys, your VM — no SaaS control plane.</p></li>
+      <li><span class="n">56</span><p><span class="tag edge">edge</span>Warm paper / copper brand already feels more product than PR-Agent’s docs-first look.</p></li>
+      <li><span class="n">57</span><p><span class="tag edge">edge</span>Specialist → judge review design (correctness, security, quality, tests) is a real differentiator once wired.</p></li>
+      <li><span class="n">58</span><p><span class="tag edge">edge</span>Coolify + Hermes-style console plan is the wedge PR-Agent never built.</p></li>
+      <li><span class="n">59</span><p><span class="tag edge">edge</span>Dense unit tests on building blocks — finish the glue, keep the discipline.</p></li>
+      <li><span class="n">60</span><p><span class="tag edge">edge</span>/triage and /verify as product ideas — unique if you ship them for real.</p></li>
+    </ol>
+  </section>
+
+  <footer>
+    Path: /Users/vikas/dev/project/pra/output/strivon-coolify-improvements.html<br />
+    Related: output/strivon-vs-pr-agent.html · docs/design/strivon-admin.excalidraw
+  </footer>
+</div>
+</body>
+</html>

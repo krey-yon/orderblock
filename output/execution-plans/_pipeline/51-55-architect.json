@@ -1,0 +1,155 @@
+{
+  "batch": "51-55",
+  "role": "architect",
+  "serial": "53 thin shell (after 02) hosts 38+39 → 54 stub smoke proves 16–20 glue in CI → 55 forever purity copy (pair 45/24) → 51 HOLD/CUT English-only → 52 HOLD (29 path budget enough; no ignore-glob UI)",
+  "priorLocks": {
+    "16-20": "GO core webhook→enqueue→worker→real review|describe|ask",
+    "29": "GO path budget; ignore-glob deferred",
+    "36": "GO thin .strivon.toml allowlist",
+    "46": "GO thin host-only denylist",
+    "38": "Sample KPIs",
+    "39": "PR list (Findings HOLD until persist)",
+    "45": "keys-on-VM copy",
+    "02": "create-admin GO",
+    "03": "wizard Admin→GitHub→Keys GO",
+    "24": "site truth — no overclaim",
+    "hold": ["pause", "invite", "Action"],
+    "cut": ["TLS", "health", "restart", "Slack", "OTel", "multi-SCM"]
+  },
+  "items": [
+    {
+      "id": "51",
+      "decision": "HOLD_CUT",
+      "approach": "HOLD/CUT for PoC — English-only forever until real demand. Do not port PR-Agent response_language, do not ship i18n TOML catalogs, do not add admin Language picker under Settings. All review/describe/ask/help prompts and published comments stay English. If demand appears after 16–20 are live: one thin optional response_language string (host env or Settings stub) injected as a single prompt directive ('Respond in {lang}') — never a catalog zoo of fixed UI strings. Site/FAQ silent or 'English only for now' (24). UI waits on 53 anyway; do not invent locale chrome before shell exists.",
+      "pros": [
+        "Zero PoC surface — protects 16–20 latency",
+        "Avoids PR-Agent i18n catalog maintenance tax",
+        "Clear re-entry: one prompt directive, not a product",
+        "Matches Coolify wedge: ship reviews before localization"
+      ],
+      "cons": [
+        "Non-English teams get English comments day one",
+        "Competitor checklists advertise response_language",
+        "Later directive still needs careful fence with code tokens",
+        "Temptation to 'just add' catalogs when one locale request arrives"
+      ],
+      "files": [
+        "src/review/correctness-prompt.ts",
+        "src/review/publish-summary.ts",
+        "src/commands/help-answer.ts",
+        "site/src/lib/content.ts"
+      ],
+      "pocShape": "No response_language config, no i18n catalogs, no Language UI. Comments/prompts English-only. Re-enter only on demand: thin prompt directive string — never catalog zoo."
+    },
+    {
+      "id": "52",
+      "decision": "HOLD",
+      "approach": "HOLD ignore-rules UI and ignore-glob product for PoC. Path budget (29) is the noise control: first N paths + honest Partial review sentence — never silent-drop. Do not build admin Ignore rules page, do not add ignore.glob to .strivon.toml allowlist (36/46), do not port PR-Agent ignore.toml / ignore_language_framework. After 53 shell exists and operators complain about generated paths, revisit as thin host/env or repo allowlisted globs feeding the same budget slice — still no Settings theater until then. Design Excalidraw ignore affordances stay reference-only.",
+      "pros": [
+        "29 already covers huge-PR blowups without new product",
+        "Keeps 36/46 allowlist tiny — no path-ignore sprawl",
+        "Avoids UI before shell (53) and before budget is wired",
+        "Honest partial note > silent ignore catalogs"
+      ],
+      "cons": [
+        "Generated lockfiles/vendor can burn the first-N slots",
+        "Operators expect .gitignore-shaped ignore rules",
+        "Re-entry must not invent a second budget system",
+        "Excalidraw may over-promise ignore chrome"
+      ],
+      "files": [
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "docs/design/strivon-admin.excalidraw",
+        "docs/design/README.md"
+      ],
+      "pocShape": "No ignore-glob engine, no Ignore rules UI, no .strivon.toml path-ignore. Large PRs use 29 maxPaths + Partial sentence only. Revisit after 53 + real operator noise."
+    },
+    {
+      "id": "53",
+      "decision": "GO_THIN",
+      "approach": "GO thin admin shell after create-admin (02) — the chrome that makes 38/39 real pages, not orphans. Ship src/app/admin/ HTML shell: cream #f8f6f1 / copper #bc4724 / owl mark in top chrome; Geist Sans/Mono via same tokens as site globals; left or top nav with exactly Dashboard (38 Sample KPIs), Pull requests (39 work_item list), Settings stub (GitHub + Models&keys placeholders linking toward 03/06/07 — no live Hermes grid required). Session-gated like 02; /health /ready /webhooks stay open. Ruthless cuts: no Findings nav until findings persist (39 HOLD); no Repos/pause (40 HOLD); no invite (HOLD); no Instance health/restart chrome (09/10 CUT); no Activity feed; no dark mode / purple SaaS. Prefer server-rendered HTML+CSS in the API process over a second SPA. Reuse docs/design frames 01/02/09 for IA; do not implement frames 03–05/Instance.",
+      "pros": [
+        "Completes Coolify URL→admin→console story",
+        "Unblocks 38 Dashboard + 39 PR list as mounted routes",
+        "Design pack + site tokens already exist — copy, don't invent",
+        "Cuts stop second Coolify (health/restart/invite)"
+      ],
+      "cons": [
+        "HTML-in-API is awkward vs future React admin",
+        "Settings stubs can look like unfinished product — label honestly",
+        "Owl/asset path must not drag marketing site build into runtime",
+        "Nav temptation to add Findings/Repos early"
+      ],
+      "files": [
+        "src/app/admin/",
+        "src/app/admin/shell.ts",
+        "src/app/admin/dashboard.ts",
+        "src/app/admin/pull-requests.ts",
+        "src/app/admin/settings.ts",
+        "src/app/admin/static/",
+        "src/app/index.ts",
+        "docs/design/README.md",
+        "docs/design/strivon-admin.excalidraw",
+        "site/src/app/globals.css"
+      ],
+      "pocShape": "After create-admin cookie: /admin shows cream/copper/owl chrome; nav = Dashboard | Pull requests | Settings; Dashboard = 38 Sample KPIs; PRs = 39 list or honest empty; Settings = stub cards; no Findings/Repos/Invite/Instance; /health unchanged."
+    },
+    {
+      "id": "54",
+      "decision": "GO_MUST_STUB",
+      "approach": "MUST GO stub smoke that proves 16–20 glue without live GitHub or paid model. Harness: POST signed (or test-bypass) webhook fixture → acceptWebhook persists delivery + enqueue pra.review → worker boss.work claims → fake/stub model (or fixture specialist output) → publish path writes a comment via fake Octokit/mutation surface (in-memory recorder) → assert comment body + check conclusion recorded. Prefer one vitest e2e/smoke file (or scripts/smoke-review.ts) runnable in CI with Postgres+pg-boss testcontainers or existing test DB — not a GitHub Action product (25 HOLD). Scope comment/check only; no describe/ask required for first green. Fail the job if enqueue drops, worker never claims, or publish never called. Live App smoke stays manual/docs after stub CI is green.",
+      "pros": [
+        "Makes 'it works' a CI gate, not a hope",
+        "Forces 16 enqueue + 17 consumer + 18 publish seams to meet",
+        "Fake model/Octokit keeps CI free and deterministic",
+        "Surfaces glue regressions before Coolify demos"
+      ],
+      "cons": [
+        "Needs real Postgres/pg-boss in CI — heavier than unit vitest",
+        "Stub seams can drift from production Octokit/model adapters",
+        "Blocked until 16–18 stubs exist enough to wire",
+        "Temptation to expand into full multi-command e2e zoo"
+      ],
+      "files": [
+        "package.json",
+        "src/app/index.ts",
+        "src/app/worker.ts",
+        "src/github/webhook/delivery-work.test.ts",
+        "src/review/review-executor.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "src/smoke/",
+        "src/smoke/webhook-to-comment.test.ts",
+        ".github/workflows/ci.yml"
+      ],
+      "pocShape": "CI job: webhook fixture → work_item+pra.review → worker → fake model → recorder has summary comment; exit nonzero if any stage skips. No live GitHub; Action product still HOLD."
+    },
+    {
+      "id": "55",
+      "decision": "GO_PRINCIPLE",
+      "approach": "GO as brand/product principle + copy — not a feature ship. Forever constraint: Strivon is your App on your VM; keys stay on that host; there is no Strivon SaaS control plane, no hosted vault, no multi-tenant fleet dashboard. Pair 45 (keys-on-VM sentence) + 24 (truth pass): encode the principle in site/src/lib/content.ts FEATURES/FAQ/pricing, docs/design README, and install narrative — same energy as 'Your App. On your box.' Architecture reviews reject any PR that adds cloud lease, remote config push, or Strivon-operated restart/health control plane (already CUT 09/10/TLS-as-product). Not a Coolify/Hermes clone checklist item — a purity fence. Wizard Keys step consumes 45's reserved sentence when 07 lands; this item does not build UI.",
+      "pros": [
+        "Cheap durable differentiator vs cloud review bots",
+        "Gives every later item a hard NO to SaaS creep",
+        "Pairs 45/24 so copy stays one source of truth",
+        "Zero runtime — principle + content only"
+      ],
+      "cons": [
+        "Overclaim risk if any future hosted plane appears — then rewrite or don't ship",
+        "Some buyers want managed; purity narrows TAM",
+        "Must not become slogan spam across every surface",
+        "Easy to violate quietly via 'just a status phone-home'"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/features.tsx",
+        "site/src/components/cta-banner.tsx",
+        "site/src/components/footer.tsx",
+        "docs/design/README.md",
+        "docs/install.md",
+        "output/execution-plans/_pipeline/41-45-architect.json"
+      ],
+      "pocShape": "FEATURES/FAQ state keys-on-VM + no Strivon cloud control plane; design/install echo the fence; no new admin cloud UI; architecture rejects SaaS control-plane PRs. Not a feature checkbox."
+    }
+  ]
+}

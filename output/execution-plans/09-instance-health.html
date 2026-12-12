@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>09 · Health stays in the terminal — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./08-primary-model-picker.html">← prev</a>
+      ·
+      <a href="./10-restart-update.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 09</p>
+  <h1>Health stays in the terminal</h1>
+  <p class="lede">No Instance health page. Check /health and /ready yourself; worker via compose ps.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">coolify</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>/health is plain ok; /ready probes Postgres. workerHealth helper tested but unused; worker has no HTTP. Design mentions Instance in IA; no Excalidraw health frame. Compose healthcheck is postgres only.</p>
+    <ul><li>src/app/index.ts</li><li>src/app/worker.ts</li><li>src/work/worker-health.ts</li><li>src/db/database.ts</li><li>docker-compose.yml</li></ul>
+    <p><strong>Prior art:</strong> Coolify service status; PR-Agent mosaico /health is LLM probe</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Keep /health + /ready. No worker HTTP, no Instance page in PoC. Document compose checks for worker. Tidy or doc workerHealth.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Honest ops</li><li>Avoids Coolify-lite</li><li>Clear LB readiness contract</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No single UI for worker up</li><li>Dead workerHealth confuses</li><li>No queue lag coverage</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/index.ts</li><li>src/work/worker-health.ts</li><li>ops runbook</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Instance health page is Coolify vanity; /health+/ready exist; worker has no HTTP.
+    </div>
+    <p><strong>PoC scope:</strong> No Instance page. Residual ops doc: curl + compose ps.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Expect green dashboard</li><li>Dead workerHealth</li><li>IA still lists Instance</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Docs tip</p>
+    <p><strong>Headline:</strong> Health is on the wire.</p>
+    <p><strong>Support:</strong> curl /health and /ready. For the worker, use docker compose ps. Strivon does not ship a green dashboard.</p>
+    <p><strong>CTA:</strong> Read the tip</p>
+    <p><strong>Visual:</strong> FAQ/ops tip only — cream docs surface, white callout, #e3dbce border; Geist Mono for curl and compose; no copper hero pretending this is a product screen; never mock an Instance health panel with fake green dots.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+FAQ · Instance health
+────────────────────
+No Instance page in Strivon.
+
+  curl -s http://127.0.0.1:7224/health
+  curl -s http://127.0.0.1:7224/ready
+
+  docker compose ps
+
+Web answers /health. Worker has no HTTP — use compose.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Docs tip exists; product has zero Instance health UI; operators know the curl/compose path.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>CUT any Instance health page or aggregated status UI</p></li><li><span class="n">02</span><p>Brand honest ops tip: curl /health + /ready; compose ps for worker</p></li><li><span class="n">03</span><p>Scrub IA/nav that lists Instance as a product surface</p></li><li><span class="n">04</span><p>Doc or tidy unused workerHealth so it does not imply a missing page</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You check health from the terminal, not a fake dashboard Strivon never owned.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

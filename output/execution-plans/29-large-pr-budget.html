@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>29 · Huge PRs stay honest — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./28-incremental-review.html">← prev</a>
+      ·
+      <a href="./30-agents-md-context.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 29</p>
+  <h1>Huge PRs stay honest</h1>
+  <p class="lede">Cap paths into the specialist. When you truncate, the summary says so — never silent-drop.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>budgetReviewByDiffSize covers first N paths + partial sentence. Unused by executor. No patch-byte/token input guard or ignore globs.</p>
+    <ul><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>src/agent/compact-transcript.ts</li><li>src/agent/catalog.ts</li></ul>
+    <p><strong>Prior art:</strong> Path-count budget + partialCoverageSentence; upstream ignore + compression.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO wire existing budgetReviewByDiffSize into the 18 review path before specialist/session: take changed paths from PR files list, apply maxPaths (config or constant), pass only coveredPaths into clone tools / prompt context. When partial, append partialCoverageSentence to the published summary (and/or progress comment) — never silent-drop. No path ranking, no vendor-glob engine, no token estimator in PoC. maxTokens stays model output knobs only; this is input path guard.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Helpers already unit-tested — pure wiring</li><li>Prevents huge-PR context blowups on 1-specialist PoC</li><li>Honest partial note matches product truth (24)</li><li>Zero new ranking/product surface</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>slice(0,N) is crude — may miss the risky files</li><li>No byte/token cap yet — huge single files still hurt</li><li>Must thread budget through executor+prompt carefully</li><li>Partial note can look like product failure if over-triggered</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>src/review/publish-summary.ts</li><li>src/review/summary-comment.ts</li><li>src/review/correctness-prompt.ts</li><li>src/app/worker.ts</li><li>src/config/config.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Silent path drops on huge PRs are honesty failures. Wiring existing budgetReviewByDiffSize into 18 with an explicit partial note is Coolify-ops truth: protect the 1-specialist PoC without inventing ranking/vendor engines.
+    </div>
+    <p><strong>PoC scope:</strong> Before specialist/session in 18 path: apply budgetReviewByDiffSize (maxPaths) to PR changed paths; pass coveredPaths only into clone tools/prompt. When partial, append partialCoverageSentence to published summary and/or progress comment — never silent-drop. No path ranking, no ignore-glob engine, no token estimator. maxTokens stays model output knobs only.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>slice(0,N) may miss the risky files</li><li>Huge single files still blow context (no byte cap yet)</li><li>Partial note can look like product failure if over-triggered</li><li>Must thread budget through executor+prompt carefully</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Budget</p>
+    <p><strong>Headline:</strong> Big diffs get a partial note.</p>
+    <p><strong>Support:</strong> First N changed paths enter the session. The rest stay off the prompt. Your summary ends with what was not covered.</p>
+    <p><strong>CTA:</strong> Wire the budget</p>
+    <p><strong>Visual:</strong> Honesty guard on cream — not a Smart PR feature card. Geist Mono for maxPaths + Partial review. Not covered:; white summary footer with #e3dbce hairline; copper only on the partial accent line; owl optional; never ranking dashboards, vendor-glob settings panels, token meters, or green Fully covered pills. Brand the note as truth you own.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+before specialist (18 path)
+───────────────────────────
+budgetReviewByDiffSize(paths, maxPaths)
+  → coveredPaths  (first N)
+  → remainder
+
+session sees coveredPaths only
+
+if partial:
+  summary += Partial review. Not covered: …
+
+Never silent-drop.
+Small PRs unchanged.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> PR with &gt;maxPaths files → specialist sees first N only; summary ends with Partial review. Not covered: …; small PRs unchanged.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Wire budgetReviewByDiffSize into 18 before specialist/session</p></li><li><span class="n">02</span><p>Pass coveredPaths only into clone tools / prompt context</p></li><li><span class="n">03</span><p>Append partialCoverageSentence to published summary when truncated</p></li><li><span class="n">04</span><p>No path ranking, ignore-glob engine, or token estimator — brand honesty not smartness</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A huge PR still posts findings and names what it skipped. Nothing drops quiet.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,442 @@
+[
+  {
+    "id": "actual",
+    "name": "Actual Computer",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba-coding-plan",
+    "name": "Alibaba Coding Plan",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba-coding-plan-cn",
+    "name": "Alibaba Coding Plan (China)",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba",
+    "name": "Alibaba Qwen / DashScope",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba-cn",
+    "name": "Alibaba Qwen / DashScope (China)",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba-token-plan",
+    "name": "Alibaba Token Plan",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "alibaba-token-plan-cn",
+    "name": "Alibaba Token Plan (China)",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "arcee",
+    "name": "Arcee AI",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "commandcode",
+    "name": "CommandCode (Chat Completions)",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "deepinfra",
+    "name": "DeepInfra",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "fireworks",
+    "name": "Fireworks AI",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "gmi",
+    "name": "GMI Cloud",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "huggingface",
+    "name": "Hugging Face Router",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "kilocode",
+    "name": "Kilo Code",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "kimi-coding",
+    "name": "Kimi / Moonshot",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "kimi-coding-cn",
+    "name": "Kimi / Moonshot (China)",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "nebius-token-factory",
+    "name": "Nebius Token Factory",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "novita",
+    "name": "Novita AI",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "nvidia",
+    "name": "NVIDIA NIM",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "ollama-cloud",
+    "name": "Ollama Cloud",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "opencode-zen",
+    "name": "OpenCode Zen",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "stepfun",
+    "name": "StepFun",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "tencent-tokenhub",
+    "name": "Tencent TokenHub",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "tencent-tokenplan",
+    "name": "Tencent TokenPlan",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "upstage",
+    "name": "Upstage",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "ai-gateway",
+    "name": "Vercel AI Gateway",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "xiaomi",
+    "name": "Xiaomi MiMo",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "zai",
+    "name": "Z.AI / GLM",
+    "group": "API / compatible presets",
+    "gate": "Proposed preset \u00b7 verify adapter and model",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "bedrock",
+    "name": "AWS Bedrock",
+    "group": "Cloud identity / deployment",
+    "gate": "Dedicated cloud configuration and adapter",
+    "auth": "aws_sdk",
+    "protocol": "bedrock_converse"
+  },
+  {
+    "id": "azure-foundry",
+    "name": "Azure Foundry",
+    "group": "Cloud identity / deployment",
+    "gate": "Dedicated cloud configuration and adapter",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "vertex",
+    "name": "Google Vertex AI",
+    "group": "Cloud identity / deployment",
+    "gate": "Dedicated cloud configuration and adapter",
+    "auth": "vertex",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "custom",
+    "name": "Custom OpenAI-compatible endpoint",
+    "group": "Local / custom endpoints",
+    "gate": "Custom endpoint path \u00b7 inference test required",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "llamacpp",
+    "name": "llama.cpp",
+    "group": "Local / custom endpoints",
+    "gate": "Custom-endpoint alias \u00b7 not a separate Hermes profile",
+    "auth": "local endpoint configuration",
+    "protocol": "OpenAI-compatible target"
+  },
+  {
+    "id": "lmstudio",
+    "name": "LM Studio",
+    "group": "Local / custom endpoints",
+    "gate": "Custom endpoint path \u00b7 inference test required",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama (local)",
+    "group": "Local / custom endpoints",
+    "gate": "Custom-endpoint alias \u00b7 not a separate Hermes profile",
+    "auth": "local endpoint configuration",
+    "protocol": "OpenAI-compatible target"
+  },
+  {
+    "id": "vllm",
+    "name": "vLLM",
+    "group": "Local / custom endpoints",
+    "gate": "Custom-endpoint alias \u00b7 not a separate Hermes profile",
+    "auth": "local endpoint configuration",
+    "protocol": "OpenAI-compatible target"
+  },
+  {
+    "id": "anthropic",
+    "name": "Anthropic / Claude",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "anthropic_messages"
+  },
+  {
+    "id": "commandcode-anthropic",
+    "name": "CommandCode (Anthropic Messages)",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "anthropic_messages"
+  },
+  {
+    "id": "gemini",
+    "name": "Google Gemini",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "meta-ai",
+    "name": "Meta AI",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "codex_responses"
+  },
+  {
+    "id": "minimax",
+    "name": "MiniMax",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "anthropic_messages"
+  },
+  {
+    "id": "minimax-cn",
+    "name": "MiniMax (China)",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "anthropic_messages"
+  },
+  {
+    "id": "openai-api",
+    "name": "OpenAI API",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "router",
+    "name": "Ramp Router",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "codex_responses"
+  },
+  {
+    "id": "xai",
+    "name": "xAI / Grok API",
+    "group": "Native / specialized protocols",
+    "gate": "Verify native adapter and usage normalization",
+    "auth": "api_key",
+    "protocol": "codex_responses"
+  },
+  {
+    "id": "minimax-oauth",
+    "name": "MiniMax OAuth",
+    "group": "OAuth / account connections",
+    "gate": "Dedicated login and refresh implementation",
+    "auth": "oauth_external",
+    "protocol": "anthropic_messages"
+  },
+  {
+    "id": "nous",
+    "name": "Nous Portal",
+    "group": "OAuth / account connections",
+    "gate": "Dedicated login and refresh implementation",
+    "auth": "oauth_device_code",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "openai-codex",
+    "name": "OpenAI Codex",
+    "group": "OAuth / account connections",
+    "gate": "Dedicated login and refresh implementation",
+    "auth": "oauth_external",
+    "protocol": "codex_responses"
+  },
+  {
+    "id": "qwen-oauth",
+    "name": "Qwen OAuth",
+    "group": "OAuth / account connections",
+    "gate": "Dedicated login and refresh implementation",
+    "auth": "oauth_external",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "xai-oauth",
+    "name": "xAI Grok OAuth",
+    "group": "OAuth / account connections",
+    "gate": "Dedicated login and refresh implementation",
+    "auth": "oauth_external",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "solstice",
+    "name": "Solstice (hidden upstream profile)",
+    "group": "Research only",
+    "gate": "Hidden upstream \u00b7 investigate before offering",
+    "auth": "oauth_external",
+    "protocol": "chat_completions"
+  },
+  {
+    "id": "github-copilot",
+    "name": "GitHub Copilot",
+    "group": "OAuth / account connections",
+    "gate": "Pi adapter present \u00b7 Strivon login/storage/runtime wiring required",
+    "auth": "GitHub OAuth / provider credential",
+    "protocol": "Per-model Anthropic Messages / OpenAI Completions / Responses"
+  }
+]

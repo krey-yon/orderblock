@@ -1,0 +1,77 @@
+{
+  "batch": "51-55",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Ship the admin chrome and CI proof; kill localization and ignore theater; purity copy is a fence, not a product.",
+  "items": [
+    {
+      "id": "51",
+      "verdict": "CUT",
+      "why": "Language options are competitor-checklist theater before reviews even work. English-only comments are the PoC product; i18n catalogs + Language Settings are a second localization product we refuse. Coolify wedge ships reviews, not locale chrome.",
+      "scope": "CUT from PoC: no response_language config, no i18n TOML catalogs, no admin Language picker, no port of PR-Agent locale packs. All review/describe/ask/help prompts and published comments stay English. Site/FAQ silent or one honest 'English only for now' line with 24 — never a language product page. Re-enter later only as a new thin item after 16–20 live + real demand: one optional prompt directive string ('Respond in {lang}') via host env — never a catalog zoo, never Settings theater before that demand.",
+      "risks": [
+        "Non-English teams get English comments day one — accept",
+        "Parity FOMO vs response_language checklists",
+        "Later directive still needs code-token fencing",
+        "Temptation to 'just add' catalogs when one locale request arrives"
+      ],
+      "dependsOn": [],
+      "priorityNote": "CUT — English-only forever for PoC; thin directive only as a new post-demand item, never i18n zoo"
+    },
+    {
+      "id": "52",
+      "verdict": "HOLD",
+      "why": "Ignore-rules UI / ignore-glob is Settings theater before the shell exists and before 29's path budget is proven live. Path budget + honest Partial sentence already is the Coolify noise control — silent ignore catalogs would lie. Do not invent a second budget system.",
+      "scope": "HOLD ignore product for PoC: no Ignore rules admin page, no ignore.glob engine, no .strivon.toml path-ignore (keeps 36/46 allowlist tiny), no PR-Agent ignore.toml / ignore_language_framework. Large PRs use 29 maxPaths + Partial review sentence only — never silent-drop. Excalidraw ignore affordances stay reference-only; do not implement. Revisit after 53 shell + operators complain about generated paths: thin host/env or allowlisted globs feeding the same budget slice — still no Settings theater until then.",
+      "risks": [
+        "Generated lockfiles/vendor can burn first-N slots",
+        "Operators expect .gitignore-shaped ignore rules",
+        "Re-entry must not invent a second budget system",
+        "Excalidraw may over-promise ignore chrome"
+      ],
+      "dependsOn": ["29", "53"],
+      "priorityNote": "HOLD — 29 path budget is enough; ignore UI/glob stays deferred until real operator noise post-53"
+    },
+    {
+      "id": "53",
+      "verdict": "GO",
+      "why": "Without admin chrome, 38/39 are orphan APIs and Coolify URL→admin→console never completes. Thin cream/copper/owl shell is the product feel — not Findings/Repos/invite/health (that is second Coolify). Settings stubs labeled honestly beat fake Instance chrome.",
+      "scope": "GO thin admin shell after create-admin (02): src/app/admin/ HTML+CSS in the API process (no second SPA). Cream #f8f6f1 / copper #bc4724 / owl mark in top chrome; Geist tokens matching site globals. Nav exactly three: Dashboard (38 Sample KPIs), Pull requests (39 work_item list or honest empty), Settings stub (GitHub + Models&keys placeholders toward 03/06/07 — no live Hermes grid). Session-gated like 02; /health /ready /webhooks stay open. Ruthless cuts: no Findings until persist; no Repos/pause; no invite; no Instance health/restart; no Activity feed; no dark mode / purple SaaS. Reuse design frames 01/02/09 IA only.",
+      "risks": [
+        "HTML-in-API awkward vs future React admin — accept for PoC",
+        "Settings stubs look unfinished unless labeled honestly",
+        "Owl/asset path must not drag marketing site build into runtime",
+        "Nav temptation to add Findings/Repos early"
+      ],
+      "dependsOn": ["02"],
+      "priorityNote": "GO thin after 02 — hosts 38+39; forever no Findings/Repos/invite/health chrome"
+    },
+    {
+      "id": "54",
+      "verdict": "GO",
+      "why": "'It works' cannot be a Coolify demo hope. Stub webhook→comment smoke in CI is the trust latch for 16–20 glue — fake model + fake Octokit, not a GitHub Action product (25 HOLD). Without this gate, enqueue/worker/publish seams drift silently.",
+      "scope": "MUST GO one stub smoke: POST signed (or test-bypass) webhook fixture → acceptWebhook persists + enqueue pra.review → worker claims → fake/stub model → publish writes via in-memory Octokit/mutation recorder → assert comment body (+ check conclusion if cheap). Prefer one vitest e2e/smoke (or scripts/smoke-review.ts) with Postgres+pg-boss testcontainers or existing test DB. Comment/check only — no describe/ask zoo. Fail CI if enqueue drops, worker never claims, or publish never called. Live App smoke stays manual/docs after stub green. No action.yml product.",
+      "risks": [
+        "Needs real Postgres/pg-boss in CI — heavier than unit vitest",
+        "Stub seams can drift from production adapters",
+        "Blocked until 16–18 stubs exist enough to wire",
+        "Temptation to expand into full multi-command e2e zoo"
+      ],
+      "dependsOn": ["16", "17", "18"],
+      "priorityNote": "must GO — CI gate for 16–20 glue; stub only, Action still HOLD"
+    },
+    {
+      "id": "55",
+      "verdict": "GO",
+      "why": "Self-host purity is the Coolify differentiator vs cloud review bots — not a feature checkbox. Encode the fence once with 45/24 so every later PR that smells like SaaS control plane has a hard NO. Zero runtime; principle + copy only.",
+      "scope": "GO brand/product principle + copy — not a feature ship. Forever: your App on your VM; keys on that host; no Strivon SaaS control plane, hosted vault, or multi-tenant fleet dashboard. Pair 45 (keys-on-VM) + 24 (truth): FEATURES/FAQ/pricing + design README + install narrative. Architecture rejects cloud lease, remote config push, Strivon-operated restart/health control plane (locks 09/10/TLS CUT). Wizard Keys step consumes 45's reserved sentence when 07 lands — this item builds no UI. Not a Coolify/Hermes clone checklist.",
+      "risks": [
+        "Overclaim if any future hosted plane appears — rewrite or don't ship",
+        "Purity narrows TAM vs managed buyers — accept",
+        "Slogan spam if every surface shouts the same line",
+        "Easy quiet violation via status phone-home"
+      ],
+      "dependsOn": ["24", "45"],
+      "priorityNote": "GO principle+copy with 45/24 — forever fence, never a SaaS control-plane feature"
+    }
+  ]
+}

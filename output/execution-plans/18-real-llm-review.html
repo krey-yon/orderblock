@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>18 · Review posts findings — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./17-worker-claim-jobs.html">← prev</a>
+      ·
+      <a href="./19-real-describe.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 18</p>
+  <h1>Review posts findings</h1>
+  <p class="lede">One specialist first → findings → PR comments. Check Run is optional after; it never blocks the first comment.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>runReviewExecutor publishes caller-supplied findings. setCheckFromFindings returns conclusion string only — no Checks API. openPiSession unused by product. No live LLM→findings path.</p>
+    <ul><li>src/review/review-executor.ts</li><li>src/review/specialist-report.ts</li><li>src/review/check-from-findings.ts</li><li>src/agent/session.ts</li></ul>
+    <p><strong>Prior art:</strong> publishInlineComment + publishSummaryComment + publishWithIntent; specialist prompts; PR-Agent upstream</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO worker review handler: clonePullRequestHead → openPiSession per specialist (correctness/security/quality/tests prompts, admitSpecialistExecute cap) with read/search tools → parse findings → orchestrateReports → map to ReviewExecutorInput → runReviewExecutor(send=Octokit createReview/createIssueComment) → post Check Run using setCheckFromFindings conclusion (thin createCheckRun on Octokit; surface missing today). Docs-only short path stays. Fence + operationKey idempotency unchanged.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Wires unused openPiSession + specialist prompts + executor</li><li>Real inline/summary/check closes product gap</li><li>Reuses publishWithIntent + write fence</li><li>Specialist limit already coded</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs 16+17 + GitHub App token path</li><li>Finding JSON parse is fragile first cut</li><li>No createCheckRun surface yet — new thin wrapper</li><li>Clone+4 specialists = latency/cost; PoC may run 1 specialist first</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/worker.ts</li><li>src/review/review-executor.ts</li><li>src/review/check-from-findings.ts</li><li>src/review/specialist-report.ts</li><li>src/review/orchestrate-reports.ts</li><li>src/review/*-prompt.ts</li><li>src/agent/session.ts</li><li>src/agent/workspace-clone.ts</li><li>src/agent/workspace-tool.ts</li><li>src/github/surface/pr-mutation-surface.ts</li><li>src/github/surface/commit-checks.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Review is the wedge claim. Specialists/prompts/executor exist unused — shipping install polish while findings never post is product fraud.
+    </div>
+    <p><strong>PoC scope:</strong> pra.review: clone → openPiSession with 1 specialist first (not 4) → findings → runReviewExecutor summary (+inline if free). Check Run only as thin add-on; never gate first comment on Checks API.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>4-specialist latency/cost kills first demo</li><li>Fragile finding JSON parse</li><li>Check Run invents surface that delays comments</li><li>Needs live GitHub App token + model keys (07/08)</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Review</p>
+    <p><strong>Headline:</strong> Findings land on your PR.</p>
+    <p><strong>Support:</strong> One specialist runs first. You get summary and inline comments. A Check Run can follow — it never gates the first comment.</p>
+    <p><strong>CTA:</strong> Post the review</p>
+    <p><strong>Visual:</strong> PR-truth surface on cream — owl + Strivon in comment chrome if shown; copper accent on Findings / Post; Geist Sans for summary prose, Mono for file:line; white comment block with #e3dbce hairline — never a fake Checks dashboard, never four specialist cards in the PoC mock, never Coolify control chrome. Check Run is a thin after-line, not the hero.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+pra.review
+──────────
+1. Clone PR head
+2. openPiSession · 1 specialist (PoC)
+3. Parse findings
+4. runReviewExecutor →
+     · summary comment
+     · inline on changed lines
+5. Check Run (thin, optional)
+   — never blocks step 4
+
+Your model. Your App. On the PR.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> pra.review job clones, runs one specialist session, posts summary (and inline when available); Check Run never blocks first comment.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Worker review path: clone → openPiSession with 1 specialist first (not 4)</p></li><li><span class="n">02</span><p>Parse findings → runReviewExecutor → summary (+ inline when free)</p></li><li><span class="n">03</span><p>Thin Check Run only after comments; never gate first publish on Checks API</p></li><li><span class="n">04</span><p>Brand the wedge: findings on your PR — scrub install polish that ships without this</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You open a PR and see real findings from your box. Comment first. Check optional.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

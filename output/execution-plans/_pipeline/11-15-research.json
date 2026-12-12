@@ -1,0 +1,51 @@
+{
+  "batch": "11-15",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "11",
+      "oneLiner": "Backup and restore secrets + settings (so a VM rebuild is not a disaster).",
+      "today": "No backup/restore. Durable state: Postgres volume pra-postgres + host .env. Settings env-driven. Compose no env_file. Admin/wizard persistence not built.",
+      "gaps": ["No export/import", "No VM-rebuild checklist", "No backup script", "Restore unclear after wizard writes", "No postgres dump helper"],
+      "keyFiles": ["docker-compose.yml", ".gitignore", "src/config/config.ts", "models.json.example", "dev/mock.env"],
+      "priorArt": "Coolify backups; PR-Agent .secrets.toml; wizard env files as backup unit",
+      "constraints": ["Depends on wizard persist location", "TLS CUT", "Not Coolify control-plane", "Backup on operator machine"]
+    },
+    {
+      "id": "12",
+      "oneLiner": "Optional managed proxy tips for Cloudflare / Traefik / Caddy like Coolify’s domain panel.",
+      "today": "TLS CUT. FAQ mentions Dokploy/Coolify. Loopback 7224. PUBLIC_BASE_URL for webhooks. No proxy recipes.",
+      "gaps": ["No Cloudflare/Traefik/Caddy recipes", "FAQ incomplete", "No proxy→7224 examples", "No PUBLIC_BASE_URL after-proxy docs"],
+      "keyFiles": ["site/src/lib/content.ts", "src/config/webhook-url.ts", "docker-compose.yml"],
+      "priorArt": "Coolify domain panels; item 04 CUT brand tip",
+      "constraints": ["Docs-only later", "Keep loopback", "Not domain-first wizard", "later priority"]
+    },
+    {
+      "id": "13",
+      "oneLiner": "Invite a second operator without sharing the server SSH key.",
+      "today": "No operator accounts/sessions/invites. Slash permissions are GitHub-only. Create-admin planned not built.",
+      "gaps": ["No admin user model", "No invite UI", "No panel auth yet", "Sharing = SSH or .env today"],
+      "keyFiles": ["docs/design/README.md", "src/commands/slash-permission.ts"],
+      "priorArt": "Coolify team invites; Excalidraw Admin-first",
+      "constraints": ["later; depends on 02", "Post-bootstrap", "Auth storage choice", "App-level invite not SSH"]
+    },
+    {
+      "id": "14",
+      "oneLiner": "Ship a real .env.example — the site already tells people to copy one that is missing.",
+      "today": ".env.example MISSING. .gitignore allows it. Site COMPOSE_SNIPPET says cp .env.example .env. mock.env incomplete. Compose no env_file.",
+      "gaps": ["Missing .env.example", "Compose not wired to .env", "Incomplete vs PUBLIC_BASE_URL/FEATURE_*/PEM notes"],
+      "keyFiles": [".gitignore", "site/src/lib/content.ts", "dev/mock.env", "src/config/config.ts", "docker-compose.yml"],
+      "priorArt": "ENV_SNIPPET; mock.env; mosaico env.example",
+      "constraints": ["must", "PUBLIC_BASE_URL tip not ACME", "Match wizard fields", "Empty placeholders"]
+    },
+    {
+      "id": "15",
+      "oneLiner": "Install docs that match Coolify energy: screenshot of the URL, then paste keys here.",
+      "today": "Marketing Quickstart only. No root README. docs/ is design-only. No screenshots. Install does not print URL yet.",
+      "gaps": ["No Coolify-style install doc", "No docs site", "QUICKSTART multi-step", "No wizard screenshots", "No operator install guide"],
+      "keyFiles": ["site/src/lib/content.ts", "docs/design/README.md", "package.json"],
+      "priorArt": "Coolify URL print + first admin; design frames 08-09; item 01 install.sh",
+      "constraints": ["Admin→GitHub→Keys order", "TLS CUT tip", "Depends on 01/02/03/14", "next; cream/copper"]
+    }
+  ]
+}

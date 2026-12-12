@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>03 · Wizard: Admin → GitHub → Keys — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./02-create-admin-first-open.html">← prev</a>
+      ·
+      <a href="./04-custom-domain-https.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 03</p>
+  <h1>Wizard: Admin → GitHub → Keys</h1>
+  <p class="lede">Setup wizard: Admin → GitHub → Keys → Done. Your App. Your keys.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No wizard. Excalidraw is Admin→GitHub→Keys→Done. Config is env-driven. QUICKSTART is GitHub App then .env.</p>
+    <ul><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li><li>models.json.example</li></ul>
+    <p><strong>Prior art:</strong> Coolify admin then domain/resources; Hermes key grid + test.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>RESOLVE: Admin → GitHub → Keys → Done (not domain-first). Optional PUBLIC_BASE_URL on GitHub step. Persist via env/secrets file. No ACME in wizard.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Matches design + Coolify admin-first</li><li>Avoids owning DNS/TLS</li><li>Thin config writes</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Conflicts with item wording domain-first</li><li>Web process writing secrets needs care</li><li>Domain still external</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/admin/setup/</li><li>docs/design/README.md</li><li>site/src/lib/content.ts</li><li>.env.example</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Admin→GitHub→Keys→Done, not domain-first. Thin HTML forms that persist env/secrets are the your App, your keys spine.
+    </div>
+    <p><strong>PoC scope:</strong> 3-step HTML after admin: GitHub App fields, model keys, optional PUBLIC_BASE_URL; write .env/secrets; done page with webhook copy. No DNS/TLS.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Scope creep into polished credential UX</li><li>Web process writing secrets</li><li>oneLiner must drop domain-first</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Setup</p>
+    <p><strong>Headline:</strong> Wire your App. Add your keys.</p>
+    <p><strong>Support:</strong> Three steps. Admin first, then GitHub credentials, then model keys. Domain stays with your proxy.</p>
+    <p><strong>CTA:</strong> Continue</p>
+    <p><strong>Visual:</strong> Coolify-style stepper on cream: step pills are plain text + copper underline for active (no glow pills); white panels; #e3dbce dividers; mono for App ID, PEM, key values; copper Continue / Save; owl chrome sticky; empty states get a soft copper wash, not illustration clutter.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+[owl] Strivon          Admin  →  GitHub  →  Keys  →  Done
+                         you      ······     ····
+
+┌─ GitHub ────────────────────────────────┐
+│  App ID          123456   (mono)        │
+│  Private key     ••••••.pem             │
+│  Webhook secret  ••••••••••             │
+│  Public URL      https://…  (optional)  │
+│                                         │
+│  [ Back ]              [ Continue ]     │
+└─────────────────────────────────────────┘
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> After admin, three forms write config and land on Done with webhook ready to copy.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Rewrite all copy away from domain-first; order is Admin→GitHub→Keys→Done</p></li><li><span class="n">02</span><p>Thin HTML steps that persist env/secrets; optional PUBLIC_BASE_URL on GitHub step</p></li><li><span class="n">03</span><p>Keys step: provider fields in mono, copper Save</p></li><li><span class="n">04</span><p>Done step hands off to copy-ready webhook (05) — no TLS UI</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You finish Admin → GitHub → Keys without a domain/TLS step and secrets stick on the VM.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

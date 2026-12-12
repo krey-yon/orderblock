@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>17 · Worker claims the job — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./16-webhook-enqueue.html">← prev</a>
+      ·
+      <a href="./18-real-llm-review.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 17</p>
+  <h1>Worker claims the job</h1>
+  <p class="lede">boss.work on every queue: claim → run → complete. triage and verify finish silent — you do not market them.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>ROLE=worker starts PgBoss then stayAliveUntilStop. Zero boss.work registrations. claim/complete helpers unused. runStubWork throws stub_work.</p>
+    <ul><li>src/app/worker.ts</li><li>src/work/work-queue.ts</li><li>src/work/work-definition.ts</li><li>src/work/work-claim.ts</li><li>src/work/stub-work.ts</li></ul>
+    <p><strong>Prior art:</strong> pg-boss open/start/drain; work-claim lifecycle; attempt budget 3 + model fallback</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO after startWorkQueue: for each workDefinitions[kind].queue call boss.work. Handler loads TrackedWork from payload/DB → claimQueuedWork(workerId) → markWorkRunning → kind switch: review|describe|ask → real executor (18/19/20); triage|verify → complete no-op (retire runStubWork throw on these queues). On success completeWork; on throw failWork (+ retryWork when under budget / releaseInfrastructureFailure on unavailable). Drain unchanged.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>First real consumer of workDefinitions + claim lifecycle</li><li>pg-boss owns concurrency; claim helpers stay testable</li><li>Attempt budget + model fallback already in retryWork</li><li>Unblocks 18/19/20 without redesign</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Dead without 16 enqueue</li><li>TrackedWork today is in-memory shape — needs DB row or job.data mirror</li><li>triage/verify no-op is honest debt</li><li>Must not block SIGTERM drain mid-handler</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/worker.ts</li><li>src/work/work-queue.ts</li><li>src/work/work-definition.ts</li><li>src/work/work-claim.ts</li><li>src/work/stub-work.ts</li><li>src/work/worker-health.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Worker that starts and waits forever is fake ops. Jobs without a claim→run→complete loop never become reviews.
+    </div>
+    <p><strong>PoC scope:</strong> boss.work on all workDefinitions queues; claim→run→complete/fail; review|describe|ask call real executors (18–20); triage|verify silent complete for PoC — do not market them.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Dead without 16</li><li>TrackedWork still memory-shaped</li><li>Silent triage|verify becomes accidental product promise</li><li>Drain mid-handler on SIGTERM</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Worker</p>
+    <p><strong>Headline:</strong> Your worker picks up the job.</p>
+    <p><strong>Support:</strong> Claim it. Run it. Complete it. review, describe, and ask call the real executors. triage and verify finish quiet — not product.</p>
+    <p><strong>CTA:</strong> Wire the loop</p>
+    <p><strong>Visual:</strong> Worker truth on cream — not an Instance health dashboard. Geist Mono for ROLE=worker, pra.*, claim→run→complete; white vertical loop with #e3dbce rules; copper only on Run; owl chrome optional; never green status pills, never market triage|verify as features, never Coolify-style service cards.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+ROLE=worker
+───────────
+boss.work × 5 queues
+
+  pra.review    → claim → run → complete
+  pra.describe  → claim → run → complete
+  pra.ask       → claim → run → complete
+  pra.triage    → claim → silent complete  (not marketed)
+  pra.verify    → claim → silent complete  (not marketed)
+
+SIGINT/SIGTERM → drain.
+Your queue. Your worker. No fake ops panel.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> ROLE=worker registers five queues; an enqueued pra.review job claims, runs, and completes; SIGTERM drains.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>After startWorkQueue, register boss.work for every workDefinitions queue</p></li><li><span class="n">02</span><p>Handler: claimQueuedWork → markRunning → kind switch → complete/fail/retry</p></li><li><span class="n">03</span><p>review|describe|ask → real executors (18–20); triage|verify → silent complete — never brand them</p></li><li><span class="n">04</span><p>Keep drain on SIGTERM; scrub any Worker UI cosplay</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Jobs leave the queue as finished work — not forever-waiting theater. triage|verify stay silent and off the homepage.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

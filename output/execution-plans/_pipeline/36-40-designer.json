@@ -1,0 +1,77 @@
+{
+  "batch": "36-40",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Honesty > competitor fan-out. Ruthless on panel features — no console toggles, no Slack theater, no empty findings warehouse, no pause API without a Repos surface.",
+  "items": [
+    {
+      "id": "36",
+      "verdict": "GO",
+      "why": "Per-repo auto is real Coolify-ops power without a second settings plane: host FEATURE_* stays the process truth; a tiny allowlisted .strivon.toml from base SHA lets owners flip review/describe/ask only. Console toggles and triage/verify keys would be panel sprawl and 23 leakage — refuse both. File-in-repo beats fake admin chrome for PoC.",
+      "scope": "GO thin: host FEATURE_* defaults; optional .strivon.toml (or .strivon/config.toml) read from base SHA only; allowlist auto.review / auto.describe / auto.ask only (bool or off|manual|auto). Merge host first, repo may flip those three; unknown keys ignore+log once; never accept triage|verify or secrets/paths. Wire into admission/cadence/opened+sync enqueue only. No apply_repo_settings zoo, no console toggles, no handle_pr_actions port.",
+      "risks": [
+        "Two sources of truth confuse operators without clear merge docs",
+        "Malformed TOML must fail-open to host defaults or reviews stall",
+        "Key allowlist creeps into full PR-Agent config",
+        "No UI — file edit is the only path (accept for PoC)"
+      ],
+      "dependsOn": ["16", "17", "18", "19", "20", "27"],
+      "priorityNote": "GO thin after 16–20/27 — file+env only; no console FEATURE toggles; hide triage|verify forever in this item"
+    },
+    {
+      "id": "37",
+      "verdict": "CUT",
+      "why": "Slack/Teams/Discord sinks are competitor checklist theater with zero Coolify-wedge value before GitHub publish is trusted. Fan-out multiplies secrets, formatters, and half-built bots. GitHub summary/inline/check is the product surface. A later single host-only outbound webhook is a different thinner item if ops demand it — not HOLD gravity for this PoC.",
+      "scope": "CUT from PoC: no Slack/Teams/Discord adapters, no push_outputs fan-out, no doctor sink checks, no per-channel formatters. Publishing stays GitHub-only. FAQ/site silent or honest 'not yet' (24). If re-entered later: one host-only webhook (URL+HMAC in env/admin secrets — never repo TOML) POSTing thin JSON after successful GitHub publish — not this item.",
+      "risks": [
+        "Ops living in Slack bounce — accept for GitHub-first wedge",
+        "Parity FOMO vs tools that advertise Slack day one",
+        "Pressure to stub 'webhook later' recreates fake breadth",
+        "Re-entry still needs host secret UX (invite HOLD)"
+      ],
+      "dependsOn": [],
+      "priorityNote": "CUT — GitHub-only publish locked; later host-only webhook is a new thin item on demand, not backlog gravity"
+    },
+    {
+      "id": "38",
+      "verdict": "GO",
+      "why": "Coolify story is install → create-admin → dashboard, not a 404. Design frame 01 already locks mock-first KPIs. Ship a Sample-labeled shell after 02 so the first viewport feels owned — ruthlessly not live analytics, not Instance health cards (09 CUT), not invite theater. Durable metrics wait on 47; polish charts before 18 is fake ops.",
+      "scope": "GO thin mock KPI shell after create-admin (02): Dashboard with fixed Sample fixture shaped like future metrics API (PRs reviewed 24h/7d, findings by severity, queue wait, est. cost) — every number labeled Sample / not live. No DB metrics reads, no cost ledger, no OTel, no chart zoo, no green service grid. Single-admin shell only (invite HOLD). Later swap fixture for GET /admin/api/kpis when events exist (47).",
+      "risks": [
+        "Mock KPIs mistaken for live ops if Sample labeling is weak",
+        "Depends on 02 session/admin shell",
+        "Polishing dashboard before 18 trains distrust",
+        "Throwaway UI if metrics schema shifts"
+      ],
+      "dependsOn": ["02"],
+      "priorityNote": "GO thin after 02 — Sample mock shell only; no durable analytics; no health/invite chrome"
+    },
+    {
+      "id": "39",
+      "verdict": "GO",
+      "why": "A thin Pull requests list after real 18 reviews is the first honest console value: work_item rows + GitHub deep links, status from work state — GitHub remains the viewer. Findings page without persisted findings is liar UI — HOLD it. Filters/charts/check grids are panel feature creep; refuse.",
+      "scope": "GO thin after 18: Pull requests page lists recent work_item rows (kind=review + owner/repo/number/headSha/state timestamps) with deep links to github.com/{owner}/{repo}/pull/{n}. Status = queued|running|done|failed only. HOLD Findings nav/page until findings rows persist at publish time; if only GitHub has comments, link out from the PR row. No severity filters, latency charts, or check-run grids. Honest empty state — never mock PRs. Ship frame 02 first; frame 03 only when a findings table exists.",
+      "risks": [
+        "work_item payload may lack title/html_url until 18 enriches it",
+        "Retention sweeps empty the list — need honest empty copy",
+        "Operators expect inline finding browser — defer hard",
+        "Coupled to admin shell (02/38)"
+      ],
+      "dependsOn": ["02", "16", "18", "38"],
+      "priorityNote": "GO thin PR list after 18; HOLD findings page until findings persist — GitHub deep links only"
+    },
+    {
+      "id": "40",
+      "verdict": "HOLD",
+      "why": "Pause/resume with nowhere to click is Coolify-panel vapor. Until Repos console (frame 04) and installation inventory / 39 exist, host FEATURE_REVIEW=manual|off is the emergency stop — honest enough. Shipping a paused boolean API alone invites infra chrome we already CUT (restart) and confuses lease resume-intent.",
+      "scope": "HOLD until Repos console exists. Then thin GO: repo_settings (installation_id+owner/repo) paused boolean; webhook dispatch acks but skips enqueue when paused; Repos row Pause/Resume only — no bulk multi-select, not lease resume-intent, not FEATURE_* host kill-switch, not container restart (10 CUT). GitHub installations only (35). Until then: operators use FEATURE_REVIEW=manual/off at host level.",
+      "risks": [
+        "Noisy onboarding has no per-repo mute — accept until Repos lands",
+        "Blocked on repos UI + installation listing",
+        "Webhook short-circuit must still ack delivery",
+        "Later ambiguity: pause on installation vs repo"
+      ],
+      "dependsOn": ["39"],
+      "priorityNote": "HOLD until Repos console — host FEATURE_* is emergency stop; no pause API without a surface"
+    }
+  ]
+}

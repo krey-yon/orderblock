@@ -1,0 +1,77 @@
+{
+  "batch": "26-30",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Honesty > fake breadth. Ruthless on second runtimes.",
+  "items": [
+    {
+      "id": "26",
+      "verdict": "GO",
+      "why": "Thin CLI that calls the same review/describe/ask executors as the worker is an ops replay surface, not a second runtime (unlike 25 Action). Ship only after 18 posts a real review so the bin is not marketing vapor. HOLD immediately if wiring invents a CLI-only PAT/auth fork — one App/token story or no CLI.",
+      "scope": "package.json bin → src/cli/pra.ts: parse github.com/owner/repo/pull/N + verbs review|describe|ask → same library executors the worker uses. Reuse worker GitHub App installation-token / existing Octokit env — no second auth module, no Action-shaped runner, no separate queue. Do not market CLI until 18 works. If auth forks → stop (HOLD).",
+      "risks": [
+        "Auth temptation to fork App vs GITHUB_TOKEN — refuse or HOLD",
+        "Sync CLI bypasses delivery dedupe/lease unless it enqueues",
+        "Marketing/bin ships before 18 → fake product",
+        "Dead until 16–20 executors exist"
+      ],
+      "dependsOn": ["16", "17", "18", "19", "20"],
+      "priorityNote": "after 16–20/18 proven; thin ops surface only — same brain as webhook; HOLD on any auth fork"
+    },
+    {
+      "id": "27",
+      "verdict": "GO",
+      "why": "Auto-review on opened is the Coolify/App promise — one webhook path, not a second automation product. Sync must stay cadence opt-in (once default) so every_push does not fake breadth or burn quota. Wire inside 16; do not invent a parallel trigger system.",
+      "scope": "acceptWebhook pull_request:opened → queueReviewFromOpenedPullRequest → insertWorkAndEnqueue (part of 16). synchronize → review WorkItem only when feature mode=auto AND shouldReviewPush({ cadence, mode, isFirstHead }); default cadence once → no second job after first head; every_push via existing config only. Closed/refused stay refuse. No triage|verify auto-queue (23).",
+      "risks": [
+        "Blocked on 16 acceptWebhook enqueue",
+        "isFirstHead wrong after restart without durable last-sha (28 thin)",
+        "every_push noise/cost if operators flip cadence carelessly",
+        "Must not enqueue describe/ask on push"
+      ],
+      "dependsOn": ["16", "17"],
+      "priorityNote": "wire with 16 — opened default, sync opt-in via cadence; core Coolify-feel automation"
+    },
+    {
+      "id": "28",
+      "verdict": "GO",
+      "why": "Full incremental (diff-since-last, finding-history, /review -i) is fake breadth before sync even fires — HOLD that product. Thin last-sha Postgres is required for 27 cadence honesty across restarts/workers; that thin store is GO, not incremental marketing.",
+      "scope": "GO thin only: replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head (pull_request_key PK, head_sha, reviewed_at) for cadence once + restart-safe skip. HOLD full incremental: no patch-since-sha, no finding_history table, no previous-summary product badge, no compare-API specialist scoping in this batch. Do not market sync as cheap delta.",
+      "risks": [
+        "Operators expect sync=incremental cheap — honesty copy must not claim that",
+        "every_push without incremental = repeated full-cost reviews",
+        "finding-history/previous-summary stay dead — resist wiring as fake feature",
+        "Scope creep from thin sha into half-baked incremental"
+      ],
+      "dependsOn": ["27", "16"],
+      "priorityNote": "GO thin last-sha with 27 only; HOLD full incremental until sync proven — ruthlessly not a second review product"
+    },
+    {
+      "id": "29",
+      "verdict": "GO",
+      "why": "Silent path drops on huge PRs are honesty failures. Wiring existing budgetReviewByDiffSize into 18 with an explicit partial note is Coolify-ops truth: protect the 1-specialist PoC without inventing ranking/vendor engines.",
+      "scope": "Before specialist/session in 18 path: apply budgetReviewByDiffSize (maxPaths) to PR changed paths; pass coveredPaths only into clone tools/prompt. When partial, append partialCoverageSentence to published summary and/or progress comment — never silent-drop. No path ranking, no ignore-glob engine, no token estimator. maxTokens stays model output knobs only.",
+      "risks": [
+        "slice(0,N) may miss the risky files",
+        "Huge single files still blow context (no byte cap yet)",
+        "Partial note can look like product failure if over-triggered",
+        "Must thread budget through executor+prompt carefully"
+      ],
+      "dependsOn": ["18"],
+      "priorityNote": "wire with 18 — honesty guard, not a smart-PR feature surface"
+    },
+    {
+      "id": "30",
+      "verdict": "GO",
+      "why": "Operators expect AGENTS.md honored; loadTrusted* already exists unused. Fetch from base (not head alone) keeps prompt injection honest. Pair with 18 so project rules are real data, not marketed vapor.",
+      "scope": "Fetch AGENTS.md|CLAUDE.md|AGENT.md from PR base (baseSha/baseRef) via Contents API or base checkout; pass through loadTrustedAgentInstructions → inject into specialist/orchestrator prompt as fenced data. Cap size. Reuse allowlist only — no arbitrary repo_context_files expansion. Missing files → no-op, review still runs. Ignore head-only planted instruction files not on base.",
+      "risks": [
+        "Contents 404/empty must no-op cleanly",
+        "Large AGENTS.md needs truncate",
+        "Bodies-as-data discipline (prompt injection)",
+        "Depends on 18 prompt assembly landing"
+      ],
+      "dependsOn": ["18"],
+      "priorityNote": "wire with 18 — trusted base fetch + loadTrusted* into specialist prompt; no allowlist expansion"
+    }
+  ]
+}

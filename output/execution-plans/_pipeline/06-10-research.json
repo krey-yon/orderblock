@@ -1,0 +1,51 @@
+{
+  "batch": "06-10",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "06",
+      "oneLiner": "Upload / paste App ID, private key, and webhook secret in the UI — not only via .env.",
+      "today": "GitHub App credentials are env-only: GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, WEBHOOK_SECRET. local-app-key fills local/dev only. HTTP has no admin/settings UI. Design frame 07 draws paste UI. No .env.example. mintGithubAppJwt exists but tests-only wiring.",
+      "gaps": ["No UI for App ID/PEM/secret", "No settings API/secret store", "No admin routes", "App JWT not env-wired at runtime"],
+      "keyFiles": ["src/config/local-app-key.ts", "src/app/index.ts", "src/github/auth/github-app-jwt.ts", "docs/design/README.md", "site/src/lib/content.ts"],
+      "priorArt": "Coolify credential panels; design frame 07; PR-Agent env/.secrets.toml not in-app paste UI",
+      "constraints": ["Auth/encryption out of scope in design pack", "Depends on admin shell", "Compose lacks env_file for App secrets"]
+    },
+    {
+      "id": "07",
+      "oneLiner": "Add OpenAI / Anthropic / Google / custom OpenAI-compatible keys with a Test connection button.",
+      "today": "models.json.example is local OpenAI-compatible only. catalog.ts parses shape but not loaded by web/worker. FAQ lists many providers. Design frame 06 Hermes-style cards + Test. No Test-connection endpoint.",
+      "gaps": ["No Models & keys UI", "No Test connection API", "No multi-provider key persistence", "Catalog unused at runtime"],
+      "keyFiles": ["models.json.example", "src/agent/catalog.ts", "docs/design/README.md", "site/src/lib/content.ts"],
+      "priorArt": "Hermes mask+test+custom endpoint; PR-Agent doctor model ping",
+      "constraints": ["Full Hermes catalog out of scope", "Secrets env/file today", "Depends on admin UI"]
+    },
+    {
+      "id": "08",
+      "oneLiner": "Pick primary model (and later a fallback) from a simple list, Hermes-style.",
+      "today": "selectPrimaryModel / selectFallbackModel / selectOrchestratorModel exist and are unit-tested but unused by runtime. Design shows primary dropdown; fallback is later.",
+      "gaps": ["No model-picker UI", "Helpers unused outside tests", "No write-back of choice", "Fallback picker not first-class"],
+      "keyFiles": ["src/agent/primary-model.ts", "src/agent/fallback-model.ts", "src/agent/catalog.ts", "models.json.example"],
+      "priorArt": "Hermes simple list; PR-Agent config.model",
+      "constraints": ["Needs keys/catalog (07)", "Env-only selection", "Fallback is retry attempt 2 logic"]
+    },
+    {
+      "id": "09",
+      "oneLiner": "Instance health page: web up, worker up, database up, queue depth.",
+      "today": "/health is plain ok; /ready probes Postgres. workerHealth helper tested but unused; worker has no HTTP. Design mentions Instance in IA; no Excalidraw health frame. Compose healthcheck is postgres only.",
+      "gaps": ["No health page", "No aggregated status API", "workerHealth unused", "Worker has no health port", "No queue-depth API"],
+      "keyFiles": ["src/app/index.ts", "src/app/worker.ts", "src/work/worker-health.ts", "src/db/database.ts", "docker-compose.yml"],
+      "priorArt": "Coolify service status; PR-Agent mosaico /health is LLM probe",
+      "constraints": ["Web/worker split; worker no HTTP", "Admin UI missing", "v1 KPIs can be mock"]
+    },
+    {
+      "id": "10",
+      "oneLiner": "One-click restart / update of the Strivon containers from the panel.",
+      "today": "Compose runs postgres/web/worker. No docker.sock, restart API, or update controls. Design shows compose output in onboarding copy only.",
+      "gaps": ["No Instance panel actions", "No Docker control plane", "No restart/update endpoint", "No ops wireframe"],
+      "keyFiles": ["docker-compose.yml", "docs/design/README.md", "src/app/index.ts"],
+      "priorArt": "Coolify restart/redeploy from UI",
+      "constraints": ["Docker socket = security-sensitive", "Needs authenticated admin", "No Instance ops wireframe"]
+    }
+  ]
+}

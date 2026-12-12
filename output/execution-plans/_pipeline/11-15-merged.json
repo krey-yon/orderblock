@@ -1,0 +1,323 @@
+[
+  {
+    "id": "11",
+    "slug": "backup-restore",
+    "title": "Backup on your host",
+    "oneLiner": "Host script + docs: archive .env, models.json, and a Postgres dump. No Backup panel.",
+    "priority": "next",
+    "section": "coolify",
+    "research": {
+      "today": "No backup/restore. Durable state: Postgres volume pra-postgres + host .env. Settings env-driven. Compose no env_file. Admin/wizard persistence not built.",
+      "refs": [
+        "docker-compose.yml",
+        ".gitignore",
+        "src/config/config.ts",
+        "models.json.example",
+        "dev/mock.env"
+      ],
+      "competitors": "Coolify backups; PR-Agent .secrets.toml; wizard env files as backup unit"
+    },
+    "architect": {
+      "approach": "GO thin host script + docs: backup.sh archives .env, models.json, pg_dump. No panel Backup UI.",
+      "pros": [
+        "Covers env/models/DB",
+        "Works with cron",
+        "Cheap to verify"
+      ],
+      "cons": [
+        "Must schedule",
+        "Not volume clone",
+        "Tar holds secrets"
+      ],
+      "files": [
+        "scripts/backup.sh",
+        "docs/backup.md",
+        "docker-compose.yml"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "VM rebuild safety via host backup.sh+docs; no Backup panel.",
+      "scope": "scripts/backup.sh tar .env+models.json+pg_dump; docs/backup.md; cron tip.",
+      "risks": [
+        "Tar holds secrets",
+        "Wizard path may move",
+        "Expect one-click UI"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Docs tip",
+        "headline": "Back up on your host.",
+        "support": "Run backup.sh. It tars your .env, models.json, and a pg_dump. Cron it if you want. Strivon does not ship a Backup screen.",
+        "cta": "Read the tip"
+      },
+      "visualNotes": "Ops/FAQ tip only — cream paper, white tip box, #e3dbce border; Geist Mono for ./scripts/backup.sh and tar paths; owl in docs chrome; copper never as an in-app Backup button; never sketch a panel Backup/Restore UI.",
+      "pocSketch": "\nFAQ · Backup\n────────────\nNo Backup page in Strivon.\n\n  ./scripts/backup.sh\n\n  → strivon-backup-YYYYMMDD.tar.gz\n    .env\n    models.json\n    dump.sql\n\nRestore: stop stack → restore files → restore dump → up.\nYour host. Your cron. Secrets stay in the tar — keep it safe.\n"
+    },
+    "execution": {
+      "steps": [
+        "Ship scripts/backup.sh: pg_dump + tar .env + models.json + dump.sql",
+        "Brand honest docs/backup.md tip — cream callout, mono commands, no panel UI",
+        "Optional cron one-liner in the tip; never Admin Backup control",
+        "Scrub any IA that implies one-click Backup in the product"
+      ],
+      "pocDefinition": "Operator runs backup.sh on the host and gets a tar with env, models, and SQL; restore steps are documented.",
+      "doneWhen": "You can rebuild a VM from the tar + docs. The panel never pretends to be Coolify backups."
+    }
+  },
+  {
+    "id": "12",
+    "slug": "managed-proxy-tips",
+    "title": "Proxy tips, not ACME",
+    "oneLiner": "FAQ: Coolify, Dokploy, Caddy, or Cloudflare in front of 7224. Set PUBLIC_BASE_URL. No TLS inside Strivon.",
+    "priority": "later",
+    "section": "coolify",
+    "research": {
+      "today": "TLS CUT. FAQ mentions Dokploy/Coolify. Loopback 7224. PUBLIC_BASE_URL for webhooks. No proxy recipes.",
+      "refs": [
+        "site/src/lib/content.ts",
+        "src/config/webhook-url.ts",
+        "docker-compose.yml"
+      ],
+      "competitors": "Coolify domain panels; item 04 CUT brand tip"
+    },
+    "architect": {
+      "approach": "Docs/FAQ tips only: Coolify/Dokploy/Caddy/Cloudflare → 127.0.0.1:7224 + PUBLIC_BASE_URL. No ACME.",
+      "pros": [
+        "Closes FAQ gap",
+        "Zero runtime risk",
+        "Cheap content.ts change"
+      ],
+      "cons": [
+        "Not verified playbooks",
+        "Stale tip risk"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "docs/install.md"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Proxy tips close TLS gap from CUT 04; content-only.",
+      "scope": "FAQ + install.md: proxy→7224 + PUBLIC_BASE_URL. No ACME.",
+      "risks": [
+        "Stale tips",
+        "Treated as playbooks",
+        "Magic HTTPS drift"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Docs tip",
+        "headline": "Point your proxy at the box.",
+        "support": "Terminate TLS with Coolify, Dokploy, Caddy, or Cloudflare. Forward to 127.0.0.1:7224. Then set PUBLIC_BASE_URL to that https URL.",
+        "cta": "Read the tip"
+      },
+      "visualNotes": "FAQ/docs surface only — cream #f8f6f1, white tip, #e3dbce hairline; Geist Mono for PUBLIC_BASE_URL=https://… and proxy→7224; owl in docs chrome; copper never as Get certificate; never mock a Coolify domain panel inside Strivon.",
+      "pocSketch": "\nFAQ · Reverse proxy\n───────────────────\nStrivon does not issue certificates.\n\n1. Put Coolify / Dokploy / Caddy / Cloudflare in front\n2. Forward to 127.0.0.1:7224\n3. Set in .env:\n\n   PUBLIC_BASE_URL=https://agent.example.com\n\nGitHub webhooks need that public https URL.\n"
+    },
+    "execution": {
+      "steps": [
+        "Add FAQ answers + install.md reverse-proxy note (extends CUT 04)",
+        "Cover Coolify / Dokploy / Caddy / Cloudflare → 7224 + PUBLIC_BASE_URL",
+        "Keep loopback default; no ACME or domain-first wizard language",
+        "Scrub marketing that implies magic HTTPS inside Strivon"
+      ],
+      "pocDefinition": "Site FAQ + install tip show proxy→7224 and PUBLIC_BASE_URL; product still has zero TLS UI.",
+      "doneWhen": "Operators know which proxy to put in front and what to set — without a fake domain panel."
+    }
+  },
+  {
+    "id": "13",
+    "slug": "invite-operator",
+    "title": "Invite — not yet",
+    "oneLiner": "HOLD. One admin for PoC. No invite UI, no team screen — a clear not-yet design note only.",
+    "priority": "later",
+    "section": "coolify",
+    "research": {
+      "today": "No operator accounts/sessions/invites. Slash permissions are GitHub-only. Create-admin planned not built.",
+      "refs": [
+        "docs/design/README.md",
+        "src/commands/slash-permission.ts"
+      ],
+      "competitors": "Coolify team invites; Excalidraw Admin-first"
+    },
+    "architect": {
+      "approach": "HOLD post-02. Single create-admin enough for PoC. No invite design now.",
+      "pros": [
+        "Avoids auth before 02",
+        "Keeps wizard simple",
+        "No schema thrash"
+      ],
+      "cons": [
+        "Teams share one password",
+        "Rework if invites needed soon"
+      ],
+      "files": [
+        "docs/design/README.md"
+      ]
+    },
+    "designer": {
+      "verdict": "HOLD",
+      "why": "Invite before create-admin is Coolify team cosplay.",
+      "scope": "Design note only; no invite UI.",
+      "risks": [
+        "Shared password",
+        "Rework",
+        "Auth thrash"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "Invite is not yet.",
+        "support": "One admin owns the box for now. Second operators share that account or the host. App invites wait until create-admin ships and sticks.",
+        "cta": "Hold"
+      },
+      "visualNotes": "Honest HOLD artifact — cream paper design note with #e3dbce rule and muted copper accent on Not yet; Geist Sans body; owl optional in docs chrome only; NEVER sketch invite email fields, team tables, role pills, or Coolify-style member grids. Brand the absence.",
+      "pocSketch": "\nDesign note · Multi-operator\n────────────────────────────\nStatus: HOLD\n\n  Invite is not yet.\n\n  PoC = one create-admin (item 02).\n  No invite UI. No team list. No second login.\n\n  When 02 ships and sticks, revisit app-level invites.\n  Until then: one owner, one password, your box.\n"
+    },
+    "execution": {
+      "steps": [
+        "Record HOLD in docs/design — Invite is not yet; depends on 02",
+        "Do not ship invite routes, email flows, or member tables",
+        "Keep wizard single-admin; no team cosplay in IA or marketing",
+        "Revisit only after create-admin + session auth are real"
+      ],
+      "pocDefinition": "Written design note states multi-op is deferred; product has zero invite surface.",
+      "doneWhen": "Roadmap and docs say not yet — and no fake invite screen exists to confuse the PoC."
+    }
+  },
+  {
+    "id": "14",
+    "slug": "env-example",
+    "title": "Ship .env.example",
+    "oneLiner": "The site already says cp .env.example .env. Ship the file — empty secrets, PUBLIC_BASE_URL tip.",
+    "priority": "must",
+    "section": "coolify",
+    "research": {
+      "today": ".env.example MISSING. .gitignore allows it. Site COMPOSE_SNIPPET says cp .env.example .env. mock.env incomplete. Compose no env_file.",
+      "refs": [
+        ".gitignore",
+        "site/src/lib/content.ts",
+        "dev/mock.env",
+        "src/config/config.ts",
+        "docker-compose.yml"
+      ],
+      "competitors": "ENV_SNIPPET; mock.env; mosaico env.example"
+    },
+    "architect": {
+      "approach": "GO thin .env.example matching site ENV_SNIPPET + compose essentials + commented FEATURE_*.",
+      "pros": [
+        "Fixes broken marketing path",
+        "Near-zero cost",
+        "Unblocks 15"
+      ],
+      "cons": [
+        "Drift vs config.ts",
+        "Placeholder discipline"
+      ],
+      "files": [
+        ".env.example",
+        "site/src/lib/content.ts",
+        "src/config/config.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Site already says cp .env.example .env — must ship file.",
+      "scope": ".env.example with empty secrets + PUBLIC_BASE_URL tip.",
+      "risks": [
+        "Drift vs config",
+        "Placeholder fails",
+        "env_file later"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Install",
+        "headline": "Copy .env.example.",
+        "support": "Empty placeholders for secrets. Set PUBLIC_BASE_URL when you are not on localhost. Your keys stay in your file.",
+        "cta": "Copy example"
+      },
+      "visualNotes": "File + docs tone: cream docs if shown; Geist Mono for KEY= and commented FEATURE_* lines; soft copper underline on PUBLIC_BASE_URL tip line in screenshots; no purple env badges; never fill real secrets in the example.",
+      "pocSketch": "\n# .env.example\n\nPUBLIC_BASE_URL=http://127.0.0.1:7224\n# After your proxy: https://agent.example.com\n\nGITHUB_APP_ID=\nGITHUB_APP_PRIVATE_KEY=\nGITHUB_WEBHOOK_SECRET=\n\nOPENAI_API_KEY=\n# ANTHROPIC_API_KEY=\n# GOOGLE_API_KEY=\n\n# FEATURE_* commented — match wizard later\n\n$ cp .env.example .env\n"
+    },
+    "execution": {
+      "steps": [
+        "Add checked-in .env.example matching site ENV_SNIPPET + compose essentials",
+        "Empty secret placeholders; comment FEATURE_*; PUBLIC_BASE_URL tip (not ACME)",
+        "Align keys with wizard fields (06/07) and config.ts",
+        "Keep site cp .env.example .env path honest — file must exist"
+      ],
+      "pocDefinition": "Repo contains .env.example; cp works; placeholders empty; PUBLIC_BASE_URL documented.",
+      "doneWhen": "You copy the example and fill your secrets. Marketing no longer points at a missing file."
+    }
+  },
+  {
+    "id": "15",
+    "slug": "coolify-install-docs",
+    "title": "Install like Coolify energy",
+    "oneLiner": "Docs: URL in the terminal, then create admin, paste App, add keys. Honest TBD screenshot slots.",
+    "priority": "next",
+    "section": "coolify",
+    "research": {
+      "today": "Marketing Quickstart only. No root README. docs/ is design-only. No screenshots. Install does not print URL yet.",
+      "refs": [
+        "site/src/lib/content.ts",
+        "docs/design/README.md",
+        "package.json"
+      ],
+      "competitors": "Coolify URL print + first admin; design frames 08-09; item 01 install.sh"
+    },
+    "architect": {
+      "approach": "Rewrite Quickstart Coolify-style + docs/install.md with placeholder screenshots. Label upcoming UI honestly.",
+      "pros": [
+        "Aligns with wizard locks",
+        "Durable checklist",
+        "Structure before screenshots"
+      ],
+      "cons": [
+        "Describes unshipped UI",
+        "Placeholders look unfinished if not framed"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/quickstart.tsx",
+        "docs/install.md"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Coolify energy is docs URL→admin→keys; honest TBD screenshots.",
+      "scope": "Quickstart + docs/install.md; TBD slots; no fake screenshots.",
+      "risks": [
+        "Unshipped UI",
+        "Placeholders unfinished",
+        "Drift until 01-03"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Install",
+        "headline": "URL first. Then your keys.",
+        "support": "Install prints your instance URL. Open it. Create admin. Paste your GitHub App. Add your keys. HTTPS stays on your proxy.",
+        "cta": "Read install"
+      },
+      "visualNotes": "Coolify-energy docs on cream: owl + Strivon wordmark in docs chrome; copper accent on printed URL and step numbers; Geist Mono for commands and URLs; white TBD screenshot frames with #e3dbce dashed borders labeled honestly (screenshot soon) — never fake polished UI screenshots of unshipped wizard.",
+      "pocSketch": "\nInstall Strivon\n───────────────\n1. One command → terminal prints your URL\n   → http://127.0.0.1:7224/\n\n2. Open it → Create your admin\n   [ TBD: screenshot — create admin ]\n\n3. Wizard → GitHub → Keys\n   [ TBD: screenshot — paste App / keys ]\n\n4. Copy webhook → GitHub App\n5. HTTPS? Your proxy + PUBLIC_BASE_URL (FAQ)\n\nYour agent. On your machine.\n"
+    },
+    "execution": {
+      "steps": [
+        "Rewrite Quickstart Coolify-style: URL → admin → GitHub → keys → /help",
+        "Add docs/install.md with TBD screenshot slots (dashed cream frames)",
+        "Label upcoming UI honestly; depend on 01/02/03/14 shipping",
+        "TLS CUT tip inline; never domain-first install order"
+      ],
+      "pocDefinition": "QUICKSTART + install.md walk URL→admin→keys with honest TBD slots; no fake screenshots.",
+      "doneWhen": "An operator can follow install docs and feel Coolify energy without being lied to about screens that do not exist yet."
+    }
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "batch": "41-45",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "41",
+      "oneLiner": "Wire fork hold: do not auto-review random forks until someone on the team allows it.",
+      "today": "Helpers + unit tests only. shouldStartReviewOnOpen holds untrusted forks without approved; admitFork gates on workflowStarted; recordMaintainerApproval exists. Live open path queueReviewFromOpenedPullRequest enqueues on action=opened with no fork/approval check. PullRequestPayload does not parse fork/head_repo.",
+      "gaps": ["shouldStartReviewOnOpen / admitFork / recordMaintainerApproval not on live path", "parsePullRequestPayload lacks fork/head.repo", "No team allow into auto-on-open", "admitFork stub not maintainer-allow gate"],
+      "keyFiles": ["src/review/review-admission.ts", "src/review/fork-admission.ts", "src/review/maintainer-approval.ts", "src/work/queue-review-opened.ts", "src/github/parse/parse-pull-request.ts"],
+      "priorArt": "Unit tests; vs-pr-agent notes helpers not live; PR-Agent fork docs reference",
+      "constraints": ["must — live path", "pairs with 27", "team allow before fork auto-review"]
+    },
+    {
+      "id": "42",
+      "oneLiner": "Treat PR body / comments as untrusted text in the live path, not only in helpers.",
+      "today": "classifyPullRequestText always returns untrusted but unused outside test. Ask path fences via fenceQuestion. Review/describe prompts static — no PR-body fence. PullRequestPayload title only, no body.",
+      "gaps": ["classifyPullRequestText never in live path", "No fence around PR body/comments in review", "PR body not on snapshot", "Ask fence only live untrusted framing"],
+      "keyFiles": ["src/review/untrusted-pr-text.ts", "src/ask/ask-fence.ts", "src/review/correctness-prompt.ts", "src/review/orchestrator-prompt.ts", "src/github/parse/parse-pull-request.ts"],
+      "priorArt": "ask-fence live; untrusted-pr-text helper+test; plans 30/31 fenced data",
+      "constraints": ["must — live path", "fence as data", "align with 18/30/31"]
+    },
+    {
+      "id": "43",
+      "oneLiner": "Persist write locks so two reviews cannot stomp the same PR.",
+      "today": "In-process Maps for actor-lease and publish-intent. Postgres has work_item but no actor_lease tables. Worker does not claim leases across processes.",
+      "gaps": ["Two workers can both claim", "publish-intent Map dual-store", "No SQL for actor_lease (22 not shipped)", "Restart clears locks"],
+      "keyFiles": ["src/lease/actor-lease.ts", "src/lease/write-fence.ts", "src/lease/publish-intent.ts", "src/db/database.ts"],
+      "priorArt": "Item 22 GO: Postgres actor_lease + ask_quota, optional publish_intent",
+      "constraints": ["next — depends on 16", "no Redis", "multi-worker fence refuse on lost epoch"]
+    },
+    {
+      "id": "44",
+      "oneLiner": "Keep secrets out of logs for real (keys, PEM, database URL).",
+      "today": "redactSecrets covers postgres://, ghp_/github_pat_, PEM; logInfo/logError always redact. Unit tests for those three. Thin surface.",
+      "gaps": ["No OpenAI/Anthropic/Google sk- / Bearer / webhook secret patterns", "Not proven on config/env stringify errors", "Not applied to prompts/Actions logs/publish", "32 HOLD still needs ruthless redaction later"],
+      "keyFiles": ["src/log/redact.ts", "src/log/log.ts", "src/log/redact.test.ts", "src/app/index.ts", "src/app/worker.ts"],
+      "priorArt": "Working helper on structured logger; site claims redaction on replies unverified",
+      "constraints": ["next — broaden + prove", "no secrets in prompts", "PEM + DATABASE_URL + provider keys"]
+    },
+    {
+      "id": "45",
+      "oneLiner": "UI that clearly says: your keys stay on your VM — no Strivon cloud.",
+      "today": "Soft self-host marketing copy. Exact 'keys stay on your VM — no Strivon cloud' only in plans (07), not shipped. No admin/wizard app yet.",
+      "gaps": ["No explicit no-Strivon-cloud / keys-on-VM line in site", "No wizard Keys step UI", "site still lists triage|verify vs 23", "site/AGENTS.md applies"],
+      "keyFiles": ["site/src/lib/content.ts", "site/src/components/cta-banner.tsx", "site/src/components/footer.tsx", "site/src/components/examples.tsx"],
+      "priorArt": "FEATURES/PRICING/FAQ self-host rows; plan 07 Connected. Your keys stay on this VM.",
+      "constraints": ["next — ownership brand", "pair with 24", "read site/AGENTS.md before edits"]
+    }
+  ]
+}

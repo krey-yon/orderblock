@@ -1,0 +1,117 @@
+{
+  "batch": "46-50",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "46",
+      "title": "Host-only denylist",
+      "oneLiner": "GO thin host-only denylist with 36 — secrets/paths/api_base/system_instructions/push sinks drop+warn.",
+      "uiCopy": {
+        "eyebrow": "Trust",
+        "headline": "Your host owns the dangerous keys.",
+        "support": "Repo TOML may set auto.review, auto.describe, and auto.ask. Secrets, paths, api_base, system_instructions, and push sinks drop with one warn. Process env stays the authority. No Host-only settings panel.",
+        "cta": "Latch the denylist"
+      },
+      "visualNotes": "Coolify-feel authority without second Coolify — cream ops strip; Geist Mono auto.review|describe|ask keep · secrets|paths|api_base|system_instructions|push sinks → drop+warn; copper muted on Host-only / Dropped; white #e3dbce hairline before/after strip; owl optional; NEVER Dynaconf zoo diagrams, REPO_HOST_ONLY_KEYS admin grids, connection-suffix matrices, triage|verify knobs (23), or Host-only settings chrome. Brand silent trust latch with 36 — light only.",
+      "pocSketch": "\nHost-only · denylist (with 36)\n──────────────────────────────\nRepo TOML may keep:\n  auto.review | auto.describe | auto.ask\n\nDrop + warn once:\n  secrets (*_key|*_token|*_secret|…)\n  paths | api_base | system_instructions\n  push sinks (locks 37 CUT)\n\npolicy-snapshot: dropped names only\n  — never values.\nNo settings panel. No Dynaconf zoo.\n",
+      "executionSteps": [
+        "After 36 parse, keep only auto.review|auto.describe|auto.ask; drop+warn once per other key",
+        "Louder warn denylist: secrets (*_key|*_token|*_secret|password|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths, api_base|base_url|endpoint, system_instructions|prompt_fragments, push sinks (push_outputs|webhook_url|slack|teams|discord)",
+        "Wire merge before admission; policy-snapshot records dropped key names only — never values",
+        "Brand silent latch with 36 — scrub Host-only panels, Dynaconf zoo chrome, triage|verify product knobs"
+      ],
+      "pocDefinition": "Repo TOML with secrets/paths/api_base/system_instructions/push sinks → those keys dropped + one warn each; auto.* kept; policy-snapshot lists dropped names never values; zero Host-only admin chrome.",
+      "doneWhen": "A fork parks a secret next to auto.ask and the host still owns it. Site never sells a Host-only settings panel."
+    },
+    {
+      "id": "47",
+      "title": "Durable KPIs",
+      "oneLiner": "GO thin Postgres review_event + /admin/api/kpis swap Sample.",
+      "uiCopy": {
+        "eyebrow": "Durability",
+        "headline": "Your dashboard numbers survive restart.",
+        "support": "Each finished review writes one Postgres event. Admin KPIs read that table — not a Sample badge forever. No Grafana. No chart zoo. Null cost stays blank when tokens are unpaid.",
+        "cta": "Swap Sample for live"
+      },
+      "visualNotes": "Coolify install→admin→numbers feel without second Coolify — cream #f8f6f1 first; copper ruthless on Sample removed / Live; Geist Sans short ownership + Mono review_event · GET /admin/api/kpis; white metric cells with #e3dbce hairlines; owl optional; NEVER OTel/Grafana cockpits (48 CUT), Instance health cards (09 CUT), chart libraries, green fake-ledger cost pills, or triage|verify mix rows (23). Brand Postgres truth that kills Sample — light only.",
+      "pocSketch": "\nPostgres · review_event → KPIs\n──────────────────────────────\nAppend on finish:\n  work_item_id · kind · outcome\n  started_at / finished_at\n  finding_counts? · est_cost_micros?\n\nGET /admin/api/kpis (session)\n  → 38 shape · drop Sample badge\n\nNull cost / wait = blank, not fake.\nNo OTel. No Prometheus. No charts.\n",
+      "executionSteps": [
+        "Add Postgres review_event append-only; write once on executor finish (after 18)",
+        "Implement GET /admin/api/kpis session-auth returning 38's shape; window via finished_at",
+        "Swap 38 Sample fixture → live; drop Sample badge; omit triage|verify from command-mix",
+        "Brand Postgres KPIs — scrub Grafana/OTel chrome, health cards, fake cost theater"
+      ],
+      "pocDefinition": "Finished review → one review_event row; restart preserves counts; GET /admin/api/kpis fills 38 shell without Sample; est_cost null when unpaid; zero OTel/Prometheus/chart deps.",
+      "doneWhen": "You restart and yesterday's reviews still count. Dashboard never pretends Sample is live or sells Grafana."
+    },
+    {
+      "id": "48",
+      "title": "OTel / Grafana — not yet",
+      "oneLiner": "CUT — no OTel/Grafana in PoC; absence note like Slack CUT. Never fake Grafana screens.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "Grafana is not yet.",
+        "support": "Your KPIs live in Postgres on your box. We will not ship OpenTelemetry exporters or in-app Grafana to match competitor checklists. FAQ silent or honest not yet.",
+        "cta": "Brand the absence"
+      },
+      "visualNotes": "Honest CUT absence like 37 Slack — cream paper design note, #e3dbce rule, muted copper on Cut / Not yet; Geist Mono OTel · OTLP · Prometheus · Grafana struck; white strip = Postgres /admin/api/kpis only (47); owl docs-optional; NEVER fake Grafana dashboards, span flame graphs, /metrics green pills, OTEL_EXPORTER Coming soon teasers, or telemetry product chrome. Brand clear not yet — never fake Grafana screens. Light only.",
+      "pocSketch": "\nDesign note · observability export\n──────────────────────────────────\nStatus: CUT\n\n  Not shipping:\n    OTel SDK / OTLP exporter\n    Prometheus /metrics\n    Grafana-in-app\n\n  KPI surface:\n    Postgres review_event\n    GET /admin/api/kpis (47)\n\n  FAQ: silent or ‘not yet’\n  Later (different item): opt-in\n  OTLP side channel after 47 green\n  — KPIs stay Postgres. Not now.\n",
+      "executionSteps": [
+        "Confirm CUT — no OTEL SDK/OTLP, no Prometheus /metrics, no Grafana-in-app, no wiring @opentelemetry/api",
+        "Keep FAQ/site silent or honest not yet (24); do not tease Grafana screens or Coming soon exporters",
+        "Optional tidy: remove unused @opentelemetry/api dep so contributors are not confused",
+        "Brand the absence like 37 — scrub fake Grafana shots, span cockpits, /metrics product chrome"
+      ],
+      "pocDefinition": "Zero OTel/Grafana product paths in PoC; dashboard reads Postgres KPIs only; site/FAQ silent or honest not yet; zero fake Grafana visuals in docs or site.",
+      "doneWhen": "Roadmap says not yet — and no Grafana screenshot or OTel install path confuses the PoC."
+    },
+    {
+      "id": "49",
+      "title": "Install + cheat sheet truth",
+      "oneLiner": "GO docs/install.md + site cheat sheet truth; HOLD Docusaurus.",
+      "uiCopy": {
+        "eyebrow": "Ownership",
+        "headline": "One honest path from URL to /help.",
+        "support": "install.md walks Coolify → create admin → keys on this VM → webhook → /help. Slash cheat sheet matches /review · /describe · /ask · /help. Screenshot slots stay dashed TBD — never fake. Docs portal waits.",
+        "cta": "Write the path"
+      },
+      "visualNotes": "Coolify one-path energy without second Coolify — cream paper + brand-first Strivon/owl; Geist Sans short ownership steps; Mono for /review|/describe|/ask|/help and PUBLIC_BASE_URL tip; copper on one CTA; white cheat-sheet strip with #e3dbce rules; dashed TBD screenshot frames never filled with fake UI; NEVER Docusaurus empty husk, triage|verify slash rows (23), TLS domain-first theater (04 CUT), restart/health install chrome (09/10 CUT), or wizard mock photography. Brand content truth — HOLD portal scaffold — light only.",
+      "pocSketch": "\ndocs/install.md + site cheat sheet\n──────────────────────────────────\nCoolify walk:\n  one command → URL → create admin\n  GitHub App → keys on this VM (45)\n  copy webhook → /help\n\nSlash truth:\n  /review  /describe  /ask  /help\n  (no triage|verify)\n\nScreenshots: dashed TBD — never fake.\nTLS: one proxy + PUBLIC_BASE_URL tip.\nHOLD Docusaurus until shots are real.\n",
+      "executionSteps": [
+        "Write docs/install.md Coolify walk with honest TBD screenshot slots; TLS = one proxy+PUBLIC_BASE_URL tip only",
+        "Align site QUICKSTART + SLASH_COMMANDS + FEATURES/FAQ to /review|/describe|/ask|/help; strip triage|verify; kill overclaim",
+        "Sync help-answer.ts; read site/AGENTS.md; echo keys-on-VM (45)",
+        "HOLD Docusaurus/docs portal — scrub empty husk, fake wizard shots, restart/health install chrome"
+      ],
+      "pocDefinition": "docs/install.md exists with Coolify path + TBD slots; site slash/FAQ match four commands only; help-answer.ts aligned; zero Docusaurus scaffold; zero fake screenshots.",
+      "doneWhen": "A stranger follows install.md to /help without a docs portal. Cheat sheet never lists triage or verify."
+    },
+    {
+      "id": "50",
+      "title": "Curated models example",
+      "oneLiner": "GO models.json.example + FAQ narrowed to OpenAI/Anthropic/Google/Custom.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "Four providers. Your keys. Your VM.",
+        "support": "models.json.example shows OpenAI, Anthropic, Google, and Custom — the same spine as the wizard. Custom covers Ollama on your box. FAQ drops brands we do not ship yet.",
+        "cta": "Narrow the catalog"
+      },
+      "visualNotes": "Coolify honesty without second Coolify — cream first, Strivon + owl brand-first; Geist Sans short ownership; Mono openai|anthropic|google|custom + baseUrl 127.0.0.1; copper on one CTA; white FAQ/providers strip with #e3dbce hairlines; NEVER DeepSeek/OpenRouter/Groq zoo logos, 'and more' provider grids, Hermes loader chrome, fake Test-ping UI, or cloud key vault diagrams. Keys stay on VM (45). Brand curated spine — light only.",
+      "pocSketch": "\nmodels.json.example + FAQ\n─────────────────────────\nStubs (catalog-shaped):\n  openai | anthropic | google | custom\n  placeholder apiKey · one model id each\n\nCustom:\n  baseUrl → Ollama at 127.0.0.1\n\nFAQ / providers.tsx:\n  those four only\n  drop DeepSeek · OpenRouter · Groq\n\nNo new adapters. No Test ping.\nKeys stay on your VM.\n",
+      "executionSteps": [
+        "Rewrite models.json.example with openai|anthropic|google|custom stubs shaped like catalog.ts; one sample model id each",
+        "Narrow FAQ 'Which models…' + providers.tsx to those four; drop DeepSeek/OpenRouter/Groq/'and more'",
+        "Document Custom baseUrl for Ollama; sync .env.example/install provider mentions if listed",
+        "Brand curated honesty — scrub provider zoo logos, Hermes chrome, fake Test-ping; keep keys-on-VM"
+      ],
+      "pocDefinition": "models.json.example lists four curated providers + Custom with Ollama note; FAQ/providers.tsx match; zero DeepSeek/OpenRouter/Groq marketing; no new SDKs or Test-ping UI.",
+      "doneWhen": "Example and FAQ name the same four. A stranger never thinks Strivon ships a sixth brand yet."
+    }
+  ]
+}

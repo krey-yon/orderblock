@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>52 · Ignore rules — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./51-response-language.html">← prev</a>
+      ·
+      <a href="./53-admin-shell.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 52</p>
+  <h1>Ignore rules — not yet</h1>
+  <p class="lede">HOLD — path budget only; no ignore UI. Never fake an Ignore screen.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">ops</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Path-count budget (29) exists unused by live executor. No ignore-glob engine. No admin UI for ignore. 29 deferred ignore-glob.</p>
+    <ul><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>docs/design/strivon-admin.excalidraw</li></ul>
+    <p><strong>Prior art:</strong> 29 path budget; PR-Agent ignore.toml; designer deferred ignore-glob</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD ignore-rules UI and ignore-glob product for PoC. Path budget (29) is the noise control: first N paths + honest Partial review sentence — never silent-drop. Do not build admin Ignore rules page, do not add ignore.glob to .strivon.toml allowlist (36/46), do not port PR-Agent ignore.toml / ignore_language_framework. After 53 shell exists and operators complain about generated paths, revisit as thin host/env or repo allowlisted globs feeding the same budget slice — still no Settings theater until then. Design Excalidraw ignore affordances stay reference-only.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>29 already covers huge-PR blowups without new product</li><li>Keeps 36/46 allowlist tiny — no path-ignore sprawl</li><li>Avoids UI before shell (53) and before budget is wired</li><li>Honest partial note &gt; silent ignore catalogs</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Generated lockfiles/vendor can burn the first-N slots</li><li>Operators expect .gitignore-shaped ignore rules</li><li>Re-entry must not invent a second budget system</li><li>Excalidraw may over-promise ignore chrome</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>docs/design/strivon-admin.excalidraw</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — Ignore-rules UI / ignore-glob is Settings theater before the shell exists and before 29's path budget is proven live. Path budget + honest Partial sentence already is the Coolify noise control — silent ignore catalogs would lie. Do not invent a second budget system.
+    </div>
+    <p><strong>PoC scope:</strong> HOLD ignore product for PoC: no Ignore rules admin page, no ignore.glob engine, no .strivon.toml path-ignore (keeps 36/46 allowlist tiny), no PR-Agent ignore.toml / ignore_language_framework. Large PRs use 29 maxPaths + Partial review sentence only — never silent-drop. Excalidraw ignore affordances stay reference-only; do not implement. Revisit after 53 shell + operators complain about generated paths: thin host/env or allowlisted globs feeding the same budget slice — still no Settings theater until then.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Generated lockfiles/vendor can burn first-N slots</li><li>Operators expect .gitignore-shaped ignore rules</li><li>Re-entry must not invent a second budget system</li><li>Excalidraw may over-promise ignore chrome</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> Path budget is the noise control.</p>
+    <p><strong>Support:</strong> Huge PRs take the first N paths and say Partial review — never silent-drop. We will not ship Ignore rules, ignore.glob, or Settings theater for globs. FAQ silent or honest not yet.</p>
+    <p><strong>CTA:</strong> Brand the absence</p>
+    <p><strong>Visual:</strong> Honest HOLD absence — cream paper design note, #e3dbce rule, muted copper on Hold / Path budget only; Geist Mono ignore.glob · Ignore rules · ignore.toml struck; white strip = 29 maxPaths + Partial sentence; owl docs-optional; NEVER fake Ignore rules admin pages, glob editors, .gitignore product chrome, Excalidraw ignore frames as shipped UI, or Settings theater before 53. Brand clear not yet — never fake Ignore screens. Light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · ignore rules
+──────────────────────────
+Status: HOLD
+
+  Not shipping:
+    Ignore rules admin page
+    ignore.glob engine
+    .strivon.toml path-ignore
+    PR-Agent ignore.toml
+
+  Noise control (29):
+    first N paths
+    honest Partial review sentence
+    — never silent-drop
+
+  FAQ: silent or ‘not yet’
+  Revisit after 53 + real noise:
+  thin globs into same budget —
+  still no Settings theater until then.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Zero ignore-glob/Ignore UI product paths; large PRs use 29 budget + Partial only; site/FAQ silent or honest not yet; zero fake Ignore Settings visuals.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm HOLD — no Ignore rules UI, no ignore.glob, no .strivon.toml path-ignore (keeps 36/46 tiny)</p></li><li><span class="n">02</span><p>Point noise control at 29 maxPaths + Partial sentence only; Excalidraw ignore frames stay reference-only</p></li><li><span class="n">03</span><p>Keep FAQ/site silent or honest not yet; do not tease Ignore Settings screens</p></li><li><span class="n">04</span><p>Brand the absence — scrub fake Ignore pages, glob editors, silent-drop marketing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Operators hear path budget + Partial — never an Ignore rules panel or glob Settings tease.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

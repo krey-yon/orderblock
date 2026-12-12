@@ -1,0 +1,11 @@
+{
+  "batch": "06-10",
+  "role": "product-designer",
+  "items": [
+    {"id":"06","verdict":"GO","why":"Paste App ID/PEM/webhook secret in UI via wizard 03 GitHub step—no Settings CRUD.","scope":"Wizard step 2: App ID + PEM + webhook secret → .env; no /settings credentials page.","risks":["Double-count with 03","No reconfigure path after done","Field drift vs env names"],"dependsOn":["03"],"priorityNote":"keep must; delivery = 03 GitHub step"},
+    {"id":"07","verdict":"GO","why":"Curated+Custom+Test is the Keys spine; cut Hermes catalog vanity.","scope":"Wizard Keys: OpenAI/Anthropic/Google + Custom; mask; Test ping; env/secrets only.","risks":["Test ≠ production readiness","Custom footguns","Stale curated list"],"dependsOn":["03","02"],"priorityNote":"keep must; curated+Custom+Test only"},
+    {"id":"08","verdict":"GO","why":"Primary pick minimum so inference has a target; no fallback UI.","scope":"Primary dropdown from 07 set → env; wire selectPrimary; fallback internal only.","risks":["Opaque fallback","Empty until 07","Config-shape mismatch"],"dependsOn":["07"],"priorityNote":"keep next; primary-only"},
+    {"id":"09","verdict":"CUT","why":"Instance health page is Coolify vanity; /health+/ready exist; worker has no HTTP.","scope":"No Instance page. Residual ops doc: curl + compose ps.","risks":["Expect green dashboard","Dead workerHealth","IA still lists Instance"],"dependsOn":[],"priorityNote":"next→cut"},
+    {"id":"10","verdict":"CUT","why":"Panel restart is Coolify cosplay + docker.sock risk.","scope":"No docker.sock/API. Residual: docs tip docker compose restart.","risks":["Operators ask anyway","Script drift","Weaker vs Coolify—accept"],"dependsOn":[],"priorityNote":"next→cut; docs tip only"}
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "batch": "46-50",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "46",
+      "oneLiner": "Host-only settings that a repo file cannot override (PR-Agent config_security pattern).",
+      "today": "FEATURE_* env-only. policy-snapshot slurps .pr-agent/* as opaque strings. 36 GO allowlists auto.review|describe|ask; secrets/paths deferred to 46. No host-only denylist yet.",
+      "gaps": ["No host-only denylist for repo TOML", "No drop+warn for secrets/paths/api_base/push sinks", "policy-snapshot no host vs repo authority", "FEATURE_TRIAGE|VERIFICATION still in config while 23 hides"],
+      "keyFiles": ["src/config/config.ts", "src/review/policy-snapshot.ts", "output/pr-agent-upstream/pr_agent/config_security.py"],
+      "priorArt": "PR-Agent REPO_HOST_ONLY_KEYS + connection-suffix auto-host-only; 36 never let repo override secrets/paths; 37 CUT webhook host-only",
+      "constraints": ["36 allowlist only", "23 no triage|verify keys", "Thin copy of idea — not full Dynaconf zoo"]
+    },
+    {
+      "id": "47",
+      "oneLiner": "Basic metrics that survive restarts (reviews done, failures, latency).",
+      "today": "No metrics store or /admin/api/kpis. workerHealth ephemeral. ModelCost unused. 38 Sample mock first; durable waits on 47. work_item exists but no review-completed events.",
+      "gaps": ["No durable event/aggregate table", "No GET /admin/api/kpis", "No latency timestamps", "Mock shell not swap-ready", "Command-mix still lists triage|verify"],
+      "keyFiles": ["src/work/worker-health.ts", "src/agent/catalog.ts", "docs/design/README.md", "output/execution-plans/38-dashboard-kpis.html"],
+      "priorArt": "Design KPI table; 38 Sample fixture → swap for GET /admin/api/kpis",
+      "constraints": ["38 mock first", "No OTel in 47", "09 CUT no health cards", "Postgres not memory"]
+    },
+    {
+      "id": "48",
+      "oneLiner": "Optional OpenTelemetry export for people who already run Grafana.",
+      "today": "@opentelemetry/api dep only — unused. No SDK/OTLP/prometheus. Logging is evlog. PR-Agent has full OTEL+prometheus.",
+      "gaps": ["No OTEL SDK/exporter", "api package unused", "No OTEL env toggles", "No Grafana docs"],
+      "keyFiles": ["package.json", "src/log/log.ts", "output/pr-agent-upstream/pr_agent/telemetry/"],
+      "priorArt": "PR-Agent otlp + prometheus /metrics + Grafana OTLP env",
+      "constraints": ["later after 47", "opt-in default off", "Do not couple KPIs to OTel", "Export only — not Grafana inside Strivon"]
+    },
+    {
+      "id": "49",
+      "oneLiner": "Docs site with install, wizard screenshots, and slash-command cheat sheet.",
+      "today": "Marketing Quickstart only. docs/ is design-only. No install.md/screenshots. Slash lists still market triage|verify. 15 GO planned Coolify install.md + TBD slots.",
+      "gaps": ["No docs portal", "No install.md/screenshots", "Slash cheat sheet drifts vs 23", "15 narrative incomplete", "24 rewrite incomplete"],
+      "keyFiles": ["site/src/lib/content.ts", "src/commands/help-answer.ts", "docs/design/README.md", "site/AGENTS.md"],
+      "priorArt": "15 Coolify install.md; 24 content.ts truth; PR-Agent Docusaurus",
+      "constraints": ["23 hide triage|verify", "24 no overclaim", "15 TBD screenshots honest", "TLS CUT tip only", "site/AGENTS.md"]
+    },
+    {
+      "id": "50",
+      "oneLiner": "Provider catalog that matches the FAQ (not only a local Ollama example).",
+      "today": "models.json.example is Ollama-only. FAQ lists OpenAI/Anthropic/Google/DeepSeek/OpenRouter/Groq. 07 curated OpenAI/Anthropic/Google + Custom. Catalog helpers unused by runtime.",
+      "gaps": ["Example ≠ FAQ", "No openai/anthropic/google example entries", "Marketed providers outside 07 set", "No Test ping yet", "selectPrimaryModel unused"],
+      "keyFiles": ["models.json.example", "src/agent/catalog.ts", "site/src/lib/content.ts", "site/src/components/providers.tsx"],
+      "priorArt": "07 curated + Custom; 08 primary dropdown; Hermes mask+test+custom",
+      "constraints": ["07 spine not full Hermes", "45 keys-on-VM", "24 honesty — narrow FAQ to 07+Custom preferred", "Custom covers Ollama"]
+    }
+  ]
+}

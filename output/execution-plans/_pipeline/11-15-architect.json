@@ -1,0 +1,46 @@
+{
+  "batch": "11-15",
+  "role": "architect",
+  "items": [
+    {
+      "id": "11",
+      "approach": "GO thin host script + docs: backup.sh archives .env, models.json, pg_dump. No panel Backup UI.",
+      "pros": ["Covers env/models/DB", "Works with cron", "Cheap to verify"],
+      "cons": ["Must schedule", "Not volume clone", "Tar holds secrets"],
+      "files": ["scripts/backup.sh", "docs/backup.md", "docker-compose.yml"],
+      "pocShape": "bash: pg_dump + tar .env models.json dump.sql; restore docs."
+    },
+    {
+      "id": "12",
+      "approach": "Docs/FAQ tips only: Coolify/Dokploy/Caddy/Cloudflare → 127.0.0.1:7224 + PUBLIC_BASE_URL. No ACME.",
+      "pros": ["Closes FAQ gap", "Zero runtime risk", "Cheap content.ts change"],
+      "cons": ["Not verified playbooks", "Stale tip risk"],
+      "files": ["site/src/lib/content.ts", "docs/install.md"],
+      "pocShape": "1–2 FAQ answers + install reverse-proxy note."
+    },
+    {
+      "id": "13",
+      "approach": "HOLD post-02. Single create-admin enough for PoC. No invite design now.",
+      "pros": ["Avoids auth before 02", "Keeps wizard simple", "No schema thrash"],
+      "cons": ["Teams share one password", "Rework if invites needed soon"],
+      "files": ["docs/design/README.md"],
+      "pocShape": "Design note only: multi-op deferred."
+    },
+    {
+      "id": "14",
+      "approach": "GO thin .env.example matching site ENV_SNIPPET + compose essentials + commented FEATURE_*.",
+      "pros": ["Fixes broken marketing path", "Near-zero cost", "Unblocks 15"],
+      "cons": ["Drift vs config.ts", "Placeholder discipline"],
+      "files": [".env.example", "site/src/lib/content.ts", "src/config/config.ts"],
+      "pocShape": "Checked-in .env.example with empty secrets + PUBLIC_BASE_URL tip."
+    },
+    {
+      "id": "15",
+      "approach": "Rewrite Quickstart Coolify-style + docs/install.md with placeholder screenshots. Label upcoming UI honestly.",
+      "pros": ["Aligns with wizard locks", "Durable checklist", "Structure before screenshots"],
+      "cons": ["Describes unshipped UI", "Placeholders look unfinished if not framed"],
+      "files": ["site/src/lib/content.ts", "site/src/components/quickstart.tsx", "docs/install.md"],
+      "pocShape": "QUICKSTART: URL→admin→GitHub→keys→/help; install.md with TBD screenshot slots."
+    }
+  ]
+}

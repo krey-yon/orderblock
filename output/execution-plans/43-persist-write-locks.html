@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>43 · Lease — ship 22 — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./42-untrusted-pr-text.html">← prev</a>
+      ·
+      <a href="./44-secret-redaction.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 43</p>
+  <h1>Lease — ship 22</h1>
+  <p class="lede">GO ship/verify 22 Postgres actor_lease. Same fence API. No Redis. No panel.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">trust</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>In-process Maps for actor-lease and publish-intent. Postgres has work_item but no actor_lease tables. Worker does not claim leases across processes.</p>
+    <ul><li>src/lease/actor-lease.ts</li><li>src/lease/write-fence.ts</li><li>src/lease/publish-intent.ts</li><li>src/db/database.ts</li></ul>
+    <p><strong>Prior art:</strong> Item 22 GO: Postgres actor_lease + ask_quota, optional publish_intent</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO as the ship of item 22 — do not invent a parallel lock design or Redis. Persist write locks by swapping actor-lease.ts Map for Postgres actor_lease (PK pull_request_key, holder_id, epoch, claimed_at/renewed_at) with claim/renew/release via INSERT ON CONFLICT / UPDATE … WHERE holder+epoch. Keep write-fence.ts API (fenceGithubWrite refuses on lost epoch). Optional same-migration publish_intent (operation_key PK, work_item_id FK, status) to kill the dual Map; if cheap, bundle it — else ship lease first and delete Map publish path in the same PR as soon as intents move. ask_quota from 22 is sibling work, not in scope to re-architect here. Depends on 16 pool/migrations. Multi-worker refuse-on-lost-epoch is the acceptance bar. No Redis, no lease TTL theater beyond renew.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Identical to locked 22 approach — one migration story</li><li>Fixes two-worker stomp and restart-clears-locks without new product surface</li><li>API-preserving swap keeps executor/fence tests mostly intact</li><li>Same Postgres as work_item/pg-boss — Coolify-feel one DB</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Blocked until 16 SQL pool exists</li><li>If 22 already ships, 43 is verify-only — avoid duplicate migrations</li><li>publish_intent deferred = dual-store footgun until bundled</li><li>Tests need DB fixtures instead of clearActorLeases() alone</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/db/</li><li>src/lease/actor-lease.ts</li><li>src/lease/write-fence.ts</li><li>src/lease/publish-intent.ts</li><li>src/app/worker.ts</li><li>src/review/review-executor.ts</li><li>src/lease/actor-lease.test.ts</li><li>src/lease/write-fence.test.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Same as locked 22: Map leases make multi-worker and restart demos lie about write safety. One Postgres store is Coolify-feel; Redis would be a second brain. No panel — pure correctness ship of 22, not a new product.
+    </div>
+    <p><strong>PoC scope:</strong> GO as ship of 22: swap actor-lease Map → Postgres actor_lease (claim/renew/release, refuse on lost epoch); keep write-fence API. Optional publish_intent in same migration if cheap — else lease first, kill Map publish ASAP. No Redis, no TTL theater, no new admin surface. If 22 already merged: verify-only multi-worker proof, no duplicate migration.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Blocked until 16 pool/migrations</li><li>Duplicate migration if 22 already shipped</li><li>Deferred publish_intent = dual-store footgun</li><li>Tests need DB fixtures beyond clearActorLeases()</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Durability</p>
+    <p><strong>Headline:</strong> Your write lease lives in Postgres.</p>
+    <p><strong>Support:</strong> One worker holds the PR across restart. Lost epoch refuses the write. Same box as work_item. No Redis second brain. No Lease settings screen.</p>
+    <p><strong>CTA:</strong> Persist the fence</p>
+    <p><strong>Visual:</strong> Coolify one-DB feel without second Coolify — cream ops strip; Geist Mono actor_lease · claim → renew → release · epoch; copper on refuse-on-lost-epoch; white #e3dbce hairlines; owl optional; NEVER Redis logos, lease TTL dashboards, green multi-worker health pills, or admin Lease panels. Brand durability truth as 22 ship/verify — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Postgres · actor_lease (ship of 22)
+───────────────────────────────────
+PK pull_request_key
+  holder_id · epoch · renewed_at
+
+Two workers → one claim.
+Restart → row still there.
+fenceGithubWrite · refuse if epoch lost.
+
+No Redis. No lease panel.
+If 22 merged: verify-only proof.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Two workers cannot both claimActorLease(same PR); restart preserves lease row; fenceGithubWrite refuses when epoch lost in Postgres; no Redis. If 22 already merged: green multi-worker proof only.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Swap actor-lease Map → Postgres actor_lease (INSERT ON CONFLICT / holder+epoch); keep write-fence API</p></li><li><span class="n">02</span><p>Prove multi-worker refuse-on-lost-epoch + restart preserves row; DB fixtures not clearActorLeases alone</p></li><li><span class="n">03</span><p>Optional publish_intent in same migration if cheap — else lease first, kill Map publish ASAP</p></li><li><span class="n">04</span><p>Brand as 22 ship/verify — scrub Redis chrome and any Lease admin panel</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You run two workers on one PR and only one holds the write. Site never sells a Lease panel or Redis.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

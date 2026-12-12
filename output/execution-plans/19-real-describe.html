@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>19 · /describe uses the model — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./18-real-llm-review.html">← prev</a>
+      ·
+      <a href="./20-real-ask.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 19</p>
+  <h1>/describe uses the model</h1>
+  <p class="lede">/describe writes title and summary via openPiSession — not a template echo. Managed block merge stays.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>runDescriptionSession echoes diffSummary into title/body — no model. descriptionPrompt unused. Executor exists; product callers none.</p>
+    <ul><li>src/describe/description-session.ts</li><li>src/describe/description-executor.ts</li><li>src/describe/description-prompt.ts</li><li>src/agent/session.ts</li></ul>
+    <p><strong>Prior art:</strong> Executor mergeManagedBlock + titleRewrite + publishWithIntent; PR-Agent /describe</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO replace echo in runDescriptionSession: openPiSession(sessionId, model, stream) with descriptionPrompt + diffSummary; parse model title/managedBody (fallback slice only on parse fail). Executor keeps mode===off refuse, mergeManagedBlock, titleRewrite opt-in, publishWithIntent. Wire describe handler from 17; enqueue via 16 (/describe comment or auto-open).</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Minimal surface change — session becomes model, executor stays</li><li>Managed-block merge preserved</li><li>descriptionPrompt finally used</li><li>Same openPiSession pattern as 18/20</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs 16+17 + model catalog</li><li>Title/body parse contract must be strict</li><li>Async session breaks sync test helpers</li><li>No checkout tools unless diffSummary is thin — may need file reads later</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/describe/description-session.ts</li><li>src/describe/description-executor.ts</li><li>src/describe/merge-body.ts</li><li>src/describe/publish-description.ts</li><li>src/describe/queue-description.ts</li><li>src/agent/session.ts</li><li>src/app/worker.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Echo title/body is a fake /describe. Same session stack as 18; leaving stub live after review works makes slash commands untrustworthy.
+    </div>
+    <p><strong>PoC scope:</strong> Replace echo in runDescriptionSession with openPiSession(descriptionPrompt+diff); keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in. No new describe UX.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Title/body parse contract loosens</li><li>Thin diffSummary may under-inform without file tools</li><li>Shares model/key deps with 18</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Describe</p>
+    <p><strong>Headline:</strong> /describe writes with your model.</p>
+    <p><strong>Support:</strong> Strivon fills the managed block from the diff. Your notes outside it stay. Title rewrite only if you opt in.</p>
+    <p><strong>CTA:</strong> Describe the PR</p>
+    <p><strong>Visual:</strong> PR body truth on cream — managed block as a quiet white region with #e3dbce rule and small mono &lt;!-- strivon:describe --&gt; fence; copper never screams Rewrite everything; Geist Sans body; owl optional in docs; never mock a Describe settings panel or Coolify form — the product is the PR body itself.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+/describe on the PR
+──────────────────
+openPiSession(descriptionPrompt + diff)
+  → title (opt-in rewrite)
+  → managed body
+
+PR body:
+  …your notes…
+  ┌─ managed block ─────────┐
+  │ model summary            │
+  └──────────────────────────┘
+  …your notes…
+
+mergeManagedBlock kept. mode=off refuses.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> /describe job opens a model session, merges the managed block, publishes PR body (and title when opted in) once.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Replace echo in runDescriptionSession with openPiSession(descriptionPrompt + diff)</p></li><li><span class="n">02</span><p>Keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in</p></li><li><span class="n">03</span><p>Wire describe handler from 17; enqueue via 16</p></li><li><span class="n">04</span><p>Brand slash truth: model writes the block — never ship template-echo as live</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> /describe posts a real model summary into the managed block. Echo is gone. Your notes outside the block stay.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

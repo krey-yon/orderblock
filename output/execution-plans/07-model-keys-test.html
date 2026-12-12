@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>07 · Your keys. Test once. — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./06-github-credentials-ui.html">← prev</a>
+      ·
+      <a href="./08-primary-model-picker.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 07</p>
+  <h1>Your keys. Test once.</h1>
+  <p class="lede">Wizard Keys: OpenAI, Anthropic, Google, or Custom. Mask the secret. Test ping. Your keys stay here.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>models.json.example is local OpenAI-compatible only. catalog.ts parses shape but not loaded by web/worker. FAQ lists many providers. Design frame 06 Hermes-style cards + Test. No Test-connection endpoint.</p>
+    <ul><li>models.json.example</li><li>src/agent/catalog.ts</li><li>docs/design/README.md</li><li>site/src/lib/content.ts</li></ul>
+    <p><strong>Prior art:</strong> Hermes mask+test+custom endpoint; PR-Agent doctor model ping</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Curated providers (OpenAI, Anthropic, Google, …) + Custom OpenAI-compatible. Persist via env/secrets. Test connection = thin ping endpoint. Do not ship full Hermes catalog.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Tiny surface</li><li>Custom covers edge cases</li><li>No dead catalog sync</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Operators must know model ids</li><li>Curated list goes stale</li><li>Custom is footgun without validation</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>models.json.example</li><li>admin/wizard model-provider UI</li><li>runtime LLM config reader</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Curated+Custom+Test is the Keys spine; cut Hermes catalog vanity.
+    </div>
+    <p><strong>PoC scope:</strong> Wizard Keys: OpenAI/Anthropic/Google + Custom; mask; Test ping; env/secrets only.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Test ≠ production readiness</li><li>Custom footguns</li><li>Stale curated list</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Keys</p>
+    <p><strong>Headline:</strong> Add your keys.</p>
+    <p><strong>Support:</strong> OpenAI, Anthropic, Google, or a custom endpoint. Masked on screen. Test ping before you continue.</p>
+    <p><strong>CTA:</strong> Test connection</p>
+    <p><strong>Visual:</strong> Wizard Keys on cream; white provider row (not Hermes card grid); copper radio/check for active provider; Geist Mono for key + base URL; masked ••••; copper Test connection then Continue; soft success text in copper — never purple glow pills or dark panels.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+[owl] Strivon          Admin  →  GitHub  →  Keys  →  Done
+                                              you
+
+┌─ Keys ──────────────────────────────────┐
+│  Provider                               │
+│  (•) OpenAI  ( ) Anthropic  ( ) Google  │
+│  ( ) Custom                             │
+│                                         │
+│  API key     •••••••••••••••••  (mono)  │
+│  Base URL    ________________  (custom) │
+│                                         │
+│  [ Test connection ]  ← copper          │
+│  Connected. Your keys stay on this VM.  │
+│                      [ Continue ]       │
+└─────────────────────────────────────────┘
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Keys step saves a curated or custom key; Test ping returns a clear pass/fail before Done.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Curated list only: OpenAI / Anthropic / Google + Custom OpenAI-compatible</p></li><li><span class="n">02</span><p>Mask key fields; copper Test connection → thin ping; then Continue</p></li><li><span class="n">03</span><p>Persist via env/secrets; ownership line: Your keys stay on this VM</p></li><li><span class="n">04</span><p>Cut Hermes-style full catalog vanity from UI and marketing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You pick a provider, paste a key, test once, and the secret never leaves your box.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

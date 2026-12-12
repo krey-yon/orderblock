@@ -1,0 +1,117 @@
+{
+  "batch": "56-60",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "56",
+      "title": "Brand continuity into admin",
+      "oneLiner": "GO continuity — site cream/copper/owl/Geist tokens into 53 admin; not a redesign.",
+      "uiCopy": {
+        "eyebrow": "Ownership",
+        "headline": "One paper. One copper. One owl.",
+        "support": "When /admin ships, it wears the same cream #f8f6f1 and copper #bc4724 as strivon.dev. Same Geist. Same owl. No second palette. No dark console. No redesign project.",
+        "cta": "Lock the tokens"
+      },
+      "visualNotes": "Coolify-feel continuity without second Coolify — cream #f8f6f1 first; copper #bc4724 / #a43b1d accent; warm paper grays + white/#e3dbce hairlines; Geist Sans ownership labels + Mono for /admin routes; owl mark brand-first in top chrome; light only. Source of truth = site/src/app/globals.css (:root / @theme semantic bg/surface/line/text/accent) copied into src/app/admin/static (or one tokens.css duplicate). NEVER second admin palette, dark theme, purple-indigo SaaS, Excalidraw-only console styling that diverges from the homepage, or marketing-site build pulled into runtime for the owl. Continuity check: strip nav labels and still read as Strivon paper+copper. Brand fence into 53 — not a polish pass.",
+      "pocSketch": "\nBrand continuity · site → 53\n────────────────────────────\nSource: site/src/app/globals.css\n  cream #f8f6f1\n  copper #bc4724 / #a43b1d\n  warm paper grays\n  Geist Sans + Mono\n  owl mark\n\nTarget: src/app/admin/static\n  same values (duplicate once)\n\nNot shipping:\n  second palette · dark mode\n  purple SaaS console\n  redesign PR\n\nStrip nav labels → still Strivon.\n",
+      "executionSteps": [
+        "Copy live site token values from site/src/app/globals.css into src/app/admin/static CSS (or one duplicated tokens.css) when 53 ships",
+        "Hard-lock cream #f8f6f1, copper #bc4724/#a43b1d, warm paper grays, Geist Sans/Mono, owl mark, light-only — site @theme is source of truth",
+        "Refuse PRs that invent a second admin palette, dark theme, purple SaaS look, or Excalidraw-divergent console styling",
+        "Brand continuity fence — scrub redesign polish; owl via static copy/shared public path only, never site build in runtime"
+      ],
+      "pocDefinition": "53 admin chrome uses the same cream/copper/owl/Geist values as site globals; zero second palette, dark mode, or redesign PR; continuity check: strip nav labels and still read as Strivon paper+copper.",
+      "doneWhen": "You open /admin and it feels like the same Strivon paper as the homepage — same copper, same owl, no second console skin."
+    },
+    {
+      "id": "57",
+      "title": "Multi-specialist → judge — not yet",
+      "oneLiner": "HOLD multi→judge until 18 1-specialist trusted; absence note, no four-pass theater.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "One specialist first. Judge later.",
+        "support": "Multi-pass is real only after one specialist posts trusted findings. We will not market four specialists, a judge loop, or severity theater before 18 sticks. FAQ silent or honest not yet.",
+        "cta": "Brand the absence"
+      },
+      "visualNotes": "Honest HOLD absence like 25 Action / 52 Ignore — cream paper design note, #e3dbce rule, muted copper on Hold / One specialist first; Geist Mono correctness · security · quality · tests · judge struck; white strip = 18 one specialist → publishWithIntent; owl docs-optional; NEVER fake four-pass review grids, judge merge dashboards, severity heatmaps, multi-agent choreography screenshots, or Coming soon multi-pass cards. Site/help never claim multi-pass until expand ships (24). Brand clear not yet — never fake multi-pass screens. Light only.",
+      "pocSketch": "\nDesign note · multi-specialist→judge\n────────────────────────────────────\nStatus: HOLD\n\n  Not shipping now:\n    4 specialists in parallel\n    judge-prompt merge loop\n    severity-ranked orchestrate\n    multi-pass marketing\n\n  PoC path (18 + 54):\n    1 specialist under admitSpecialistExecute\n    inline + summary + check\n    publishWithIntent\n\n  FAQ: silent or ‘not yet’\n  After trust: 2–4 + judge,\n  still gated by admitSpecialistExecute.\n  Checks never gate merge.\n",
+      "executionSteps": [
+        "Confirm HOLD — no parallel correctness/security/quality/tests wiring, no judge-prompt, no severity-aware orchestrateReports until 18 trusted",
+        "Keep admitSpecialistExecute hard cap; PoC = exactly 1 specialist via publishWithIntent; prove in 54 + real App demos before expand",
+        "Keep site/help silent or honest not yet on multi-pass; pair 24 — never claim four-pass before expand",
+        "Brand the absence — scrub fake multi-pass grids, judge dashboards, Coming soon multi-agent theater"
+      ],
+      "pocDefinition": "PoC runs exactly 1 specialist under admitSpecialistExecute; no judge loop; site/FAQ silent or honest not yet; zero fake four-pass or judge-merge visuals in docs or site.",
+      "doneWhen": "Operators hear one specialist reviews — never a four-pass grid or judge theater before 18 is trusted."
+    },
+    {
+      "id": "58",
+      "title": "Coolify + Hermes wedge",
+      "oneLiner": "GO wedge principle via 02/03/07/53 — Coolify-feel console; never second Coolify.",
+      "uiCopy": {
+        "eyebrow": "Ownership",
+        "headline": "Your URL. Your admin. Your keys.",
+        "support": "Install the App, open /admin on your box, run the wizard, test curated keys. That is the cockpit PR-Agent never built. Not a second Coolify. Not a Hermes catalog zoo.",
+        "cta": "Keep the wedge"
+      },
+      "visualNotes": "Coolify URL→admin + Hermes-style curated keys feel without second Coolify — cream first viewport; copper on one primary + active nav; owl brand-first; Geist Sans ownership triad + Mono for /admin · create-admin · Models&keys; white wizard strip with #e3dbce hairlines (Admin → GitHub → Keys); light only. Story executes only through 02/03/07/53. NEVER Instance health/restart chrome, TLS-as-product, invite/pause, Findings nav, full Hermes provider grid, SPA second product, or Excalidraw frames as shipped UI. Brand principle — zero new 58 surface.",
+      "pocSketch": "\nWedge · Coolify + Hermes (principle)\n────────────────────────────────────\n02  create-admin\n03  wizard Admin → GitHub → Keys\n07  curated Models&keys + Test ping\n53  thin /admin (38 · 39 · Settings)\n\nDemo:\n  install App → open /admin\n  → see PRs + keys\n\nNot shipping as 58:\n  second Coolify (health/restart/invite)\n  Hermes full catalog\n  new SPA / parallel admin product\n\nExcalidraw = IA reference only.\n",
+      "executionSteps": [
+        "Encode wedge as principle only — execute through 02 create-admin, 03 wizard, 07 curated keys+Test ping, 53 thin shell; 58 adds no codebase",
+        "Keep Excalidraw Coolify+Hermes frames as IA reference only — never implementation license",
+        "Lock ruthless cuts: no Instance health/restart, TLS-as-product, invite/pause, Findings-until-persist, Hermes catalog zoo",
+        "Brand Coolify-feel wedge — scrub clone chrome and second-product framing; demo = App → /admin → PRs + keys"
+      ],
+      "pocDefinition": "No new 58 codebase. Wedge = create-admin → thin /admin (53) → wizard Keys (03) → curated key test (07). Zero health/restart/invite product chrome; zero Hermes full-catalog UI.",
+      "doneWhen": "A stranger installs, opens /admin, and feels Coolify ownership — without ever seeing a second Coolify health cockpit or Hermes zoo."
+    },
+    {
+      "id": "59",
+      "title": "Test discipline — glue first",
+      "oneLiner": "GO test discipline — keep units; 54 glue smoke outranks unit zoo.",
+      "uiCopy": {
+        "eyebrow": "Trust",
+        "headline": "Units stay. Glue proves it.",
+        "support": "Keep the dense building-block tests. The Coolify-feel latch is 54: fixture webhook → worker → fake model → comment recorder. Fail CI if that path skips. Do not farm units for dormant prompts.",
+        "cta": "Prioritize the smoke"
+      },
+      "visualNotes": "Coolify-feel trust discipline without second Coolify — cream ops strip; Geist Mono unit suite · 54 glue smoke · CI gate; copper ruthless on Fail if skip / 54 first; white #e3dbce two-lane strip (keep units | glue outranks zoo); owl optional; NEVER coverage-celebration dashboards, green pills for unused prompts, multi-command e2e zoo, action.yml product chrome (25 HOLD), or live-GitHub-as-only-proof theater. Brand policy for reviewers — light only.",
+      "pocSketch": "\nTest discipline · units + 54\n────────────────────────────\nKeep:\n  ~167 *.test.ts building blocks\n  review / agent / work seams\n\nFirst gate:\n  54 stub smoke\n  webhook → enqueue → worker\n  → fake model → publish recorder\n\nRefuse:\n  unit zoo for unwired specialists\n  while 54 missing or red\n\nNew units only when a pure fn lands.\nVitest. Coverage % can wait.\n",
+      "executionSteps": [
+        "Keep dense unit coverage on review/agent/work seams — do not mass-delete *.test.ts",
+        "Prioritize 54 glue smoke as the merge gate for 16–20; CI fails on 54 before celebrating coverage %",
+        "New units only when a new pure function lands; refuse PRs that add unit zoo for unused specialist/judge paths while 54 is red",
+        "Brand glue-first discipline — scrub coverage theater, unused-prompt green pills, Action product (25 HOLD)"
+      ],
+      "pocDefinition": "Unit suite stays; CI adds/keeps 54 stub smoke as merge gate for webhook→comment glue; no mass-delete of units; no new unit zoo while 54 is missing or red.",
+      "doneWhen": "Reviewers fail PRs that grow unit zoo while 54 is red — and CI already proves the comment lands without live GitHub."
+    },
+    {
+      "id": "60",
+      "title": "Triage and verify — cut marketed",
+      "oneLiner": "CUT marketed triage|verify — enforce 23 HIDE; never Coming soon.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "Triage and verify stay offstage.",
+        "support": "Stub paths are not product. They leave the site, examples, and /help. No Coming soon cards. Silent queues may keep running — you do not brand them. Re-enter only when real triage and verify ship.",
+        "cta": "Brand the absence"
+      },
+      "visualNotes": "Honest CUT absence enforcing 23 — cream paper design note, #e3dbce rule, muted copper on Cut / Not public; Geist Mono /triage · /verify · Coming soon struck; white PoC command strip = /review /describe /ask /help; owl docs-optional; NEVER feature cards for triage/verify, stub-verify screenshots, refuse-triage demos, Coming soon teasers, placeholder admin nav, design KPI command chips, or stub-branded launch framing. Pair 23/24 honesty. Brand clear cut — never fake triage screens. Light only.",
+      "pocSketch": "\nDesign note · triage|verify\n───────────────────────────\nStatus: CUT (marketed)\n\n  Enforce 23 HIDE now:\n    site · examples · /help\n    SlashCommandName / parse-null\n    design KPI command mix\n\n  Public spine:\n    /review  /describe  /ask  /help\n\n  Unmarketed OK:\n    silent-complete queues\n\n  Never:\n    Coming soon cards\n    stub verify text as brand\n    refuse-only triage demos\n\n  Re-enter later only with real\n  preview/apply + verify product.\n",
+      "executionSteps": [
+        "Enforce 23 HIDE — strip /triage|/verify from help-answer, SlashCommandName (or parse-null), site content/examples, design KPI command mix",
+        "Allow silent-complete queues unmarketed; refuse stub verify text and refuse-only triage on any public surface",
+        "Never ship Coming soon teasers, placeholder admin nav, or site cards for triage|verify",
+        "Brand the absence — scrub fake triage/verify screens; re-enter only as a new item when real preview/apply + verify exist end-to-end"
+      ],
+      "pocDefinition": "Public surfaces omit triage|verify (23 HIDE done); PoC slash spine = review|describe|ask|help only; zero Coming soon; zero stub-branded triage/verify visuals; re-enter only with real product.",
+      "doneWhen": "You cannot find triage, verify, or Coming soon for them on the site or in /help — and no stub screenshot pretends they shipped."
+    }
+  ]
+}

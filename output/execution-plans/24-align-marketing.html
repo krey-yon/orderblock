@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>24 · Site matches the PoC — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./23-triage-verify-real-or-hide.html">← prev</a>
+      ·
+      <a href="./25-github-action.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 24</p>
+  <h1>Site matches the PoC</h1>
+  <p class="lede">Hero, features, examples, and slash lists tell the truth: review + describe + ask + help on your App.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Hero claims every-PR reviewer; markets security pass, /cancel, /triage, /verify, four-pass review. Code: no /cancel; triage/verify not ready; PoC is 1-specialist + describe/ask.</p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/hero.tsx</li><li>site/src/components/features.tsx</li><li>site/src/components/examples.tsx</li><li>src/commands/slash-command.ts</li></ul>
+    <p><strong>Prior art:</strong> 16–20 GO: webhook→queue→worker→1-specialist→real describe/ask; hide triage|verify.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO copy rewrite so hero/features/examples/slash lists match PoC truth after 16–20: hosted GitHub App → webhook → queue → 1-specialist review + /describe + /ask + /help. Kill every-PR absolutism if auto-review settings are incomplete; kill multi-specialist/security-pass/four-pass claims; kill /cancel /triage /verify from slash lists and feature blurbs. Align FAQ/quickstart with Compose+App install only (no Action until 25). One source of truth: site/src/lib/content.ts then components that hardcode commands.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Removes overclaim that blocks honest PoC demos</li><li>Single content.ts pass unblocks 21+23 marketing cleanup</li><li>Matches Coolify-feel: install truth, not feature fantasy</li><li>Cheap relative to building missing capabilities</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Hero/features feel smaller than competitor marketing</li><li>Must re-check examples.tsx hero anatomy for hardcoded triage scenes</li><li>Docs under docs/design may still overclaim if not swept</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/hero.tsx</li><li>site/src/components/features.tsx</li><li>site/src/components/examples.tsx</li><li>site/src/components/quickstart.tsx</li><li>src/commands/help-answer.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Hero that claims every-PR, multi-specialist, security pass, /cancel, triage/verify while PoC is review+describe+ask+help is product fraud. Honesty beats competitor-shaped copy.
+    </div>
+    <p><strong>PoC scope:</strong> Rewrite content.ts + hero/features/examples/quickstart + help-answer to PoC truth only: App→webhook→queue→1-specialist review + /describe + /ask + /help. Kill Action install until 25. One source of truth.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Site feels smaller than PR-Agent marketing</li><li>Hardcoded examples scenes miss the sweep</li><li>docs/design still overclaims if not included</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Truth</p>
+    <p><strong>Headline:</strong> The site says what you ship.</p>
+    <p><strong>Support:</strong> One specialist reviews. /describe and /ask run on your model. /help lists the real four. No every-PR promise. No Action install yet.</p>
+    <p><strong>CTA:</strong> Align the copy</p>
+    <p><strong>Visual:</strong> Marketing honesty on cream — hero brand-first with owl + Strivon; Geist Sans short support; Mono for /review /describe /ask /help; copper on one CTA only; white example strip with #e3dbce rules; kill multi-specialist grids, security-pass badges, /cancel chips, triage scenes, Action workflow screenshots; install path = Compose+App only; one composition, not a feature dashboard.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+strivon.dev · PoC truth
+───────────────────────
+Hero:
+  Your App. Your box.
+  Review · Describe · Ask · Help
+
+Slash list = /help string
+  /review   one specialist → PR comments
+  /describe managed block from your model
+  /ask      fenced answer from the checkout
+  /help     these four
+
+Install: Compose + GitHub App
+  (Action = not yet — see 25)
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> HERO_SUPPORT + FEATURES + SLASH_COMMANDS + examples mention only review/describe/ask/help; no every-PR guarantee; /help matches site; Action absent from install.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Rewrite content.ts as single source: HERO + FEATURES + SLASH_COMMANDS = PoC four</p></li><li><span class="n">02</span><p>Sweep hero/features/examples/quickstart + help-answer; kill every-PR / multi-pass /cancel /triage /verify</p></li><li><span class="n">03</span><p>Quickstart = Compose+App only; no Action until 25</p></li><li><span class="n">04</span><p>Brand smaller honest wedge — scrub competitor-shaped overclaim</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A stranger reads the homepage and can only expect what 16–20 actually do. Copy and /help agree.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

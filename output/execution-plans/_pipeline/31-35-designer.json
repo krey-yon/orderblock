@@ -1,0 +1,77 @@
+{
+  "batch": "31-35",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Honesty > competitor breadth. Ruthless on vapor features.",
+  "items": [
+    {
+      "id": "31",
+      "verdict": "GO",
+      "why": "Fixes/Closes/#N is how real GitHub PRs declare intent — injecting same-repo issue title+body into the 18 specialist prompt is high-signal context, not a second product. Thin GitHub-only (issues.get, cap 3, hard truncate) beats fake Jira/Linear breadth and stays Coolify/App-honest.",
+      "scope": "GO thin: PR body+title closing-keyword parse (Fixes/Closes/Resolves + #N) → same-repo issues only → issues.get title+truncated body → fenced Ticket context in 18 specialist prompt under review-budget with 29/30. Missing/404/closed → skip link, review continues. No ticket_compliance scoring, require_ticket gates, or multi-tracker parsers.",
+      "risks": [
+        "Prompt injection via issue/PR bodies — must fence as data + size-cap",
+        "Competes with 29 path budget + 30 AGENTS.md for tokens",
+        "Bare #N false positives if regex not keyword-anchored",
+        "Cross-repo/external tickets silently dropped — do not fake support"
+      ],
+      "dependsOn": ["18"],
+      "priorityNote": "wire with 18 — thin GitHub ticket context only; no multi-tracker theater"
+    },
+    {
+      "id": "32",
+      "verdict": "HOLD",
+      "why": "CI log-into-prompt is tempting ops magic but secrets, flaky downloads, and budget burn make it dishonest before 18 findings quality is real. Prefer silence over a half-redacted log dump that trains distrust. Revisit only after reviews people trust — still Actions-only, fail-open, ruthless redaction+cap.",
+      "scope": "HOLD for PoC. Do not wire check_runs/logs into specialist prompt, do not enqueue review from check_run webhooks, do not touch 23 verify. Optional later thin: failed Actions on headSha → readActionsLog ≤100KB → redactSecrets → capped CI failures section under review-budget; fetch errors skip, review still posts.",
+      "risks": [
+        "Secrets in Actions logs if redaction is weak",
+        "Log download slow/flaky/permission-sensitive",
+        "Burns 29 budget fast vs ticket/AGENTS context",
+        "check_run enqueue would fight 27/28 cadence"
+      ],
+      "dependsOn": ["18"],
+      "priorityNote": "HOLD preferred — no thin GO in PoC; optional only after 18 quality + redaction proven"
+    },
+    {
+      "id": "33",
+      "verdict": "CUT",
+      "why": "Labels/changelog/docs are competitor kitchen-sink (upstream slash zoo) with zero Coolify-wedge PoC value. Shipping them forces suggest-vs-apply ambiguity and dilutes /review. FAQ stays silent — honesty over parity theater. Re-enter only on explicit operator demand after 18 quality, not as backlog gravity.",
+      "scope": "CUT from PoC: no /generate_labels, /update_changelog, /add_docs; /review must not mutate labels or emit doc/changelog patches. Keep help + FAQ silent (24). No fake command stubs to 'reclaim later'.",
+      "risks": [
+        "Parity FOMO vs CodeRabbit/pr-agent command lists",
+        "Ops who want auto-labels day one bounce — accept for wedge focus",
+        "Suggest-vs-apply policy still undefined if someone sneaks it back",
+        "Silent CUT means no roadmap tease in marketing"
+      ],
+      "dependsOn": [],
+      "priorityNote": "CUT — zero PoC value; not HOLD-for-later gravity"
+    },
+    {
+      "id": "34",
+      "verdict": "HOLD",
+      "why": "One-click ```suggestion is the best GitHub-native UX after quality — and the worst if findings are wrong. Shipping fences on untrusted inline comments trains Accept-and-regret. HOLD until 18 path/line findings earn trust; then suggestion is leverage, not a feature checkbox.",
+      "scope": "HOLD until inline findings quality proven. Then: ReviewFinding optional suggestion{existing,improved} → publisher wraps ```suggestion + commit_id=headSha; validate hunk match at head (28 awareness); mismatch → plain comment without fence. No multi-file patches, no apply bot, no force-push.",
+      "risks": [
+        "Clickable wrong fixes destroy trust faster than no suggestions",
+        "Stale headSha after push orphans Accept",
+        "Schema+publisher+hunk validation is not thin",
+        "Temptation to ship fences before quality gate"
+      ],
+      "dependsOn": ["18", "28"],
+      "priorityNote": "HOLD until findings quality — then GitHub ```suggestion only"
+    },
+    {
+      "id": "35",
+      "verdict": "CUT",
+      "why": "GitHub-first is the product, not a temporary embarrassment. GitLab/Bitbucket adapters and a GitProvider matrix are the largest scope trap and add zero Coolify/App PoC value. FAQ already honest — keep it. Competitors' multi-forge tables are breadth cosplay we refuse.",
+      "scope": "CUT: no provider interface, no GitLab/Bitbucket stubs, no forge abstraction in src/. FAQ remains 'GitLab and Bitbucket are not supported.' Upstream multi-provider is reference-only. Any future forge work starts after GitHub App+webhook+Compose wins — extract boundary then, do not pre-build it.",
+      "risks": [
+        "GitLab/Bitbucket self-hosters unserved — accepted",
+        "Later GitProvider extraction costs a refactor — pay later",
+        "Enterprise RFP multi-forge bounce — not PoC audience",
+        "Pressure to stub adapters 'for later' recreates fake breadth"
+      ],
+      "dependsOn": [],
+      "priorityNote": "CUT — GitHub-first locked; FAQ honesty already done; no forge backlog gravity"
+    }
+  ]
+}

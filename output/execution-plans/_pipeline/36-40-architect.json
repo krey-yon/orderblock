@@ -1,0 +1,149 @@
+{
+  "batch": "36-40",
+  "role": "architect",
+  "serial": "36 GO thin allowlist after 16–20/27 → 37 HOLD/CUT PoC → 38 GO mock KPI shell after 02 → 39 GO thin PR list after 18 (findings HOLD unless persisted) → 40 HOLD until repos/39",
+  "priorLocks": {
+    "productFeel": "Coolify-feel admin without second Coolify",
+    "03": "wizard GO",
+    "04/09/10": "TLS/health/restart CUT",
+    "13": "invite HOLD",
+    "16-20": "GO",
+    "23": "hide triage|verify",
+    "24": "site truth",
+    "27": "cadence GO",
+    "33": "CUT labels",
+    "35": "CUT multi-SCM"
+  },
+  "items": [
+    {
+      "id": "36",
+      "decision": "GO_THIN",
+      "approach": "GO thin — host FEATURE_* stays the source of truth for process defaults (review/describe/ask + cadence from 27). Optional per-repo override via a tiny allowlisted .strivon.toml (or .strivon/config.toml) read from base SHA only — not head — with keys limited to auto.review, auto.describe, auto.ask (booleans or off|manual|auto matching existing enums). Merge: host FEATURE_* first, then repo file may only tighten or flip auto for those three; never invent pr_actions zoo, never expose triage|verify (23), never allow repo to override host-only secrets/paths (future 46). Parse with a strict key allowlist; unknown keys ignored+logged once. Wire into review-admission / opened+sync enqueue (27) and describe/ask auto paths only. Do not port PR-Agent apply_repo_settings or handle_pr_actions. No console toggles in this item — file + env is enough for PoC.",
+      "pros": [
+        "Reuses FEATURE_* enums already validated in config.ts",
+        "Repo owners get per-repo auto without a second Coolify settings plane",
+        "Allowlist blocks upstream TOML sprawl and 23/33 leakage",
+        "Base-SHA read matches 30 AGENTS.md trust posture"
+      ],
+      "cons": [
+        "Two sources of truth (env vs file) needs clear merge docs",
+        "Malformed TOML must fail-open to host defaults or reviews stall",
+        "Temptation to grow keys into full PR-Agent config",
+        "No UI yet — operators edit the file in-repo"
+      ],
+      "files": [
+        "src/config/config.ts",
+        "src/review/strivon-toml.ts",
+        "src/review/review-admission.ts",
+        "src/review/review-cadence.ts",
+        "src/work/queue-review-opened.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/review/policy-snapshot.ts",
+        ".strivon.toml.example"
+      ],
+      "pocShape": "Host FEATURE_REVIEW=auto; repo .strivon.toml auto.review=false → opened does not enqueue; auto.describe=true with FEATURE_DESCRIBE=auto → describe may auto; unknown TOML keys ignored; no triage/verify keys accepted."
+    },
+    {
+      "id": "37",
+      "decision": "HOLD_CUT",
+      "approach": "HOLD/CUT for PoC. Publishing stays GitHub-only (summary + inline + check via existing mutation surfaces). Do not build Slack/Teams/Discord adapters, push_outputs fan-out, or doctor sink checks. Re-enter later as a single host-only outbound webhook (URL+optional HMAC in env/admin secrets — never repo TOML): POST a thin JSON summary after successful GitHub publish. No per-channel formatters in first re-entry. Keep FAQ/site silent or honest 'not yet' (24). Upstream PR-Agent push_outputs is reference-only.",
+      "pros": [
+        "Protects 16–20 publish quality focus",
+        "Avoids secret sprawl and half-built chat bots",
+        "GitHub-first matches 35 CUT and Coolify wedge",
+        "Later host-only webhook is one pipe, not three SDKs"
+      ],
+      "cons": [
+        "Ops teams who live in Slack get no fan-out",
+        "Competitor checklists advertise Slack day one",
+        "Re-entry still needs host secret UX (invite HOLD complicates multi-op)",
+        "No dry-run/doctor check until later"
+      ],
+      "files": [
+        "src/review/review-executor.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "site/src/lib/content.ts"
+      ],
+      "pocShape": "No Slack/Teams/webhook sinks in src/; review success = GitHub comment/check only. CUT until post-PoC host-only webhook demand."
+    },
+    {
+      "id": "38",
+      "decision": "GO_THIN_MOCK",
+      "approach": "GO thin mock KPI shell after create-admin (02) — not after durable analytics (47). Land logged-in operators on a cream/copper Dashboard page (design frame 01) with static/mock numbers shaped like the future metrics API: PRs reviewed 24h/7d, findings by severity, queue wait, est. cost (labeled Sample / not live). Prefer this over HOLD-until-events so the Coolify URL→admin→dashboard story is not a 404. Do not scrape work_item for real KPIs yet; do not build cost ledger, OTel, or charts zoo. Instance health (09 CUT) stays terminal/compose — do not fake green service cards. Invite HOLD: single-admin shell only. Durable wiring deferred to 47; when events exist, swap mock fixture for one GET /admin/api/kpis.",
+      "pros": [
+        "Completes Coolify-feel first-open path without second Coolify",
+        "Design frame 01 already specifies mock-first",
+        "Unblocks 53 admin chrome without waiting on 47",
+        "Honest Sample labeling keeps 24 site/product truth"
+      ],
+      "cons": [
+        "Mock KPIs can be mistaken for live ops — labeling must be ruthless",
+        "Depends on 02 session/admin shell existing",
+        "Risk of polishing dashboard before 18 reviews are real",
+        "Throwaway UI if metrics schema changes"
+      ],
+      "files": [
+        "src/app/admin/",
+        "src/app/admin/dashboard.ts",
+        "src/app/admin/mock-kpis.ts",
+        "src/app/index.ts",
+        "docs/design/README.md",
+        "docs/design/strivon-admin.excalidraw"
+      ],
+      "pocShape": "After create-admin, / shows Dashboard with Sample KPIs (fixed fixture); no DB reads for metrics; /health unchanged; no invite or Instance green-grid."
+    },
+    {
+      "id": "39",
+      "decision": "GO_THIN_AFTER_18",
+      "approach": "GO thin after 18 posts real reviews. Pull requests page: list recent work_item rows (kind=review, + payload owner/repo/number/headSha/state timestamps) with deep links to https://github.com/{owner}/{repo}/pull/{n} — GitHub is the viewer, not a custom diff UI. Status from work state (queued/running/done/failed) only. Findings page: HOLD unless findings are persisted in DB at publish time; if only GitHub has the comments, do not invent a findings index — link out from the PR row instead. No severity filters, latency charts, or check-run grids in PoC. Depends on 16 work_item durability + 18 executor writing enough payload fields for list rendering. Align nav with design frames 02/03 but ship 02 first; 03 only when a findings table exists.",
+      "pros": [
+        "work_item already is the event spine — reuse, don't dual-write",
+        "Deep links keep product GitHub-first (35/24)",
+        "Thin PR list proves console value after 18 without a findings warehouse",
+        "HOLD on findings page avoids empty/liar severity UI"
+      ],
+      "cons": [
+        "work_item payload may lack html_url / title until 18 enriches it",
+        "Retention sweeps can empty the list — need honest empty state",
+        "Operators may expect inline finding browser (defer)",
+        "Coupled to admin shell (02/38/53)"
+      ],
+      "files": [
+        "src/app/admin/pull-requests.ts",
+        "src/work/work-item.ts",
+        "src/work/work-claim.ts",
+        "src/review/review-executor.ts",
+        "src/review/finding.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "docs/design/README.md"
+      ],
+      "pocShape": "After a real 18 review, admin Pull requests shows the PR row → click opens GitHub; no Findings nav item until findings rows persist; empty list shows honest empty state not mock PRs."
+    },
+    {
+      "id": "40",
+      "decision": "HOLD",
+      "approach": "HOLD until a Repos console exists (design frame 04) and 39 PR list (or installation inventory) lands. Then thin GO: repo_settings table keyed by installation_id+owner/repo with paused boolean; webhook dispatch short-circuits enqueue when paused (fail-open log); admin Repos row toggles pause/resume. Not lease resume-intent, not FEATURE_* host kill-switch, not container restart (10 CUT). GitHub installations only (35). No multi-select bulk pause theater. Until then: operators use FEATURE_REVIEW=manual/off at host level.",
+      "pros": [
+        "Avoids pause API with nowhere to click",
+        "Separates ops pause from idempotency resume-intent",
+        "Host FEATURE_* already provides emergency stop",
+        "Fits Coolify wedge without infra chrome"
+      ],
+      "cons": [
+        "No per-repo mute during noisy onboarding",
+        "Blocked on repos UI + installation listing",
+        "Webhook short-circuit must not break delivery ack",
+        "Later migration if pause belongs on installation vs repo"
+      ],
+      "files": [
+        "src/app/admin/repos.ts",
+        "src/db/repo-settings.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/work/queue-review-opened.ts",
+        "src/github/auth/installation-token.ts",
+        "docs/design/README.md"
+      ],
+      "pocShape": "HOLD default. Later: Repos row Pause → new opened webhooks ack but skip enqueue; Resume → auto path works again; lease resume-intent untouched."
+    }
+  ]
+}

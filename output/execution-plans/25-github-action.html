@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>25 · Action — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./24-align-marketing.html">← prev</a>
+      ·
+      <a href="./26-simple-cli.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 25</p>
+  <h1>Action — not yet</h1>
+  <p class="lede">HOLD. Compose + App is the install path. No action.yml. No fake Action screenshots.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No product action.yml. Only ci.yml. Site quickstart is Docker Compose + App webhook. PR-Agent upstream has action.yaml reference.</p>
+    <ul><li>package.json</li><li>.github/workflows/ci.yml</li><li>site/src/lib/content.ts</li><li>output/pr-agent-upstream/action.yaml</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent action.yaml + github_action install docs.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD GitHub Action until 16–20 core path works on App+webhook+worker. An action.yml that wraps CLI/review for issue_comment/workflow_dispatch forks the product into a second runtime (no durable delivery, no actor_lease, no pg-boss claim) before the primary path is proven. After 16–20+22 land, architect a thin Action: pin a published image or `node`/`docker` runs.using that invokes the same review/describe entrypoint with GITHUB_TOKEN + model env — comment-trigger only, no parallel queue redesign. Until then: do not market Action install; keep quickstart on Compose+App only. PR-Agent upstream action.yaml is reference, not a copy target for PoC.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Prevents two runtimes before webhook→worker is real</li><li>Avoids Action-specific auth/quota/lease divergence</li><li>Keeps PoC install story single-path (Coolify/Compose)</li><li>Clear re-entry: thin wrapper after core executors exist</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No zero-VM trial for users who only want Actions</li><li>Competitor (PR-Agent) already ships Action — gap remains</li><li>Later Action may still need a skinny non-Postgres mode or remote enqueue</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>docs/design/README.md</li><li>site/src/lib/content.ts</li><li>package.json</li><li>.github/workflows/ci.yml</li><li>output/pr-agent-upstream/action.yaml</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — Action before App+webhook+worker works forks a second runtime with no lease/quota/delivery. That is second Coolify energy — cut breadth, prove one install path first.
+    </div>
+    <p><strong>PoC scope:</strong> No action.yml. No Action install in site/docs. Quickstart stays Compose+App only. Re-enter later as thin CLI/review wrapper after 16–20 (+22) land.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>No zero-VM trial path vs PR-Agent</li><li>Later Action may need skinny non-Postgres mode</li><li>Gap remains until re-entry</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> GitHub Action is not yet.</p>
+    <p><strong>Support:</strong> Prove App → webhook → worker first. Until then you install with Compose and your GitHub App. No Action workflow mock. No second runtime.</p>
+    <p><strong>CTA:</strong> Hold</p>
+    <p><strong>Visual:</strong> Honest HOLD artifact like Invite-not-yet — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Sans body, Mono for Compose + App; owl optional in docs chrome only; NEVER sketch action.yml, marketplace badges, workflow YAML screenshots, green check runs as Action install theater, or PR-Agent-style Action cards. Brand the absence. Install truth stays Compose+App.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · GitHub Action
+───────────────────────────
+Status: HOLD
+
+  Action is not yet.
+
+  PoC install = Docker Compose + GitHub App
+  Path: webhook → durable delivery → worker
+
+  After 16–20 (+22) stick: thin CLI/review wrapper.
+  Until then: no action.yml · no Action docs · no fake shots.
+
+  Your App. Your box. One runtime first.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Written design note states Action is deferred; product tree has no action.yml; site/docs offer Compose+App only — zero fake Action visuals.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Record HOLD in docs/design — Action not yet; depends on 16–20</p></li><li><span class="n">02</span><p>Keep site/docs quickstart on Compose+App only; scrub Action install CTAs</p></li><li><span class="n">03</span><p>Do not add action.yml or marketplace screenshots to marketing</p></li><li><span class="n">04</span><p>Re-enter later as thin comment-trigger wrapper after core executors + 22</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Roadmap and docs say not yet — and no Action screenshot or install path confuses the PoC.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

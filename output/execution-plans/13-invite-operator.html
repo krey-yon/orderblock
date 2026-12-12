@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>13 · Invite — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./12-managed-proxy-tips.html">← prev</a>
+      ·
+      <a href="./14-env-example.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 13</p>
+  <h1>Invite — not yet</h1>
+  <p class="lede">HOLD. One admin for PoC. No invite UI, no team screen — a clear not-yet design note only.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">coolify</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No operator accounts/sessions/invites. Slash permissions are GitHub-only. Create-admin planned not built.</p>
+    <ul><li>docs/design/README.md</li><li>src/commands/slash-permission.ts</li></ul>
+    <p><strong>Prior art:</strong> Coolify team invites; Excalidraw Admin-first</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD post-02. Single create-admin enough for PoC. No invite design now.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Avoids auth before 02</li><li>Keeps wizard simple</li><li>No schema thrash</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Teams share one password</li><li>Rework if invites needed soon</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — Invite before create-admin is Coolify team cosplay.
+    </div>
+    <p><strong>PoC scope:</strong> Design note only; no invite UI.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Shared password</li><li>Rework</li><li>Auth thrash</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> Invite is not yet.</p>
+    <p><strong>Support:</strong> One admin owns the box for now. Second operators share that account or the host. App invites wait until create-admin ships and sticks.</p>
+    <p><strong>CTA:</strong> Hold</p>
+    <p><strong>Visual:</strong> Honest HOLD artifact — cream paper design note with #e3dbce rule and muted copper accent on Not yet; Geist Sans body; owl optional in docs chrome only; NEVER sketch invite email fields, team tables, role pills, or Coolify-style member grids. Brand the absence.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · Multi-operator
+────────────────────────────
+Status: HOLD
+
+  Invite is not yet.
+
+  PoC = one create-admin (item 02).
+  No invite UI. No team list. No second login.
+
+  When 02 ships and sticks, revisit app-level invites.
+  Until then: one owner, one password, your box.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Written design note states multi-op is deferred; product has zero invite surface.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Record HOLD in docs/design — Invite is not yet; depends on 02</p></li><li><span class="n">02</span><p>Do not ship invite routes, email flows, or member tables</p></li><li><span class="n">03</span><p>Keep wizard single-admin; no team cosplay in IA or marketing</p></li><li><span class="n">04</span><p>Revisit only after create-admin + session auth are real</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Roadmap and docs say not yet — and no fake invite screen exists to confuse the PoC.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

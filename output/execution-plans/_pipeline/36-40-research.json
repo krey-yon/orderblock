@@ -1,0 +1,51 @@
+{
+  "batch": "36-40",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "36",
+      "oneLiner": "Repo-level toggles for which commands auto-run (like a small .strivon.toml).",
+      "today": "FEATURE_* env is process-wide (review/describe/ask modes + cadence). Admission helpers exist. No .strivon.toml loader; policy-snapshot only reads .pr-agent/* bodies.",
+      "gaps": ["No per-repo .strivon.toml", "No apply_repo_settings", "FEATURE_* host-only", "No console toggles"],
+      "keyFiles": ["src/config/config.ts", "src/review/review-admission.ts", "src/review/review-cadence.ts", "src/review/policy-snapshot.ts"],
+      "priorArt": "PR-Agent .pr_agent.toml apply_repo_settings; handle_pr_actions",
+      "constraints": ["27 cadence via FEATURE_REVIEW", "23 hide triage|verify", "35 CUT multi-SCM", "16–20 first"]
+    },
+    {
+      "id": "37",
+      "oneLiner": "Push summaries to Slack / Teams / a webhook for ops teams.",
+      "today": "Zero slack/teams/push_outputs in src. Publishing is GitHub-only. Upstream has host-only push_outputs channels.",
+      "gaps": ["No push_outputs", "No ops webhook", "No Slack/Teams sinks", "Not after publish"],
+      "keyFiles": ["src/review/review-executor.ts", "src/github/surface/pr-mutation-surface.ts"],
+      "priorArt": "PR-Agent push_outputs host-only; doctor sink checks",
+      "constraints": ["later", "GitHub-first before fan-out", "Host-only secrets"]
+    },
+    {
+      "id": "38",
+      "oneLiner": "Dashboard KPIs: PRs reviewed, findings by severity, queue wait, estimated cost.",
+      "today": "Design frame 01 Dashboard KPIs only. Runtime has workerHealth + severity + ModelCost but no admin/metrics API. HTTP is /health /ready /webhooks only.",
+      "gaps": ["No admin UI", "No metrics store", "No KPI API", "No cost ledger", "No durable analytics"],
+      "keyFiles": ["docs/design/README.md", "docs/design/strivon-admin.excalidraw", "src/work/worker-health.ts", "src/review/finding.ts", "src/app/index.ts"],
+      "priorArt": "Design pack KPI table; PR-Agent output_run_cost not a cockpit",
+      "constraints": ["Coolify-feel not second Coolify", "Mock KPIs first", "Invite HOLD"]
+    },
+    {
+      "id": "39",
+      "oneLiner": "PR list + findings pages with deep links back into GitHub.",
+      "today": "Wireframes 02/03 only. Findings posted to GitHub; no persisted html_url catalog or console routes.",
+      "gaps": ["No PR list page", "No findings page", "No finding index with URLs", "No deep-link builder"],
+      "keyFiles": ["docs/design/README.md", "docs/design/strivon-admin.excalidraw", "src/review/finding.ts", "src/github/surface/pr-mutation-surface.ts"],
+      "priorArt": "Design nav PR/Findings; PR-Agent posts on GitHub only",
+      "constraints": ["Depends on 18", "24 site truth", "GitHub deep links over custom viewer"]
+    },
+    {
+      "id": "40",
+      "oneLiner": "Per-repo pause / resume from the console.",
+      "today": "Design frame 04 Repos sketches pause. Code has installationId + lease resume-intent (idempotency), not operator pause.",
+      "gaps": ["No paused repo DB state", "No admin pause API", "No webhook short-circuit", "resume-intent ≠ ops pause"],
+      "keyFiles": ["docs/design/README.md", "src/github/auth/installation-token.ts", "src/lease/resume-intent.ts"],
+      "priorArt": "Coolify-style dashboard; design Repos frame; FEATURE_* host kill-switch",
+      "constraints": ["later", "After wizard", "Not infra restart chrome", "GitHub installations only"]
+    }
+  ]
+}

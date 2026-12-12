@@ -1,0 +1,46 @@
+{
+  "batch": "01-05",
+  "role": "architect",
+  "items": [
+    {
+      "id": "01",
+      "approach": "Thin bootstrap script (scripts/install.sh + npm run install:stack): copy .env.example, compose up --build, wait /health, print http://127.0.0.1:7224/ and webhook URL. Wire env_file. Keep loopback bind.",
+      "pros": ["Coolify one-command UX without control plane", "Reuses compose + health + print:webhook", "Preserves localhost bind for keys"],
+      "cons": ["URL still loopback for remote", "404 until admin UI (02)", "Script portability"],
+      "files": ["scripts/install.sh", "package.json", "docker-compose.yml", ".env.example", "site/src/lib/content.ts"],
+      "pocShape": "Shell + npm: ensure .env, compose up, poll /health, echo URL + webhook. No public bind."
+    },
+    {
+      "id": "02",
+      "approach": "First-run gate: no admin → create-admin HTML; POST bootstrap admin + cookie session. /health and /webhooks stay open. Coolify force-registration pattern.",
+      "pros": ["Fixes blank first open", "Aligns Excalidraw Admin-first", "Unblocks wizard"],
+      "cons": ["Auth/session/DB debt", "New HTML rendering in API process", "Must exclude webhook from auth"],
+      "files": ["src/app/index.ts", "src/app/admin/", "src/db/"],
+      "pocShape": "admins table + cookie session + GET/POST create-admin + stub you're-in page."
+    },
+    {
+      "id": "03",
+      "approach": "RESOLVE: Admin → GitHub → Keys → Done (not domain-first). Optional PUBLIC_BASE_URL on GitHub step. Persist via env/secrets file. No ACME in wizard.",
+      "pros": ["Matches design + Coolify admin-first", "Avoids owning DNS/TLS", "Thin config writes"],
+      "cons": ["Conflicts with item wording domain-first", "Web process writing secrets needs care", "Domain still external"],
+      "files": ["src/app/admin/setup/", "docs/design/README.md", "site/src/lib/content.ts", ".env.example"],
+      "pocShape": "3-step HTML wizard after admin; write .env; done + copy webhook; no domain ACME."
+    },
+    {
+      "id": "04",
+      "approach": "DEFER built-in TLS. Document Coolify/Dokploy/Caddy for domain+cert; set PUBLIC_BASE_URL; keep 127.0.0.1:7224. Validate https:// warning only.",
+      "pros": ["Honors FAQ", "Avoids second Coolify", "Thin compose"],
+      "cons": ["No paste-domain magic inside Strivon", "PUBLIC_BASE_URL misconfig risk", "Weaker on this bullet vs Coolify"],
+      "files": ["site/src/lib/content.ts", "src/config/webhook-url.ts", ".env.example", "scripts/install.sh"],
+      "pocShape": "Docs + env validation only. Explicit DEFER TLS-in-Strivon."
+    },
+    {
+      "id": "05",
+      "approach": "Surface publicWebhookUrl in install stdout, wizard done copy button, print:webhook. Warn if presenting localhost to GitHub. Update marketing placeholder.",
+      "pros": ["Reuses helper", "Closes hostname guess gap", "Works with deferred TLS"],
+      "cons": ["Needs PUBLIC_BASE_URL", "Needs stub admin/done UI", "Docs drift until updated"],
+      "files": ["src/config/webhook-url.ts", "scripts/install.sh", "src/app/admin/setup/", "site/src/lib/content.ts"],
+      "pocShape": "Install prints webhook; done page copy button; no new URL builder."
+    }
+  ]
+}

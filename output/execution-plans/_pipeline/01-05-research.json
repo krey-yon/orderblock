@@ -1,0 +1,51 @@
+{
+  "batch": "01-05",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "01",
+      "oneLiner": "One install command that brings up the whole stack and prints a clickable URL.",
+      "today": "Stack is docker-compose.yml + docker-compose.dev.yml (postgres, pra-web ROLE=web PORT=7224, pra-worker ROLE=worker). Dockerfile builds Node 24 image and CMD node src/app/index.ts. package.json has no install/bootstrap script. Marketing QUICKSTART is multi-step. Web logs only listening on port. Ports 127.0.0.1:7224. .env.example missing though site says cp .env.example .env.",
+      "gaps": ["No single install command", "No printed clickable URL", "No env_file wiring in compose", "Loopback bind blocks remote first-open"],
+      "keyFiles": ["docker-compose.yml", "Dockerfile", "package.json", "site/src/lib/content.ts", "src/app/index.ts"],
+      "priorArt": "Coolify/Dokploy print control-plane URL after install; PR-Agent uses documented docker/env without that UX.",
+      "constraints": ["No operator UI to land on yet", "Compose binds localhost", "Site describes multi-step compose path"]
+    },
+    {
+      "id": "02",
+      "oneLiner": "First open shows create admin instead of a blank health page.",
+      "today": "HTTP: /health, /ready, /webhooks only; else 404. No HTML/auth/admin. Design frame 08 shows Create Admin. site/ is marketing only.",
+      "gaps": ["No create-admin page/API", "No first-run gate", "Root / is 404", "No session model"],
+      "keyFiles": ["src/app/index.ts", "docs/design/README.md", "docs/design/strivon-admin.excalidraw"],
+      "priorArt": "Coolify forces first admin registration before dashboard.",
+      "constraints": ["Auth/encryption marked out of scope in design pack", "Admin console not in code yet"]
+    },
+    {
+      "id": "03",
+      "oneLiner": "Setup wizard: domain → GitHub App → model keys → done.",
+      "today": "No wizard. Excalidraw is Admin→GitHub→Keys→Done. Config is env-driven. QUICKSTART is GitHub App then .env.",
+      "gaps": ["No wizard UI", "Order conflicts with Excalidraw/QUICKSTART", "No UI persistence for secrets", "No done handoff"],
+      "keyFiles": ["docs/design/README.md", "docs/design/strivon-admin.excalidraw", "models.json.example"],
+      "priorArt": "Coolify admin then domain/resources; Hermes key grid + test.",
+      "constraints": ["Sequence conflict with frame 08", "Secrets via env today"]
+    },
+    {
+      "id": "04",
+      "oneLiner": "Paste a custom domain and get HTTPS without editing nginx by hand.",
+      "today": "No proxy/ACME in compose. FAQ defers domain+cert to Dokploy/Coolify. PUBLIC_BASE_URL for webhook composition only. Loopback 7224.",
+      "gaps": ["No built-in HTTPS", "No proxy sidecar", "External TLS required", "Loopback vs public HTTPS"],
+      "keyFiles": ["docker-compose.yml", "site/src/lib/content.ts", "src/config/webhook-url.ts"],
+      "priorArt": "Coolify/Dokploy TLS via Traefik/Caddy + Let's Encrypt.",
+      "constraints": ["Marketing already defers HTTPS", "GitHub needs public HTTPS", "No TLS in Node"]
+    },
+    {
+      "id": "05",
+      "oneLiner": "Copy-ready webhook URL for the GitHub App (no guessing hostnames).",
+      "today": "publicWebhookUrl + npm run print:webhook exist. Marketing still shows https://your-host/webhooks. Compose does not set PUBLIC_BASE_URL.",
+      "gaps": ["No UI copy control", "Localhost fallback wrong for GitHub", "Placeholder in docs", "Install does not print webhook URL"],
+      "keyFiles": ["src/config/webhook-url.ts", "dev/print-public-webhook-url.ts", "package.json"],
+      "priorArt": "Coolify exposes concrete URL after domain attach.",
+      "constraints": ["Depends on PUBLIC_BASE_URL", "GitHub needs HTTPS"]
+    }
+  ]
+}

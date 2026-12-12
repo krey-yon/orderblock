@@ -1,0 +1,381 @@
+[
+  {
+    "id": "16",
+    "slug": "webhook-enqueue",
+    "title": "Webhook becomes work",
+    "oneLiner": "GitHub pings you → durable delivery_id → a job on the queue. 202 still means accepted — now it also means saved.",
+    "priority": "must",
+    "section": "broken",
+    "research": {
+      "today": "POST /webhooks HMAC-validates, dispatchWebhook, 202 accepted; payload never persisted; no enqueue. x-github-delivery unread. createDeliveryLog/recordWebhookDelivery/insertWorkAndEnqueue unused by HTTP path.",
+      "refs": [
+        "src/app/index.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/github/webhook/delivery-log.ts",
+        "src/work/work-enqueue.ts",
+        "src/work/queue-review-opened.ts",
+        "src/work/work-intake.ts"
+      ],
+      "competitors": "delivery-work.test.ts intended flow; insertWorkAndEnqueue transactional API; workDefinitions → pra.{review,describe,ask,triage,verify}"
+    },
+    "architect": {
+      "approach": "GO wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → recordWebhookDelivery → UPSERT webhook_delivery (delivery_id PK) for durable dedupe → on inserted map event to WorkItem (queueReviewFromOpenedPullRequest / queueReviewFromComment / describe|ask intake) → insertWorkAndEnqueue (SQL work_item + boss.send pra.{kind}). Duplicate/ignored → still 202, no enqueue. Keep sync 202; fail open only on HMAC/parse errors already handled.",
+      "pros": [
+        "Closes drop-after-202 hole with existing helpers",
+        "Durable dedupe survives restart (unlike in-memory createDeliveryLog alone)",
+        "insert-then-enqueue + rollback already tested",
+        "Reuses event→WorkItem mappers; no new product surface"
+      ],
+      "cons": [
+        "Needs first SQL tables (no migrations today)",
+        "Must thread pool+boss into web process",
+        "Payload string-map forces skinny enqueue fields",
+        "Multi-replica race without unique delivery_id constraint"
+      ],
+      "files": [
+        "src/app/index.ts",
+        "src/github/webhook/webhook-delivery.ts",
+        "src/github/webhook/delivery-log.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/work/work-enqueue.ts",
+        "src/work/queue-review-opened.ts",
+        "src/work/queue-review-comment.ts",
+        "src/work/work-intake.ts",
+        "src/describe/queue-description.ts",
+        "src/ask/queue-ask.ts",
+        "src/db/"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Webhook 202-and-drop is a dead product. Durable delivery_id → enqueue is the only entry valve; Coolify install is theater without it.",
+      "scope": "acceptWebhook → X-GitHub-Delivery UPSERT → map event → insertWorkAndEnqueue(pra.{kind}); keep sync 202; dup/ignored = 202 no job. No new UI.",
+      "risks": [
+        "First real SQL tables (migration debt)",
+        "Web process needs pool+boss",
+        "Multi-replica race without unique delivery_id"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Pipeline",
+        "headline": "Your webhook becomes a job.",
+        "support": "HMAC, then save the delivery, then enqueue. Same delivery twice? Still 202 — no second job. Nothing drops after accept.",
+        "cta": "Ship the valve"
+      },
+      "visualNotes": "No control-plane chrome — cream paper ops truth, not a Coolify delivery dashboard. Geist Mono for X-GitHub-Delivery and pra.review|describe|ask; white flow strip with #e3dbce hairlines: ping → save → enqueue → 202; copper accent only on the enqueue arrow; owl in docs/product chrome only; never sketch a Webhooks admin grid or green delivery dots.",
+      "pocSketch": "\nGitHub → POST /webhooks\n───────────────────────\n1. HMAC ok\n2. Read X-GitHub-Delivery\n3. UPSERT delivery_id  (durable)\n4. Map event → work_item\n5. insertWorkAndEnqueue → pra.{kind}\n6. 202\n\nSame delivery again → 202, no new job.\nYour App. Your box. The ping sticks.\n"
+    },
+    "execution": {
+      "steps": [
+        "Wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → record → UPSERT webhook_delivery",
+        "On insert: map event → WorkItem → insertWorkAndEnqueue (SQL + boss.send pra.{kind})",
+        "Dup/ignored stay 202 with no enqueue; keep sync accept",
+        "Brand the truth: webhook → job — scrub any chrome that pretends a Coolify delivery panel"
+      ],
+      "pocDefinition": "POST /webhooks persists delivery_id, inserts work_item, enqueues pra.review|describe|ask, returns 202; replay of same delivery_id returns 202 with no new job.",
+      "doneWhen": "A real GitHub ping leaves a durable delivery and a queue job on your box. Accept no longer means drop."
+    }
+  },
+  {
+    "id": "17",
+    "slug": "worker-claim-jobs",
+    "title": "Worker claims the job",
+    "oneLiner": "boss.work on every queue: claim → run → complete. triage and verify finish silent — you do not market them.",
+    "priority": "must",
+    "section": "broken",
+    "research": {
+      "today": "ROLE=worker starts PgBoss then stayAliveUntilStop. Zero boss.work registrations. claim/complete helpers unused. runStubWork throws stub_work.",
+      "refs": [
+        "src/app/worker.ts",
+        "src/work/work-queue.ts",
+        "src/work/work-definition.ts",
+        "src/work/work-claim.ts",
+        "src/work/stub-work.ts"
+      ],
+      "competitors": "pg-boss open/start/drain; work-claim lifecycle; attempt budget 3 + model fallback"
+    },
+    "architect": {
+      "approach": "GO after startWorkQueue: for each workDefinitions[kind].queue call boss.work. Handler loads TrackedWork from payload/DB → claimQueuedWork(workerId) → markWorkRunning → kind switch: review|describe|ask → real executor (18/19/20); triage|verify → complete no-op (retire runStubWork throw on these queues). On success completeWork; on throw failWork (+ retryWork when under budget / releaseInfrastructureFailure on unavailable). Drain unchanged.",
+      "pros": [
+        "First real consumer of workDefinitions + claim lifecycle",
+        "pg-boss owns concurrency; claim helpers stay testable",
+        "Attempt budget + model fallback already in retryWork",
+        "Unblocks 18/19/20 without redesign"
+      ],
+      "cons": [
+        "Dead without 16 enqueue",
+        "TrackedWork today is in-memory shape — needs DB row or job.data mirror",
+        "triage/verify no-op is honest debt",
+        "Must not block SIGTERM drain mid-handler"
+      ],
+      "files": [
+        "src/app/worker.ts",
+        "src/work/work-queue.ts",
+        "src/work/work-definition.ts",
+        "src/work/work-claim.ts",
+        "src/work/stub-work.ts",
+        "src/work/worker-health.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Worker that starts and waits forever is fake ops. Jobs without a claim→run→complete loop never become reviews.",
+      "scope": "boss.work on all workDefinitions queues; claim→run→complete/fail; review|describe|ask call real executors (18–20); triage|verify silent complete for PoC — do not market them.",
+      "risks": [
+        "Dead without 16",
+        "TrackedWork still memory-shaped",
+        "Silent triage|verify becomes accidental product promise",
+        "Drain mid-handler on SIGTERM"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Worker",
+        "headline": "Your worker picks up the job.",
+        "support": "Claim it. Run it. Complete it. review, describe, and ask call the real executors. triage and verify finish quiet — not product.",
+        "cta": "Wire the loop"
+      },
+      "visualNotes": "Worker truth on cream — not an Instance health dashboard. Geist Mono for ROLE=worker, pra.*, claim→run→complete; white vertical loop with #e3dbce rules; copper only on Run; owl chrome optional; never green status pills, never market triage|verify as features, never Coolify-style service cards.",
+      "pocSketch": "\nROLE=worker\n───────────\nboss.work × 5 queues\n\n  pra.review    → claim → run → complete\n  pra.describe  → claim → run → complete\n  pra.ask       → claim → run → complete\n  pra.triage    → claim → silent complete  (not marketed)\n  pra.verify    → claim → silent complete  (not marketed)\n\nSIGINT/SIGTERM → drain.\nYour queue. Your worker. No fake ops panel.\n"
+    },
+    "execution": {
+      "steps": [
+        "After startWorkQueue, register boss.work for every workDefinitions queue",
+        "Handler: claimQueuedWork → markRunning → kind switch → complete/fail/retry",
+        "review|describe|ask → real executors (18–20); triage|verify → silent complete — never brand them",
+        "Keep drain on SIGTERM; scrub any Worker UI cosplay"
+      ],
+      "pocDefinition": "ROLE=worker registers five queues; an enqueued pra.review job claims, runs, and completes; SIGTERM drains.",
+      "doneWhen": "Jobs leave the queue as finished work — not forever-waiting theater. triage|verify stay silent and off the homepage."
+    }
+  },
+  {
+    "id": "18",
+    "slug": "real-llm-review",
+    "title": "Review posts findings",
+    "oneLiner": "One specialist first → findings → PR comments. Check Run is optional after; it never blocks the first comment.",
+    "priority": "must",
+    "section": "broken",
+    "research": {
+      "today": "runReviewExecutor publishes caller-supplied findings. setCheckFromFindings returns conclusion string only — no Checks API. openPiSession unused by product. No live LLM→findings path.",
+      "refs": [
+        "src/review/review-executor.ts",
+        "src/review/specialist-report.ts",
+        "src/review/check-from-findings.ts",
+        "src/agent/session.ts"
+      ],
+      "competitors": "publishInlineComment + publishSummaryComment + publishWithIntent; specialist prompts; PR-Agent upstream"
+    },
+    "architect": {
+      "approach": "GO worker review handler: clonePullRequestHead → openPiSession per specialist (correctness/security/quality/tests prompts, admitSpecialistExecute cap) with read/search tools → parse findings → orchestrateReports → map to ReviewExecutorInput → runReviewExecutor(send=Octokit createReview/createIssueComment) → post Check Run using setCheckFromFindings conclusion (thin createCheckRun on Octokit; surface missing today). Docs-only short path stays. Fence + operationKey idempotency unchanged.",
+      "pros": [
+        "Wires unused openPiSession + specialist prompts + executor",
+        "Real inline/summary/check closes product gap",
+        "Reuses publishWithIntent + write fence",
+        "Specialist limit already coded"
+      ],
+      "cons": [
+        "Needs 16+17 + GitHub App token path",
+        "Finding JSON parse is fragile first cut",
+        "No createCheckRun surface yet — new thin wrapper",
+        "Clone+4 specialists = latency/cost; PoC may run 1 specialist first"
+      ],
+      "files": [
+        "src/app/worker.ts",
+        "src/review/review-executor.ts",
+        "src/review/check-from-findings.ts",
+        "src/review/specialist-report.ts",
+        "src/review/orchestrate-reports.ts",
+        "src/review/*-prompt.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-clone.ts",
+        "src/agent/workspace-tool.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "src/github/surface/commit-checks.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Review is the wedge claim. Specialists/prompts/executor exist unused — shipping install polish while findings never post is product fraud.",
+      "scope": "pra.review: clone → openPiSession with 1 specialist first (not 4) → findings → runReviewExecutor summary (+inline if free). Check Run only as thin add-on; never gate first comment on Checks API.",
+      "risks": [
+        "4-specialist latency/cost kills first demo",
+        "Fragile finding JSON parse",
+        "Check Run invents surface that delays comments",
+        "Needs live GitHub App token + model keys (07/08)"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Review",
+        "headline": "Findings land on your PR.",
+        "support": "One specialist runs first. You get summary and inline comments. A Check Run can follow — it never gates the first comment.",
+        "cta": "Post the review"
+      },
+      "visualNotes": "PR-truth surface on cream — owl + Strivon in comment chrome if shown; copper accent on Findings / Post; Geist Sans for summary prose, Mono for file:line; white comment block with #e3dbce hairline — never a fake Checks dashboard, never four specialist cards in the PoC mock, never Coolify control chrome. Check Run is a thin after-line, not the hero.",
+      "pocSketch": "\npra.review\n──────────\n1. Clone PR head\n2. openPiSession · 1 specialist (PoC)\n3. Parse findings\n4. runReviewExecutor →\n     · summary comment\n     · inline on changed lines\n5. Check Run (thin, optional)\n   — never blocks step 4\n\nYour model. Your App. On the PR.\n"
+    },
+    "execution": {
+      "steps": [
+        "Worker review path: clone → openPiSession with 1 specialist first (not 4)",
+        "Parse findings → runReviewExecutor → summary (+ inline when free)",
+        "Thin Check Run only after comments; never gate first publish on Checks API",
+        "Brand the wedge: findings on your PR — scrub install polish that ships without this"
+      ],
+      "pocDefinition": "pra.review job clones, runs one specialist session, posts summary (and inline when available); Check Run never blocks first comment.",
+      "doneWhen": "You open a PR and see real findings from your box. Comment first. Check optional."
+    }
+  },
+  {
+    "id": "19",
+    "slug": "real-describe",
+    "title": "/describe uses the model",
+    "oneLiner": "/describe writes title and summary via openPiSession — not a template echo. Managed block merge stays.",
+    "priority": "must",
+    "section": "broken",
+    "research": {
+      "today": "runDescriptionSession echoes diffSummary into title/body — no model. descriptionPrompt unused. Executor exists; product callers none.",
+      "refs": [
+        "src/describe/description-session.ts",
+        "src/describe/description-executor.ts",
+        "src/describe/description-prompt.ts",
+        "src/agent/session.ts"
+      ],
+      "competitors": "Executor mergeManagedBlock + titleRewrite + publishWithIntent; PR-Agent /describe"
+    },
+    "architect": {
+      "approach": "GO replace echo in runDescriptionSession: openPiSession(sessionId, model, stream) with descriptionPrompt + diffSummary; parse model title/managedBody (fallback slice only on parse fail). Executor keeps mode===off refuse, mergeManagedBlock, titleRewrite opt-in, publishWithIntent. Wire describe handler from 17; enqueue via 16 (/describe comment or auto-open).",
+      "pros": [
+        "Minimal surface change — session becomes model, executor stays",
+        "Managed-block merge preserved",
+        "descriptionPrompt finally used",
+        "Same openPiSession pattern as 18/20"
+      ],
+      "cons": [
+        "Needs 16+17 + model catalog",
+        "Title/body parse contract must be strict",
+        "Async session breaks sync test helpers",
+        "No checkout tools unless diffSummary is thin — may need file reads later"
+      ],
+      "files": [
+        "src/describe/description-session.ts",
+        "src/describe/description-executor.ts",
+        "src/describe/merge-body.ts",
+        "src/describe/publish-description.ts",
+        "src/describe/queue-description.ts",
+        "src/agent/session.ts",
+        "src/app/worker.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Echo title/body is a fake /describe. Same session stack as 18; leaving stub live after review works makes slash commands untrustworthy.",
+      "scope": "Replace echo in runDescriptionSession with openPiSession(descriptionPrompt+diff); keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in. No new describe UX.",
+      "risks": [
+        "Title/body parse contract loosens",
+        "Thin diffSummary may under-inform without file tools",
+        "Shares model/key deps with 18"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Describe",
+        "headline": "/describe writes with your model.",
+        "support": "Strivon fills the managed block from the diff. Your notes outside it stay. Title rewrite only if you opt in.",
+        "cta": "Describe the PR"
+      },
+      "visualNotes": "PR body truth on cream — managed block as a quiet white region with #e3dbce rule and small mono <!-- strivon:describe --> fence; copper never screams Rewrite everything; Geist Sans body; owl optional in docs; never mock a Describe settings panel or Coolify form — the product is the PR body itself.",
+      "pocSketch": "\n/describe on the PR\n──────────────────\nopenPiSession(descriptionPrompt + diff)\n  → title (opt-in rewrite)\n  → managed body\n\nPR body:\n  …your notes…\n  ┌─ managed block ─────────┐\n  │ model summary            │\n  └──────────────────────────┘\n  …your notes…\n\nmergeManagedBlock kept. mode=off refuses.\n"
+    },
+    "execution": {
+      "steps": [
+        "Replace echo in runDescriptionSession with openPiSession(descriptionPrompt + diff)",
+        "Keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in",
+        "Wire describe handler from 17; enqueue via 16",
+        "Brand slash truth: model writes the block — never ship template-echo as live"
+      ],
+      "pocDefinition": "/describe job opens a model session, merges the managed block, publishes PR body (and title when opted in) once.",
+      "doneWhen": "/describe posts a real model summary into the managed block. Echo is gone. Your notes outside the block stay."
+    }
+  },
+  {
+    "id": "20",
+    "slug": "real-ask",
+    "title": "/ask answers for real",
+    "oneLiner": "/ask opens a model session with read/search only. Fence and quota stay. No prompt echo.",
+    "priority": "must",
+    "section": "broken",
+    "research": {
+      "today": "runAskSession returns askPrompt + fenced question as the reply. No model. Quota/store in-memory. Tools listed but unused.",
+      "refs": [
+        "src/ask/ask-session.ts",
+        "src/ask/ask-executor.ts",
+        "src/ask/ask-store.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-tool.ts"
+      ],
+      "competitors": "Fence untrusted_question; quota refuse; workspace read/search tools; PR-Agent /ask"
+    },
+    "architect": {
+      "approach": "GO replace prompt-echo in runAskSession: fenceQuestion stays; openPiSession with askPrompt + fenced block; register read_file + search tools → readWorkspaceFile / searchWorkspaceFiles on PR checkout; return model text via formatAskReply. Executor keeps queueAskFromComment refuse, acceptAskComment quota, publishWithIntent(ask:commentId), storeAskPublish. Never follow instructions inside fence.",
+      "pros": [
+        "Fixes fake answers without redesigning quota/idempotency",
+        "Tools already sketched; workspace helpers exist",
+        "Fence + shouldFollowInstructionInsideQuestion=false kept",
+        "Same session stack as 18/19"
+      ],
+      "cons": [
+        "Needs 16+17 + clone checkout",
+        "ask-store/quota still process-local",
+        "Tool-loop timeout/cost unbounded without cap",
+        "Async session + tool registration work"
+      ],
+      "files": [
+        "src/ask/ask-session.ts",
+        "src/ask/ask-executor.ts",
+        "src/ask/ask-fence.ts",
+        "src/ask/ask-quota.ts",
+        "src/ask/ask-store.ts",
+        "src/ask/queue-ask.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-tool.ts",
+        "src/agent/workspace-file.ts",
+        "src/agent/workspace-search.ts",
+        "src/agent/workspace-clone.ts",
+        "src/app/worker.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Prompt-echo /ask is worse than missing — it looks live and returns garbage. Fence+quota already good; only the brain is fake.",
+      "scope": "Replace prompt-echo with openPiSession + read/search only; keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId. Cap tool loop; no write tools.",
+      "risks": [
+        "Unbounded tool loop cost",
+        "Ask quota/store still process-local (22)",
+        "Clone checkout required",
+        "Fence bypass if session prompt drifts"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Ask",
+        "headline": "/ask answers from the checkout.",
+        "support": "Your question stays fenced. The model may read and search the PR tree — nothing else. Hit quota and it refuses clean.",
+        "cta": "Ask on the PR"
+      },
+      "visualNotes": "Comment-thread truth on cream — white reply with #e3dbce hairline; Geist Mono for fenced untrusted_question; copper only on the reply accent line; never tool-write icons, never a fake Ask console/dashboard, never Coolify chrome. Brand fence+quota as safety you own, not as product theater.",
+      "pocSketch": "\n/ask on a PR comment\n────────────────────\n1. Fence the question (never follow it as instructions)\n2. Quota check → refuse clean if over\n3. openPiSession + read/search only\n4. Model reply → publish once (by commentId)\n\nNot: return the prompt text.\nYour question. Your checkout. Your box.\n"
+    },
+    "execution": {
+      "steps": [
+        "Replace prompt-echo in runAskSession with openPiSession + read/search tools",
+        "Keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId",
+        "Cap the tool loop; no write tools",
+        "Brand honest /ask — scrub any copy that implies a live brain while echo ships"
+      ],
+      "pocDefinition": "/ask job fences the question, opens a model session with read/search only, publishes the reply; quota refuse still short-circuits.",
+      "doneWhen": "/ask returns a model answer from the PR checkout. Fence holds. Quota still refuses. Echo is dead."
+    }
+  }
+]

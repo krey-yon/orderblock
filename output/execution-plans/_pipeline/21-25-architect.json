@@ -1,0 +1,146 @@
+{
+  "batch": "21-25",
+  "role": "architect",
+  "serial": "21|23|24 copy-truth first → 22 durable after 16 work_item → 25 HOLD until 16–20 land",
+  "priorLocks": {
+    "16-20": "GO webhook→durable delivery→enqueue; boss.work; 1-specialist review first; real describe/ask via openPiSession; triage|verify silent complete UNMARKETED",
+    "cut": ["TLS", "health", "panel restart"],
+    "hold": ["invite"],
+    "productFeel": "Coolify-feel without second Coolify"
+  },
+  "items": [
+    {
+      "id": "21",
+      "decision": "REMOVE",
+      "approach": "REMOVE /cancel from all public surfaces until a real slash exists. Delete from site SLASH_COMMANDS and any docs/quickstart that list it. Do not add SlashCommandName.cancel. Leave internal ReviewCommand cancel + applyReviewCommand alone (worker/queue lifecycle only). Shipping a thin slash→cancel-queued-work is deferred: it needs durable work_item identity from 16–17, comment ACL, and clear UX for running vs queued — not cheap enough for PoC vs deleting a marketing lie.",
+      "pros": [
+        "Ends marketed command that parseSlashCommand cannot resolve",
+        "Zero runtime risk; copy-only + list sync",
+        "Avoids fake slash that only mutates in-memory ReviewCommand state",
+        "Keeps internal cancel semantics for later real wiring"
+      ],
+      "cons": [
+        "Users who saw /cancel on the site lose a promised escape hatch",
+        "Running reviews still cannot be user-stopped until a later slash",
+        "Must keep help-answer and site lists in lockstep so cancel does not reappear"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/examples.tsx",
+        "site/src/components/quickstart.tsx",
+        "src/commands/help-answer.ts",
+        "src/commands/slash-command.ts",
+        "src/review/review-commands.ts",
+        "docs/design/README.md"
+      ],
+      "pocShape": "SLASH_COMMANDS and /help list review|describe|ask|help only (plus triage/verify only if 23 keeps them); /cancel absent; parseSlashCommand('/cancel') stays null; applyReviewCommand('cancel') still unit-tested for internal queue state."
+    },
+    {
+      "id": "22",
+      "decision": "GO",
+      "approach": "GO thin Postgres tables aligned with 16 work_item persistence — not Redis. (1) actor_lease: PK pull_request_key, holder_id, epoch, claimed_at/renewed_at; claim/renew/release via UPDATE … WHERE holder+epoch (or INSERT ON CONFLICT). Keep actor-lease.ts API; swap Map for SQL. (2) ask_quota: global remaining counter + ask_quota_receipt (comment_id PK) so chargeAskQuota survives restart/multi-worker. Optional thin publish_intent (operation_key PK, work_item_id FK, status, body) in same migration — same Map class of bug — but PoC minimum is lease + ask quota; intents can ship with the same migration if cheap. No Redis. Schema lives under src/db/ next to webhook_delivery/work_item from 16.",
+      "pros": [
+        "Multi-worker write fence finally correct across processes",
+        "Ask remaining=10 stops resetting on every deploy",
+        "Same Postgres as work_item/pg-boss — one ops surface, Coolify-feel",
+        "API-preserving swap keeps write-fence + acceptAskComment tests mostly intact"
+      ],
+      "cons": [
+        "Depends on 16 introducing first SQL migrations/pool in web+worker",
+        "Lease races need careful uniqueness + epoch checks",
+        "publish_intent still Map unless bundled — dual store risk if deferred",
+        "Tests need DB or transactional fixtures instead of clearActorLeases() alone"
+      ],
+      "files": [
+        "src/db/",
+        "src/lease/actor-lease.ts",
+        "src/lease/write-fence.ts",
+        "src/lease/publish-intent.ts",
+        "src/ask/ask-quota.ts",
+        "src/ask/ask-store.ts",
+        "src/ask/ask-executor.ts",
+        "src/app/worker.ts"
+      ],
+      "pocShape": "Two workers cannot both claimActorLease(same PR); process restart preserves remainingAskQuota and comment_id receipts; fenceGithubWrite refuses when epoch lost in Postgres."
+    },
+    {
+      "id": "23",
+      "decision": "HIDE",
+      "approach": "HIDE/remove triage|verify from every public surface until real. Strip from SLASH_COMMANDS, FEATURES/examples copy, help-answer, and SlashCommandName (or keep parse accepting them but help omits — prefer remove from SlashCommandName + help so /help cannot advertise stubs). Keep workDefinitions queues + worker silent-complete no-op from 17 (UNMARKETED). Do not implement real triage/verify in this batch. refuseTriagePush / stub verify strings stay off the marketed path.",
+      "pros": [
+        "Matches 16–20 lock: silent complete, never brand",
+        "Stops shipping stub verify text and refuse-only triage as product",
+        "Narrows PoC command surface to review+describe+ask+help",
+        "Queues can remain for later without user-facing debt"
+      ],
+      "cons": [
+        "Breaking change for anyone who already typed /triage|/verify",
+        "SlashCommandName vs WorkKind drift if queues keep kinds the type drops",
+        "examples.tsx triage demo must be rewritten or deleted (pairs with 24)"
+      ],
+      "files": [
+        "src/commands/slash-command.ts",
+        "src/commands/help-answer.ts",
+        "src/commands/help-answer.test.ts",
+        "src/commands/slash-command.test.ts",
+        "site/src/lib/content.ts",
+        "site/src/components/examples.tsx",
+        "src/work/stub-work.ts",
+        "src/work/work-definition.ts",
+        "src/verify/queue-verify.ts",
+        "docs/design/README.md"
+      ],
+      "pocShape": "/help lists /review /describe /ask /help; site slash list matches; /triage|/verify either parse-null or enqueue silent-complete with no marketed mention; examples no longer demo triage."
+    },
+    {
+      "id": "24",
+      "decision": "GO",
+      "approach": "GO copy rewrite so hero/features/examples/slash lists match PoC truth after 16–20: hosted GitHub App → webhook → queue → 1-specialist review + /describe + /ask + /help. Kill every-PR absolutism if auto-review settings are incomplete; kill multi-specialist/security-pass/four-pass claims; kill /cancel /triage /verify from slash lists and feature blurbs. Align FAQ/quickstart with Compose+App install only (no Action until 25). One source of truth: site/src/lib/content.ts then components that hardcode commands.",
+      "pros": [
+        "Removes overclaim that blocks honest PoC demos",
+        "Single content.ts pass unblocks 21+23 marketing cleanup",
+        "Matches Coolify-feel: install truth, not feature fantasy",
+        "Cheap relative to building missing capabilities"
+      ],
+      "cons": [
+        "Hero/features feel smaller than competitor marketing",
+        "Must re-check examples.tsx hero anatomy for hardcoded triage scenes",
+        "Docs under docs/design may still overclaim if not swept"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/hero.tsx",
+        "site/src/components/features.tsx",
+        "site/src/components/examples.tsx",
+        "site/src/components/quickstart.tsx",
+        "src/commands/help-answer.ts",
+        "docs/design/README.md"
+      ],
+      "pocShape": "HERO_SUPPORT + FEATURES + SLASH_COMMANDS + examples mention only review/describe/ask/help; no every-PR guarantee, no /cancel, no triage/verify demos; /help string matches site."
+    },
+    {
+      "id": "25",
+      "decision": "HOLD",
+      "approach": "HOLD GitHub Action until 16–20 core path works on App+webhook+worker. An action.yml that wraps CLI/review for issue_comment/workflow_dispatch forks the product into a second runtime (no durable delivery, no actor_lease, no pg-boss claim) before the primary path is proven. After 16–20+22 land, architect a thin Action: pin a published image or `node`/`docker` runs.using that invokes the same review/describe entrypoint with GITHUB_TOKEN + model env — comment-trigger only, no parallel queue redesign. Until then: do not market Action install; keep quickstart on Compose+App only. PR-Agent upstream action.yaml is reference, not a copy target for PoC.",
+      "pros": [
+        "Prevents two runtimes before webhook→worker is real",
+        "Avoids Action-specific auth/quota/lease divergence",
+        "Keeps PoC install story single-path (Coolify/Compose)",
+        "Clear re-entry: thin wrapper after core executors exist"
+      ],
+      "cons": [
+        "No zero-VM trial for users who only want Actions",
+        "Competitor (PR-Agent) already ships Action — gap remains",
+        "Later Action may still need a skinny non-Postgres mode or remote enqueue"
+      ],
+      "files": [
+        "docs/design/README.md",
+        "site/src/lib/content.ts",
+        "package.json",
+        ".github/workflows/ci.yml",
+        "output/pr-agent-upstream/action.yaml"
+      ],
+      "pocShape": "No action.yml in product tree; site/docs do not offer Action install; design note: Action = post-16–20 thin CLI/review wrapper, dependency explicit."
+    }
+  ]
+}

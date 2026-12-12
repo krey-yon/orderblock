@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>01 · Install prints your URL — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <span></span>
+      ·
+      <a href="./02-create-admin-first-open.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 01</p>
+  <h1>Install prints your URL</h1>
+  <p class="lede">One install command. Stack up. Your instance URL in the terminal.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Stack is docker-compose.yml + docker-compose.dev.yml (postgres, pra-web ROLE=web PORT=7224, pra-worker ROLE=worker). Dockerfile builds Node 24 image and CMD node src/app/index.ts. package.json has no install/bootstrap script. Marketing QUICKSTART is multi-step. Web logs only listening on port. Ports 127.0.0.1:7224. .env.example missing though site says cp .env.example .env.</p>
+    <ul><li>docker-compose.yml</li><li>Dockerfile</li><li>package.json</li><li>site/src/lib/content.ts</li><li>src/app/index.ts</li></ul>
+    <p><strong>Prior art:</strong> Coolify/Dokploy print control-plane URL after install; PR-Agent uses documented docker/env without that UX.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Thin bootstrap script (scripts/install.sh + npm run install:stack): copy .env.example, compose up --build, wait /health, print http://127.0.0.1:7224/ and webhook URL. Wire env_file. Keep loopback bind.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Coolify one-command UX without control plane</li><li>Reuses compose + health + print:webhook</li><li>Preserves localhost bind for keys</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>URL still loopback for remote</li><li>404 until admin UI (02)</li><li>Script portability</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>scripts/install.sh</li><li>package.json</li><li>docker-compose.yml</li><li>.env.example</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — One command that lands you on your instance is the Coolify-feel first impression and ships as a thin shell slice with no new UI.
+    </div>
+    <p><strong>PoC scope:</strong> install.sh + npm install:stack: ensure .env, compose up --build, poll /health, print http://127.0.0.1:7224/ and webhook URL.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Printed URL is 404 until 02 lands</li><li>Loopback URL misleads remote VM operators</li><li>Docs/marketing still describe multi-step install</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Install</p>
+    <p><strong>Headline:</strong> Your agent, on your machine.</p>
+    <p><strong>Support:</strong> One command brings the stack up and prints the URL. Open it. You own the box.</p>
+    <p><strong>CTA:</strong> Install Strivon</p>
+    <p><strong>Visual:</strong> CLI on cream paper feel: soft #f8f6f1 terminal chrome if shown in docs; copper #bc4724 for the clickable URL line; Geist Mono for http://127.0.0.1:7224/ and webhook path; owl + Strivon wordmark only if a docs screenshot frame wraps the terminal; no purple badges, no glow success pills.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+$ npm run install:stack
+
+  Strivon
+  ───────
+  Stack is up.
+
+  Open your instance
+  → http://127.0.0.1:7224/
+
+  Webhook (set PUBLIC_BASE_URL for GitHub)
+  → http://127.0.0.1:7224/webhooks
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Fresh machine: one command → healthy stack → terminal shows a reachable instance URL.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Ship install:stack that ensure .env, compose up --build, poll /health</p></li><li><span class="n">02</span><p>Print Open your instance + loopback URL in Geist Mono tone</p></li><li><span class="n">03</span><p>Print webhook line under it; copper emphasis only on the URL in docs screenshots</p></li><li><span class="n">04</span><p>Update site QUICKSTART to one-command + printed URL language</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You run install and the terminal shows a URL you can open. No scavenger hunt.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

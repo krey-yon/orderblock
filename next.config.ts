@@ -1,9 +1,27 @@
 import type { NextConfig } from "next";
 
+const backendInternalUrl =
+  process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:3000";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  reactCompiler: true,
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendInternalUrl}/api/v1/:path*`,
+      },
+      {
+        source: "/health",
+        destination: `${backendInternalUrl}/health`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

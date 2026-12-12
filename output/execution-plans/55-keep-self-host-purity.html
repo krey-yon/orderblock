@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>55 · Purity — your App, your keys, your VM — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./54-e2e-smoke.html">← prev</a>
+      ·
+      <a href="./56-keep-warm-paper-brand.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 55</p>
+  <h1>Purity — your App, your keys, your VM</h1>
+  <p class="lede">GO purity principle — your App, your keys, your VM; no SaaS control plane (pair 45/24).</p>
+  <div class="meta">
+    <span class="tag edge">edge</span>
+    <span class="pill">keep</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Soft self-host marketing. Exact keys-on-VM/no-cloud line missing (45). Runtime is host Compose. Plans CUT control-plane chrome.</p>
+    <ul><li>site/src/lib/content.ts</li><li>docs/design/README.md</li></ul>
+    <p><strong>Prior art:</strong> FEATURES/FAQ self-host; plan 'Your App. On your box.'; CUT TLS/restart as second control plane</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO as brand/product principle + copy — not a feature ship. Forever constraint: Strivon is your App on your VM; keys stay on that host; there is no Strivon SaaS control plane, no hosted vault, no multi-tenant fleet dashboard. Pair 45 (keys-on-VM sentence) + 24 (truth pass): encode the principle in site/src/lib/content.ts FEATURES/FAQ/pricing, docs/design README, and install narrative — same energy as 'Your App. On your box.' Architecture reviews reject any PR that adds cloud lease, remote config push, or Strivon-operated restart/health control plane (already CUT 09/10/TLS-as-product). Not a Coolify/Hermes clone checklist item — a purity fence. Wizard Keys step consumes 45's reserved sentence when 07 lands; this item does not build UI.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Cheap durable differentiator vs cloud review bots</li><li>Gives every later item a hard NO to SaaS creep</li><li>Pairs 45/24 so copy stays one source of truth</li><li>Zero runtime — principle + content only</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Overclaim risk if any future hosted plane appears — then rewrite or don't ship</li><li>Some buyers want managed; purity narrows TAM</li><li>Must not become slogan spam across every surface</li><li>Easy to violate quietly via 'just a status phone-home'</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/features.tsx</li><li>site/src/components/cta-banner.tsx</li><li>site/src/components/footer.tsx</li><li>docs/design/README.md</li><li>docs/install.md</li><li>output/execution-plans/_pipeline/41-45-architect.json</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Self-host purity is the Coolify differentiator vs cloud review bots — not a feature checkbox. Encode the fence once with 45/24 so every later PR that smells like SaaS control plane has a hard NO. Zero runtime; principle + copy only.
+    </div>
+    <p><strong>PoC scope:</strong> GO brand/product principle + copy — not a feature ship. Forever: your App on your VM; keys on that host; no Strivon SaaS control plane, hosted vault, or multi-tenant fleet dashboard. Pair 45 (keys-on-VM) + 24 (truth): FEATURES/FAQ/pricing + design README + install narrative. Architecture rejects cloud lease, remote config push, Strivon-operated restart/health control plane (locks 09/10/TLS CUT). Wizard Keys step consumes 45's reserved sentence when 07 lands — this item builds no UI. Not a Coolify/Hermes clone checklist.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Overclaim if any future hosted plane appears — rewrite or don't ship</li><li>Purity narrows TAM vs managed buyers — accept</li><li>Slogan spam if every surface shouts the same line</li><li>Easy quiet violation via status phone-home</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Ownership</p>
+    <p><strong>Headline:</strong> Your App. Your keys. Your VM.</p>
+    <p><strong>Support:</strong> Strivon runs on your box. Model keys and the GitHub App private key stay there. There is no Strivon cloud control plane, hosted vault, or fleet dashboard. Say it with 45 — once, not spam.</p>
+    <p><strong>CTA:</strong> Fence the principle</p>
+    <p><strong>Visual:</strong> Coolify ownership wedge without second Coolify — cream first, brand-first Strivon + owl; Geist Sans short ownership triad; Mono your App · your keys · your VM / no Strivon cloud; copper on one CTA; white FAQ/FEATURES strip with #e3dbce hairlines; NEVER SaaS control-plane diagrams, hosted vault chrome, multi-tenant fleet dashboards, phone-home status cockpits, or slogan spam across every section. Pair 45 keys-on-VM + 24 truth — light only. Principle + copy, not a feature checkbox.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+strivon.dev · purity (with 45/24)
+─────────────────────────────────
+FEATURES / FAQ / pricing:
+  Your App. Your keys. Your VM.
+  No Strivon SaaS control plane.
+  No hosted vault. No fleet dashboard.
+
+Locks:
+  09/10 health·restart CUT
+  TLS-as-product CUT
+  45 keys-on-VM sentence
+
+Architecture rejects:
+  cloud lease · remote config push
+  Strivon-operated control plane
+
+No new admin UI. Wizard Keys = 07.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> FEATURES/FAQ state your App/keys/VM + no Strivon cloud control plane; design/install echo the fence; zero new SaaS admin UI; architecture rejects control-plane PRs. Not a feature checkbox.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Encode purity in content.ts FEATURES/FAQ/pricing with 45 keys-on-VM + no SaaS control plane; pair 24 truth pass</p></li><li><span class="n">02</span><p>Echo once in design README + install narrative; CTA/footer may echo once — scrub slogan spam</p></li><li><span class="n">03</span><p>Architecture fence: reject PRs for cloud lease, remote config push, Strivon-operated restart/health plane</p></li><li><span class="n">04</span><p>Brand ownership principle — scrub vault/fleet/control-plane diagrams; no new admin cloud UI; Wizard Keys still 07</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A stranger reads the site and knows there is no Strivon cloud holding their keys or steering their box. Later PRs that smell like SaaS get a hard NO.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

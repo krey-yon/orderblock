@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>36 · Repo auto — file, not panels — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./35-gitlab-bitbucket-later.html">← prev</a>
+      ·
+      <a href="./37-push-outputs.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 36</p>
+  <h1>Repo auto — file, not panels</h1>
+  <p class="lede">Host FEATURE_* first. Optional allowlisted .strivon.toml from base SHA flips auto.review / auto.describe / auto.ask only. No console toggles.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>FEATURE_* env is process-wide (review/describe/ask modes + cadence). Admission helpers exist. No .strivon.toml loader; policy-snapshot only reads .pr-agent/* bodies.</p>
+    <ul><li>src/config/config.ts</li><li>src/review/review-admission.ts</li><li>src/review/review-cadence.ts</li><li>src/review/policy-snapshot.ts</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent .pr_agent.toml apply_repo_settings; handle_pr_actions</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin — host FEATURE_* stays the source of truth for process defaults (review/describe/ask + cadence from 27). Optional per-repo override via a tiny allowlisted .strivon.toml (or .strivon/config.toml) read from base SHA only — not head — with keys limited to auto.review, auto.describe, auto.ask (booleans or off|manual|auto matching existing enums). Merge: host FEATURE_* first, then repo file may only tighten or flip auto for those three; never invent pr_actions zoo, never expose triage|verify (23), never allow repo to override host-only secrets/paths (future 46). Parse with a strict key allowlist; unknown keys ignored+logged once. Wire into review-admission / opened+sync enqueue (27) and describe/ask auto paths only. Do not port PR-Agent apply_repo_settings or handle_pr_actions. No console toggles in this item — file + env is enough for PoC.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Reuses FEATURE_* enums already validated in config.ts</li><li>Repo owners get per-repo auto without a second Coolify settings plane</li><li>Allowlist blocks upstream TOML sprawl and 23/33 leakage</li><li>Base-SHA read matches 30 AGENTS.md trust posture</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Two sources of truth (env vs file) needs clear merge docs</li><li>Malformed TOML must fail-open to host defaults or reviews stall</li><li>Temptation to grow keys into full PR-Agent config</li><li>No UI yet — operators edit the file in-repo</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/config/config.ts</li><li>src/review/strivon-toml.ts</li><li>src/review/review-admission.ts</li><li>src/review/review-cadence.ts</li><li>src/work/queue-review-opened.ts</li><li>src/github/webhook/dispatch-webhook.ts</li><li>src/review/policy-snapshot.ts</li><li>.strivon.toml.example</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Per-repo auto is real Coolify-ops power without a second settings plane: host FEATURE_* stays the process truth; a tiny allowlisted .strivon.toml from base SHA lets owners flip review/describe/ask only. Console toggles and triage/verify keys would be panel sprawl and 23 leakage — refuse both. File-in-repo beats fake admin chrome for PoC.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin: host FEATURE_* defaults; optional .strivon.toml (or .strivon/config.toml) read from base SHA only; allowlist auto.review / auto.describe / auto.ask only (bool or off|manual|auto). Merge host first, repo may flip those three; unknown keys ignore+log once; never accept triage|verify or secrets/paths. Wire into admission/cadence/opened+sync enqueue only. No apply_repo_settings zoo, no console toggles, no handle_pr_actions port.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Two sources of truth confuse operators without clear merge docs</li><li>Malformed TOML must fail-open to host defaults or reviews stall</li><li>Key allowlist creeps into full PR-Agent config</li><li>No UI — file edit is the only path (accept for PoC)</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Policy</p>
+    <p><strong>Headline:</strong> Your repo file sets auto — not a settings plane.</p>
+    <p><strong>Support:</strong> Process defaults stay FEATURE_*. Put .strivon.toml on the base SHA with auto.review, auto.describe, auto.ask only. Unknown keys ignored. No triage. No verify. No admin chrome for this.</p>
+    <p><strong>CTA:</strong> Ship allowlist TOML</p>
+    <p><strong>Visual:</strong> Coolify-feel ops without a second Coolify — cream paper + Geist Mono .strivon.toml snippet; copper muted on host FEATURE_* first; white fenced allowlist strip (auto.review|auto.describe|auto.ask) with #e3dbce rule; owl optional in docs chrome; NEVER console FEATURE toggles, pr_actions zoos, triage|verify keys, secret/path overrides, or Settings → Repo Auto panels. Brand file-in-repo ownership on cream light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Host · FEATURE_REVIEW=auto
+──────────────────────────
+.strivon.toml @ base SHA (not head)
+
+  [auto]
+  review  = false
+  describe = true
+  ask     = off
+
+allowlist only · unknown keys ignore+log
+merge: FEATURE_* first → repo may flip those three
+
+opened + sync enqueue respects file
+No console toggles. No triage|verify.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> FEATURE_REVIEW=auto + repo auto.review=false → opened does not enqueue; auto.describe with FEATURE_DESCRIBE=auto may auto; unknown TOML keys ignored; no triage/verify keys accepted; no admin toggle UI.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Document merge: host FEATURE_* process defaults; optional .strivon.toml (or .strivon/config.toml) from base SHA only</p></li><li><span class="n">02</span><p>Strict allowlist auto.review / auto.describe / auto.ask (bool or off|manual|auto); unknown keys ignore+log once; reject triage|verify and secrets/paths</p></li><li><span class="n">03</span><p>Wire into admission/cadence and opened+sync enqueue for review/describe/ask auto paths only; malformed TOML fail-open to host</p></li><li><span class="n">04</span><p>Brand file+env PoC — scrub console toggles, apply_repo_settings zoo, and handle_pr_actions marketing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You flip auto in .strivon.toml on the base SHA and the queue obeys. Site never sells a Repo Auto settings panel.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

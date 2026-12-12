@@ -1,0 +1,51 @@
+{
+  "batch": "51-55",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "51",
+      "oneLiner": "Language options for review comments.",
+      "today": "Zero i18n/response_language in src. English-only prompts/comments. PR-Agent has response_language + i18n catalogs.",
+      "gaps": ["No response_language config", "No prompt locale directive", "No fixed-text catalogs", "No admin language UI", "Site silent on language"],
+      "keyFiles": ["src/review/publish-summary.ts", "src/review/correctness-prompt.ts", "src/commands/help-answer.ts"],
+      "priorArt": "PR-Agent response_language + i18n TOML; English fallback",
+      "constraints": ["later after 16-20", "Thin prompt directive before catalog zoo", "UI waits on 53"]
+    },
+    {
+      "id": "52",
+      "oneLiner": "Ignore rules for generated files / noisy paths from the UI.",
+      "today": "Path-count budget (29) exists unused by live executor. No ignore-glob engine. No admin UI for ignore. 29 deferred ignore-glob.",
+      "gaps": ["No ignore.glob", "budgetReviewByDiffSize unwired", "No ignore_language_framework", "No UI", "No .strivon.toml path-ignore"],
+      "keyFiles": ["src/review/review-budget.ts", "src/review/review-executor.ts", "docs/design/strivon-admin.excalidraw"],
+      "priorArt": "29 path budget; PR-Agent ignore.toml; designer deferred ignore-glob",
+      "constraints": ["later after shell", "Ignore-glob deferred; 29 budget GO", "Never silent-drop", "46 host-only paths"]
+    },
+    {
+      "id": "53",
+      "oneLiner": "Build the admin shell already drawn in the Excalidraw file — cream / copper, owl in the chrome.",
+      "today": "Design pack shipped. Site tokens exist. HTTP is /health /ready /webhooks only — no admin app.",
+      "gaps": ["No src/app/admin/", "No create-admin/session", "No owl chrome nav", "Wizard UI not built", "38/39 need shell"],
+      "keyFiles": ["docs/design/README.md", "docs/design/strivon-admin.excalidraw", "site/src/app/globals.css", "src/app/index.ts"],
+      "priorArt": "Excalidraw frames 01-09; Coolify admin-first; site cream/copper/owl",
+      "constraints": ["next", "Wizard Admin→GitHub→Keys; 38 Sample; 39 PR list; pause/invite HOLD", "Reuse tokens; TLS/health/restart CUT"]
+    },
+    {
+      "id": "54",
+      "oneLiner": "End-to-end smoke test: webhook in → comment out — so it works is not a hope.",
+      "today": "vitest units only. Webhook 202-drop. Worker no boss.work. Building blocks unit-tested. No e2e/smoke tree.",
+      "gaps": ["No enqueue on accept", "No durable delivery", "No pra.review consumer", "No stub smoke harness", "No CI e2e"],
+      "keyFiles": ["package.json", "src/app/index.ts", "src/app/worker.ts", "src/github/webhook/delivery-work.test.ts", "src/review/review-executor.ts"],
+      "priorArt": "delivery-work.test sketch; PR-Agent health_test; 16-20 GO plans",
+      "constraints": ["must prove 16-20 glue", "Stub smoke before live GitHub", "Comment/check only", "Action HOLD"]
+    },
+    {
+      "id": "55",
+      "oneLiner": "Self-host purity: your App, your keys, your VM — no SaaS control plane.",
+      "today": "Soft self-host marketing. Exact keys-on-VM/no-cloud line missing (45). Runtime is host Compose. Plans CUT control-plane chrome.",
+      "gaps": ["No verbatim no-Strivon-cloud line", "No Keys step UI", "Overclaim risk if hosted plane appears", "Slash lists still triage|verify"],
+      "keyFiles": ["site/src/lib/content.ts", "docs/design/README.md"],
+      "priorArt": "FEATURES/FAQ self-host; plan 'Your App. On your box.'; CUT TLS/restart as second control plane",
+      "constraints": ["edge forever", "No SaaS control plane", "Pair 24+45", "Not Coolify/Hermes clone"]
+    }
+  ]
+}

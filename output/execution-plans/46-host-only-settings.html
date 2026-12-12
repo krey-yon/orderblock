@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>46 · Host-only denylist — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./45-keys-stay-on-vm-ui.html">← prev</a>
+      ·
+      <a href="./47-durable-metrics.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 46</p>
+  <h1>Host-only denylist</h1>
+  <p class="lede">GO thin host-only denylist with 36 — secrets/paths/api_base/system_instructions/push sinks drop+warn.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">trust</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>FEATURE_* env-only. policy-snapshot slurps .pr-agent/* as opaque strings. 36 GO allowlists auto.review|describe|ask; secrets/paths deferred to 46. No host-only denylist yet.</p>
+    <ul><li>src/config/config.ts</li><li>src/review/policy-snapshot.ts</li><li>output/pr-agent-upstream/pr_agent/config_security.py</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent REPO_HOST_ONLY_KEYS + connection-suffix auto-host-only; 36 never let repo override secrets/paths; 37 CUT webhook host-only</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin host-only denylist paired with 36's allowlist — not a Dynaconf zoo. After parsing .strivon.toml, keep only auto.review|auto.describe|auto.ask; anything else is drop+warn once per key (log, never throw). Explicit denylist names the security classes operators must never put in-repo: secrets (api_key|token|password|*_secret|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths (paths|extra_config_url|structural_reach_input_file|any host filesystem pointer), api_base / base_url / endpoint (model routing stays host/env — pairs 07/45), system_instructions / prompt_fragments (operator policy must not be replaced by a fork), push sinks (push_outputs|webhook_url|slack|teams|discord — 37 CUT). Denylist is belt-and-suspenders on top of allowlist: unknown keys already drop; denylist keys get a louder warn so a malicious 'openai.api_base=evil' cannot look like a silent ignore. Wire in strivon-toml merge before review-admission; snapshot host-vs-repo authority in policy-snapshot (record which keys were dropped). Do not port REPO_HOST_ONLY_KEYS_BY_SECTION sprawl, connection-suffix auto-host-only, or comment-arg filters. FEATURE_TRIAGE|VERIFICATION remain config-internal/unmarketed (23) — never add them to allowlist or denylist docs as product knobs.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Closes the trust hole 36 opened (repo file near host secrets)</li><li>Allowlist+denylist is two small sets — readable in one file</li><li>drop+warn matches PR-Agent idea without Dynaconf surface</li><li>Locks 37 CUT: push sinks cannot sneak in via TOML</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Denylist will go stale if new secret-shaped keys appear</li><li>Warn-only means a misconfigured repo looks 'ignored' until ops read logs</li><li>Temptation to grow into full config_security.py</li><li>policy-snapshot must not echo dropped secret values into logs</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/strivon-toml.ts</li><li>src/review/host-only-keys.ts</li><li>src/review/policy-snapshot.ts</li><li>src/review/review-admission.ts</li><li>src/config/config.ts</li><li>.strivon.toml.example</li><li>src/review/strivon-toml.test.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — 36's allowlist alone is soft trust: a fork can still park secrets/paths/api_base/system_instructions/push sinks next to auto.* and look 'ignored'. Host-only denylist + drop+warn is the Coolify wedge — process env owns authority; repo file never steals keys, routing, or prompts. Not a settings panel; not Dynaconf.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin paired with 36: after parse, keep only auto.review|auto.describe|auto.ask; drop+warn once per other key. Explicit denylist (louder warn): secrets (*_key|*_token|*_secret|password|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths (paths|extra_config_url|structural_*|host filesystem pointers), api_base|base_url|endpoint, system_instructions|prompt_fragments, push sinks (push_outputs|webhook_url|slack|teams|discord — locks 37 CUT). Wire merge before admission; policy-snapshot records dropped key names only (never values). No REPO_HOST_ONLY_KEYS_BY_SECTION zoo, no connection-suffix auto-host-only, no triage|verify product knobs (23).</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Denylist goes stale as new secret-shaped keys appear</li><li>Warn-only looks like silent ignore until ops read logs</li><li>Temptation to port full config_security.py</li><li>policy-snapshot must never echo dropped secret values</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Trust</p>
+    <p><strong>Headline:</strong> Your host owns the dangerous keys.</p>
+    <p><strong>Support:</strong> Repo TOML may set auto.review, auto.describe, and auto.ask. Secrets, paths, api_base, system_instructions, and push sinks drop with one warn. Process env stays the authority. No Host-only settings panel.</p>
+    <p><strong>CTA:</strong> Latch the denylist</p>
+    <p><strong>Visual:</strong> Coolify-feel authority without second Coolify — cream ops strip; Geist Mono auto.review|describe|ask keep · secrets|paths|api_base|system_instructions|push sinks → drop+warn; copper muted on Host-only / Dropped; white #e3dbce hairline before/after strip; owl optional; NEVER Dynaconf zoo diagrams, REPO_HOST_ONLY_KEYS admin grids, connection-suffix matrices, triage|verify knobs (23), or Host-only settings chrome. Brand silent trust latch with 36 — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Host-only · denylist (with 36)
+──────────────────────────────
+Repo TOML may keep:
+  auto.review | auto.describe | auto.ask
+
+Drop + warn once:
+  secrets (*_key|*_token|*_secret|…)
+  paths | api_base | system_instructions
+  push sinks (locks 37 CUT)
+
+policy-snapshot: dropped names only
+  — never values.
+No settings panel. No Dynaconf zoo.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Repo TOML with secrets/paths/api_base/system_instructions/push sinks → those keys dropped + one warn each; auto.* kept; policy-snapshot lists dropped names never values; zero Host-only admin chrome.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>After 36 parse, keep only auto.review|auto.describe|auto.ask; drop+warn once per other key</p></li><li><span class="n">02</span><p>Louder warn denylist: secrets (*_key|*_token|*_secret|password|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths, api_base|base_url|endpoint, system_instructions|prompt_fragments, push sinks (push_outputs|webhook_url|slack|teams|discord)</p></li><li><span class="n">03</span><p>Wire merge before admission; policy-snapshot records dropped key names only — never values</p></li><li><span class="n">04</span><p>Brand silent latch with 36 — scrub Host-only panels, Dynaconf zoo chrome, triage|verify product knobs</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A fork parks a secret next to auto.ask and the host still owns it. Site never sells a Host-only settings panel.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

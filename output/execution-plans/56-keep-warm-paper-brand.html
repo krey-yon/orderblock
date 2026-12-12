@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>56 · Brand continuity into admin — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./55-keep-self-host-purity.html">← prev</a>
+      ·
+      <a href="./57-keep-specialist-judge.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 56</p>
+  <h1>Brand continuity into admin</h1>
+  <p class="lede">GO continuity — site cream/copper/owl/Geist tokens into 53 admin; not a redesign.</p>
+  <div class="meta">
+    <span class="tag edge">edge</span>
+    <span class="pill">keep</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Site ships cream #f8f6f1 / copper #bc4724 / Geist / owl. Marketing is product homepage. Admin chrome absent.</p>
+    <ul><li>site/src/app/globals.css</li><li>docs/design/README.md</li><li>site/public/logo-owl.webp</li></ul>
+    <p><strong>Prior art:</strong> Site @theme; design warm-paper/copper; vs-pr-agent; PR-Agent docs-first</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO as brand continuity principle — not a redesign project. When 53 ships admin chrome, copy the live site token set from site/src/app/globals.css (:root palette + semantic bg/surface/line/text/accent) into src/app/admin/static CSS (or a tiny shared tokens.css duplicated once). Hard-lock cream #f8f6f1, copper #bc4724 / #a43b1d, warm paper grays, owl mark, Geist Sans/Mono, light-only. Do not invent a second admin palette, dark theme, purple SaaS look, or Excalidraw-only console styling that diverges from the marketing homepage. 56 does not redesign the site; it forbids drift. Docs/design warm-paper notes stay reference; the site @theme is source of truth for values.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>One brand across marketing + Coolify-feel admin — product continuity cheap</li><li>Zero new design system work — copy tokens, ship shell</li><li>Blocks second-palette / dark-mode / purple drift before 53 lands</li><li>Owl + copper already stronger than PR-Agent docs-first</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>HTML-in-API admin cannot import Next/Tailwind @theme directly — must duplicate values</li><li>Token drift if site palette changes and admin CSS is not updated</li><li>Temptation to 'polish' admin into a redesign while copying tokens</li><li>Owl asset path must not pull marketing site build into runtime</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/app/globals.css</li><li>site/public/logo-owl.webp</li><li>src/app/admin/static/</li><li>src/app/admin/shell.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Warm paper + copper + owl is already the Coolify product feel vs PR-Agent docs-first. 53 must inherit the live site tokens — a second admin palette, dark mode, or purple SaaS console is a redesign we refuse. Continuity is the brand, not a polish project.
+    </div>
+    <p><strong>PoC scope:</strong> GO as brand continuity principle into 53 only — not a redesign. When admin chrome ships, copy the live site token set from site/src/app/globals.css (:root / @theme: cream #f8f6f1, copper #bc4724 / #a43b1d, warm paper grays, semantic bg/surface/line/text/accent) into src/app/admin/static CSS (or one duplicated tokens.css). Geist Sans/Mono + owl mark in top chrome; light-only forever. Site @theme is source of truth; docs/design warm-paper notes are reference. Hard forbid: second palette, dark theme, purple-indigo SaaS look, Excalidraw-only console styling that diverges from the homepage. No marketing-site build pulled into runtime for the owl asset — static copy or shared public path only. Continuity check: strip nav labels and still read as Strivon paper+copper.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>HTML-in-API admin cannot import Next/Tailwind @theme — values must be duplicated</li><li>Token drift if site palette changes and admin CSS is not updated</li><li>Temptation to polish admin into a redesign while copying tokens</li><li>Owl asset path accidentally couples runtime to site build</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Ownership</p>
+    <p><strong>Headline:</strong> One paper. One copper. One owl.</p>
+    <p><strong>Support:</strong> When /admin ships, it wears the same cream #f8f6f1 and copper #bc4724 as strivon.dev. Same Geist. Same owl. No second palette. No dark console. No redesign project.</p>
+    <p><strong>CTA:</strong> Lock the tokens</p>
+    <p><strong>Visual:</strong> Coolify-feel continuity without second Coolify — cream #f8f6f1 first; copper #bc4724 / #a43b1d accent; warm paper grays + white/#e3dbce hairlines; Geist Sans ownership labels + Mono for /admin routes; owl mark brand-first in top chrome; light only. Source of truth = site/src/app/globals.css (:root / @theme semantic bg/surface/line/text/accent) copied into src/app/admin/static (or one tokens.css duplicate). NEVER second admin palette, dark theme, purple-indigo SaaS, Excalidraw-only console styling that diverges from the homepage, or marketing-site build pulled into runtime for the owl. Continuity check: strip nav labels and still read as Strivon paper+copper. Brand fence into 53 — not a polish pass.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Brand continuity · site → 53
+────────────────────────────
+Source: site/src/app/globals.css
+  cream #f8f6f1
+  copper #bc4724 / #a43b1d
+  warm paper grays
+  Geist Sans + Mono
+  owl mark
+
+Target: src/app/admin/static
+  same values (duplicate once)
+
+Not shipping:
+  second palette · dark mode
+  purple SaaS console
+  redesign PR
+
+Strip nav labels → still Strivon.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> 53 admin chrome uses the same cream/copper/owl/Geist values as site globals; zero second palette, dark mode, or redesign PR; continuity check: strip nav labels and still read as Strivon paper+copper.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Copy live site token values from site/src/app/globals.css into src/app/admin/static CSS (or one duplicated tokens.css) when 53 ships</p></li><li><span class="n">02</span><p>Hard-lock cream #f8f6f1, copper #bc4724/#a43b1d, warm paper grays, Geist Sans/Mono, owl mark, light-only — site @theme is source of truth</p></li><li><span class="n">03</span><p>Refuse PRs that invent a second admin palette, dark theme, purple SaaS look, or Excalidraw-divergent console styling</p></li><li><span class="n">04</span><p>Brand continuity fence — scrub redesign polish; owl via static copy/shared public path only, never site build in runtime</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You open /admin and it feels like the same Strivon paper as the homepage — same copper, same owl, no second console skin.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

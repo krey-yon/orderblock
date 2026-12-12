@@ -1,0 +1,117 @@
+{
+  "batch": "21-25",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "21",
+      "title": "Drop the /cancel lie",
+      "oneLiner": "Honesty cleanup — pull /cancel off every public list. You never could slash it; we stop pretending.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "/cancel is off the list.",
+        "support": "We marketed a slash you cannot run. Gone from the site, quickstart, and /help. Internal queue cancel stays — not a product command.",
+        "cta": "Clean the list"
+      },
+      "visualNotes": "Honesty pass, not a launch — cream paper with a struck /cancel in Geist Mono (#e3dbce rule through the word); copper only on the honesty accent, never a Ship /cancel button; owl in docs chrome; white before/after slash strip showing review|describe|ask|help only; never mock a Cancel control, never confetti, never feature-card chrome for a deletion.",
+      "pocSketch": "\nHonesty cleanup · /cancel\n─────────────────────────\nBefore (lie):\n  /review  /describe  /ask  /cancel  /help\n\nAfter (truth):\n  /review  /describe  /ask  /help\n\nparseSlashCommand('/cancel') → null\napplyReviewCommand('cancel') → internal only\n\nNot a feature. You keep trust.\n",
+      "executionSteps": [
+        "Remove /cancel from SLASH_COMMANDS, quickstart, examples, docs lists",
+        "Keep help-answer + site lists in lockstep — cancel must not reappear",
+        "Leave ReviewCommand cancel + applyReviewCommand alone (worker lifecycle)",
+        "Brand as honesty cleanup — scrub any Ship cancel or New command framing"
+      ],
+      "pocDefinition": "Public slash lists and /help show review|describe|ask|help only; /cancel absent; parseSlashCommand('/cancel') stays null; internal cancel unit tests remain.",
+      "doneWhen": "You cannot find /cancel on the site or in /help. Marketing matches what parse can resolve."
+    },
+    {
+      "id": "22",
+      "title": "Leases and quota on Postgres",
+      "oneLiner": "Your actor lease and ask remaining live in Postgres with work_item — restart and multi-worker stop lying.",
+      "uiCopy": {
+        "eyebrow": "Durability",
+        "headline": "Your lease sticks in Postgres.",
+        "support": "Same store as your jobs. One worker holds the PR. Ask remaining survives restart. No Redis second brain.",
+        "cta": "Persist the fence"
+      },
+      "visualNotes": "Ops truth on cream — not a Lease dashboard. Geist Mono for actor_lease, ask_quota, epoch; white strip with #e3dbce hairlines: claim → renew → release; copper only on the durable checkmark / claim arrow; owl optional in docs; never Redis logos, never green health pills, never Coolify service cards for quota — brand one Postgres box you own.",
+      "pocSketch": "\nPostgres · same box as work_item\n────────────────────────────────\nactor_lease\n  PK pull_request_key\n  holder_id · epoch · renewed_at\n\nask_quota\n  remaining  (survives restart)\nask_quota_receipt\n  PK comment_id\n\nTwo workers → one claim.\nYour fence. Your quota. No Map theater.\n",
+      "executionSteps": [
+        "Add thin actor_lease + ask_quota(+receipt) next to 16 migrations; keep APIs",
+        "Swap Map for SQL claim/renew/release with holder+epoch checks",
+        "Charge ask with durable remaining + comment_id receipt; no Redis",
+        "Brand durability truth — scrub any Quota panel or Redis-adjacent chrome"
+      ],
+      "pocDefinition": "Two workers cannot both claimActorLease(same PR); restart preserves remainingAskQuota and receipts; fenceGithubWrite refuses when Postgres epoch is lost.",
+      "doneWhen": "You restart the box and ask remaining is still correct. Two workers do not both hold the same PR."
+    },
+    {
+      "id": "23",
+      "title": "Hide triage and verify",
+      "oneLiner": "Honesty cleanup — strip /triage and /verify from every public surface. Queues may stay silent; you never brand stubs.",
+      "uiCopy": {
+        "eyebrow": "Honesty",
+        "headline": "Triage and verify stay offstage.",
+        "support": "Stub paths are not product. They leave the site, examples, and /help. Silent queues can keep running — you do not market them.",
+        "cta": "Hide the stubs"
+      },
+      "visualNotes": "Honesty pass parallel to 21 — cream paper; Geist Mono /triage|/verify struck with #e3dbce; copper muted on Not public; owl docs-only; white PoC command strip = review|describe|ask|help; never feature cards for triage/verify, never stub-verify screenshot, never refuse-triage as a marketed demo, never launch framing for a hide.",
+      "pocSketch": "\nHonesty cleanup · triage|verify\n───────────────────────────────\nPublic:\n  /review  /describe  /ask  /help\n\nNot on site · not in /help · not in examples\n\nWorker (unmarketed):\n  pra.triage  → silent complete\n  pra.verify  → silent complete\n\nNot a launch. Stubs leave the stage.\n",
+      "executionSteps": [
+        "Strip triage|verify from SLASH_COMMANDS, FEATURES, examples, help-answer",
+        "Prefer drop from SlashCommandName so /help cannot advertise stubs",
+        "Keep workDefinitions + silent-complete from 17 — never brand them",
+        "Brand as honesty hide — no Coming soon triage cards"
+      ],
+      "pocDefinition": "/help and site slash lists are /review /describe /ask /help only; examples drop triage demos; queues may silent-complete with zero marketed mention.",
+      "doneWhen": "You cannot find triage or verify on the homepage, examples, or /help. Stub breadth is gone."
+    },
+    {
+      "id": "24",
+      "title": "Site matches the PoC",
+      "oneLiner": "Hero, features, examples, and slash lists tell the truth: review + describe + ask + help on your App.",
+      "uiCopy": {
+        "eyebrow": "Truth",
+        "headline": "The site says what you ship.",
+        "support": "One specialist reviews. /describe and /ask run on your model. /help lists the real four. No every-PR promise. No Action install yet.",
+        "cta": "Align the copy"
+      },
+      "visualNotes": "Marketing honesty on cream — hero brand-first with owl + Strivon; Geist Sans short support; Mono for /review /describe /ask /help; copper on one CTA only; white example strip with #e3dbce rules; kill multi-specialist grids, security-pass badges, /cancel chips, triage scenes, Action workflow screenshots; install path = Compose+App only; one composition, not a feature dashboard.",
+      "pocSketch": "\nstrivon.dev · PoC truth\n───────────────────────\nHero:\n  Your App. Your box.\n  Review · Describe · Ask · Help\n\nSlash list = /help string\n  /review   one specialist → PR comments\n  /describe managed block from your model\n  /ask      fenced answer from the checkout\n  /help     these four\n\nInstall: Compose + GitHub App\n  (Action = not yet — see 25)\n",
+      "executionSteps": [
+        "Rewrite content.ts as single source: HERO + FEATURES + SLASH_COMMANDS = PoC four",
+        "Sweep hero/features/examples/quickstart + help-answer; kill every-PR / multi-pass /cancel /triage /verify",
+        "Quickstart = Compose+App only; no Action until 25",
+        "Brand smaller honest wedge — scrub competitor-shaped overclaim"
+      ],
+      "pocDefinition": "HERO_SUPPORT + FEATURES + SLASH_COMMANDS + examples mention only review/describe/ask/help; no every-PR guarantee; /help matches site; Action absent from install.",
+      "doneWhen": "A stranger reads the homepage and can only expect what 16–20 actually do. Copy and /help agree."
+    },
+    {
+      "id": "25",
+      "title": "Action — not yet",
+      "oneLiner": "HOLD. Compose + App is the install path. No action.yml. No fake Action screenshots.",
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "GitHub Action is not yet.",
+        "support": "Prove App → webhook → worker first. Until then you install with Compose and your GitHub App. No Action workflow mock. No second runtime.",
+        "cta": "Hold"
+      },
+      "visualNotes": "Honest HOLD artifact like Invite-not-yet — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Sans body, Mono for Compose + App; owl optional in docs chrome only; NEVER sketch action.yml, marketplace badges, workflow YAML screenshots, green check runs as Action install theater, or PR-Agent-style Action cards. Brand the absence. Install truth stays Compose+App.",
+      "pocSketch": "\nDesign note · GitHub Action\n───────────────────────────\nStatus: HOLD\n\n  Action is not yet.\n\n  PoC install = Docker Compose + GitHub App\n  Path: webhook → durable delivery → worker\n\n  After 16–20 (+22) stick: thin CLI/review wrapper.\n  Until then: no action.yml · no Action docs · no fake shots.\n\n  Your App. Your box. One runtime first.\n",
+      "executionSteps": [
+        "Record HOLD in docs/design — Action not yet; depends on 16–20",
+        "Keep site/docs quickstart on Compose+App only; scrub Action install CTAs",
+        "Do not add action.yml or marketplace screenshots to marketing",
+        "Re-enter later as thin comment-trigger wrapper after core executors + 22"
+      ],
+      "pocDefinition": "Written design note states Action is deferred; product tree has no action.yml; site/docs offer Compose+App only — zero fake Action visuals.",
+      "doneWhen": "Roadmap and docs say not yet — and no Action screenshot or install path confuses the PoC."
+    }
+  ]
+}

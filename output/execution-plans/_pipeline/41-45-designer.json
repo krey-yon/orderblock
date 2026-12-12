@@ -1,0 +1,77 @@
+{
+  "batch": "41-45",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Trust/security closes live-path lies; CUT only fake UI. No panel chrome for admission, fencing, leases, or redaction.",
+  "items": [
+    {
+      "id": "41",
+      "verdict": "GO",
+      "why": "Auto-on-open (27) without fork hold is a live-path lie: random forks burn App/model trust the day FEATURE_REVIEW=auto ships. Helpers already encode hold/skip/start — wiring them is security, not a settings panel. Maintainer approve-then-start is Coolify-ops honesty; slash /review stays the operator override.",
+      "scope": "GO wire into live 27 opened (+ sync sibling): parse fork + head.repo; ForkTrust same-repo vs untrusted; shouldStartReviewOnOpen before createWorkItem; hold→ack/no work_item; team allow via pull_request_review approved → recordMaintainerApproval lookup. Do not use admitFork(workflowStarted) as the gate. Manual /review bypasses hold. No second admission system, no console allowlist UI.",
+      "risks": [
+        "In-memory approval Map until 22 — restart re-holds forks",
+        "Sync/every_push path skipping the gate re-opens the hole",
+        "Missing fork fields break older fixtures — update tests",
+        "admitFork stub naming confuses contributors into wrong gate"
+      ],
+      "dependsOn": ["27"],
+      "priorityNote": "must with 27 — same opened helper; fork hold is the auto-on-open safety latch, not a feature surface"
+    },
+    {
+      "id": "42",
+      "verdict": "GO",
+      "why": "Once 18/19 send real model text, unfenced PR body/comments are prompt-injection theater waiting to happen. classifyPullRequestText unused is a live-path lie. Reuse ask-fence — evidence wrappers, never a trust dashboard. Keeps 30 AGENTS trusted and 31 tickets as fenced data.",
+      "scope": "GO fence live review/describe(/ask) prompts: fencePullRequestText → <untrusted_pr_body>/<untrusted_pr_comment> + one-line treat-as-evidence instruction. Parse/snapshot carry body; wire correctness/orchestrator/describe assembly before model call. Size-cap under 29. Align 30 outside fence, 31 ticket bodies fenced. Not 32 CI log fencing. No new trust framework UI.",
+      "risks": [
+        "Title-only payload today — body plumbing touches parse+snapshot+prompts",
+        "Weak caps bloat tokens / over-fence",
+        "Second prompt path (security/quality stubs) easy to miss",
+        "Describe must still read body inside the fence"
+      ],
+      "dependsOn": ["18", "19"],
+      "priorityNote": "must with live 18/19 — fencing is the control; classify alone is not enough; exclude 32"
+    },
+    {
+      "id": "43",
+      "verdict": "GO",
+      "why": "Same as locked 22: Map leases make multi-worker and restart demos lie about write safety. One Postgres store is Coolify-feel; Redis would be a second brain. No panel — pure correctness ship of 22, not a new product.",
+      "scope": "GO as ship of 22: swap actor-lease Map → Postgres actor_lease (claim/renew/release, refuse on lost epoch); keep write-fence API. Optional publish_intent in same migration if cheap — else lease first, kill Map publish ASAP. No Redis, no TTL theater, no new admin surface. If 22 already merged: verify-only multi-worker proof, no duplicate migration.",
+      "risks": [
+        "Blocked until 16 pool/migrations",
+        "Duplicate migration if 22 already shipped",
+        "Deferred publish_intent = dual-store footgun",
+        "Tests need DB fixtures beyond clearActorLeases()"
+      ],
+      "dependsOn": ["16", "22"],
+      "priorityNote": "GO = 22 ship (or verify); trust/correctness after 16 — not a feature; no Redis"
+    },
+    {
+      "id": "44",
+      "verdict": "GO",
+      "why": "Secrets in structured logs on boot/config errors are a real trust break for self-host keys-on-VM. Broaden patterns + prove error paths closes that lie. Not a secret-scanning product, not 32 CI→prompt redaction — keep the boundary ruthless.",
+      "scope": "GO thin: extend redactSecrets (sk-/sk-proj-/sk-ant-/AIza/Bearer/xox*/whsec_/AKIA + postgresql:// sibling); keep PEM/ghp_/postgres. Prove via tests on logError/AppError/config dump paths; optional shared redact before worker console fallback. Logger-only. Do not wire Actions log→prompt (32 HOLD). Do not claim site reply redaction.",
+      "risks": [
+        "Regex redaction incomplete vs real secret sprawl",
+        "False positives on benign sk- substrings",
+        "Paths that bypass log.ts still leak",
+        "Operators may assume prompts/CI are covered — they are not"
+      ],
+      "dependsOn": [],
+      "priorityNote": "next thin — logger pattern pack + error-path proof; crisp non-overlap with 32 HOLD"
+    },
+    {
+      "id": "45",
+      "verdict": "GO",
+      "why": "Ownership copy is the Coolify wedge vs CodeRabbit cloud — keys on your VM, no Strivon cloud. That closes a marketing truth gap, not fake wizard chrome. Reserve the exact Keys sentence for 07; ship site copy with 24. CUT any pretend Keys step UI on the marketing site.",
+      "scope": "GO thin copy only in content.ts (+ CTA/footer echo once): keys stay on your VM; no Strivon cloud holding model keys or GitHub App private key. Pair 24: kill leftover /triage, soft 'environment' → VM/host. Reserve constant 'Connected. Your keys stay on this VM — no Strivon cloud.' for 07 Keys step — wizard UI stays 07. Read site/AGENTS.md. No fake admin/wizard chrome on the site.",
+      "risks": [
+        "Without 07, Keys step still missing in product UI — accept",
+        "Overclaim if a future hosted control plane appears",
+        "examples.tsx triage scenes linger unless 24 sweeps",
+        "Slogan spam if FEATURES+FAQ+CTA+footer all shout the same line"
+      ],
+      "dependsOn": ["24"],
+      "priorityNote": "next thin with 24 — ownership brand copy + 07 sentence lock; no fake Keys wizard on site"
+    }
+  ]
+}

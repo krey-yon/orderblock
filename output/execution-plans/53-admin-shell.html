@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>53 · Thin admin shell — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./52-ignore-rules-ui.html">← prev</a>
+      ·
+      <a href="./54-e2e-smoke.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 53</p>
+  <h1>Thin admin shell</h1>
+  <p class="lede">GO thin admin shell — cream/copper/owl; Dashboard|PRs|Settings stub.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">ops</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Design pack shipped. Site tokens exist. HTTP is /health /ready /webhooks only — no admin app.</p>
+    <ul><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li><li>site/src/app/globals.css</li><li>src/app/index.ts</li></ul>
+    <p><strong>Prior art:</strong> Excalidraw frames 01-09; Coolify admin-first; site cream/copper/owl</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin admin shell after create-admin (02) — the chrome that makes 38/39 real pages, not orphans. Ship src/app/admin/ HTML shell: cream #f8f6f1 / copper #bc4724 / owl mark in top chrome; Geist Sans/Mono via same tokens as site globals; left or top nav with exactly Dashboard (38 Sample KPIs), Pull requests (39 work_item list), Settings stub (GitHub + Models&amp;keys placeholders linking toward 03/06/07 — no live Hermes grid required). Session-gated like 02; /health /ready /webhooks stay open. Ruthless cuts: no Findings nav until findings persist (39 HOLD); no Repos/pause (40 HOLD); no invite (HOLD); no Instance health/restart chrome (09/10 CUT); no Activity feed; no dark mode / purple SaaS. Prefer server-rendered HTML+CSS in the API process over a second SPA. Reuse docs/design frames 01/02/09 for IA; do not implement frames 03–05/Instance.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Completes Coolify URL→admin→console story</li><li>Unblocks 38 Dashboard + 39 PR list as mounted routes</li><li>Design pack + site tokens already exist — copy, don't invent</li><li>Cuts stop second Coolify (health/restart/invite)</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>HTML-in-API is awkward vs future React admin</li><li>Settings stubs can look like unfinished product — label honestly</li><li>Owl/asset path must not drag marketing site build into runtime</li><li>Nav temptation to add Findings/Repos early</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/admin/</li><li>src/app/admin/shell.ts</li><li>src/app/admin/dashboard.ts</li><li>src/app/admin/pull-requests.ts</li><li>src/app/admin/settings.ts</li><li>src/app/admin/static/</li><li>src/app/index.ts</li><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li><li>site/src/app/globals.css</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Without admin chrome, 38/39 are orphan APIs and Coolify URL→admin→console never completes. Thin cream/copper/owl shell is the product feel — not Findings/Repos/invite/health (that is second Coolify). Settings stubs labeled honestly beat fake Instance chrome.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin admin shell after create-admin (02): src/app/admin/ HTML+CSS in the API process (no second SPA). Cream #f8f6f1 / copper #bc4724 / owl mark in top chrome; Geist tokens matching site globals. Nav exactly three: Dashboard (38 Sample KPIs), Pull requests (39 work_item list or honest empty), Settings stub (GitHub + Models&amp;keys placeholders toward 03/06/07 — no live Hermes grid). Session-gated like 02; /health /ready /webhooks stay open. Ruthless cuts: no Findings until persist; no Repos/pause; no invite; no Instance health/restart; no Activity feed; no dark mode / purple SaaS. Reuse design frames 01/02/09 IA only.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>HTML-in-API awkward vs future React admin — accept for PoC</li><li>Settings stubs look unfinished unless labeled honestly</li><li>Owl/asset path must not drag marketing site build into runtime</li><li>Nav temptation to add Findings/Repos early</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Ownership</p>
+    <p><strong>Headline:</strong> Your console. On your box.</p>
+    <p><strong>Support:</strong> After create-admin, open /admin on cream with copper and the owl. Three places only: Dashboard, Pull requests, Settings. Settings stubs say placeholders — not fake Instance chrome.</p>
+    <p><strong>CTA:</strong> Ship the shell</p>
+    <p><strong>Visual:</strong> Coolify URL→admin→console feel without second Coolify — cream #f8f6f1 first viewport; copper #bc4724 on active nav + one primary; owl mark brand-first in top chrome; Geist Sans ownership labels + Mono for /admin routes; white panels with #e3dbce hairlines; light only. Nav exactly Dashboard | Pull requests | Settings. NEVER Findings nav, Repos/pause, invite, Instance health/restart, Activity feed, dark mode, or purple SaaS. Settings stubs labeled honestly — never fake live Hermes grids. Brand thin shell hosting 38+39 — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+/admin · thin shell (after 02)
+──────────────────────────────
+Cream · copper · owl · Geist
+
+  Dashboard     → 38 Sample KPIs
+  Pull requests → 39 list / empty
+  Settings      → stub cards
+                  GitHub · Models&amp;keys
+                  (toward 03/06/07)
+
+Session-gated. /health open.
+No Findings · Repos · invite · Instance.
+HTML+CSS in API — no second SPA.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> After create-admin cookie: /admin shows cream/copper/owl; nav = Dashboard | Pull requests | Settings; Dashboard mounts 38; PRs mount 39 or empty; Settings = honest stubs; zero Findings/Repos/invite/Instance chrome.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Add src/app/admin/ HTML+CSS shell after 02: cream/copper/owl chrome; Geist tokens matching site globals</p></li><li><span class="n">02</span><p>Nav exactly three: Dashboard (38), Pull requests (39 or honest empty), Settings stub (GitHub + Models&amp;keys placeholders)</p></li><li><span class="n">03</span><p>Session-gate like 02; leave /health /ready /webhooks open; reuse design frames 01/02/09 IA only</p></li><li><span class="n">04</span><p>Brand Coolify-feel shell — scrub Findings/Repos/invite/health/restart, dark mode, purple SaaS; label Settings stubs honestly</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You land on /admin and it feels like your console — three nav items, cream/copper/owl, no second Coolify health theater.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

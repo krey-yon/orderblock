@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>35 · GitHub only — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./34-committable-suggestions.html">← prev</a>
+      ·
+      <a href="./36-strivon-toml.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 35</p>
+  <h1>GitHub only</h1>
+  <p class="lede">CUT. GitHub-first is the product. No GitLab/Bitbucket adapters. FAQ already says so — keep it.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>GitHub-only surfaces. FAQ says GitLab/Bitbucket not supported. Upstream multi-provider is reference only.</p>
+    <ul><li>site/src/lib/content.ts</li><li>src/github/</li></ul>
+    <p><strong>Prior art:</strong> pr-agent GitProvider + supported_platforms matrix</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD/CUT — GitHub-first is explicit product strategy for the Coolify/self-host wedge. Do not build provider interface, GitLab, or Bitbucket adapters in PoC. Keep FAQ answer honest: 'Yes, for now. GitLab and Bitbucket are not supported.' (24). Upstream multi-provider is reference-only, not a port checklist. Revisit only after GitHub App+webhook+Compose path wins operators; any future forge work starts with a thin GitProvider boundary extracted from github/ surfaces, not a parallel copy.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Focus matches Coolify/GitHub App install story</li><li>FAQ already truthful — no doc debt</li><li>Avoids half-provider abstractions before GitHub is excellent</li><li>Cuts largest scope trap in the backlog</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Leaves GitLab/Bitbucket self-hosters unserved</li><li>Later extraction of GitProvider costs a refactor</li><li>Competitors advertise multi-forge matrices</li><li>Some enterprise RFPs will bounce</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/faq.tsx</li><li>src/github/</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — GitHub-first is the product, not a temporary embarrassment. GitLab/Bitbucket adapters and a GitProvider matrix are the largest scope trap and add zero Coolify/App PoC value. FAQ already honest — keep it. Competitors' multi-forge tables are breadth cosplay we refuse.
+    </div>
+    <p><strong>PoC scope:</strong> CUT: no provider interface, no GitLab/Bitbucket stubs, no forge abstraction in src/. FAQ remains 'GitLab and Bitbucket are not supported.' Upstream multi-provider is reference-only. Any future forge work starts after GitHub App+webhook+Compose wins — extract boundary then, do not pre-build it.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>GitLab/Bitbucket self-hosters unserved — accepted</li><li>Later GitProvider extraction costs a refactor — pay later</li><li>Enterprise RFP multi-forge bounce — not PoC audience</li><li>Pressure to stub adapters 'for later' recreates fake breadth</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> GitLab and Bitbucket stay out.</p>
+    <p><strong>Support:</strong> Your install is GitHub App + Compose. We will not build a forge matrix to match competitor tables. FAQ stays honest.</p>
+    <p><strong>CTA:</strong> Keep GitHub-first</p>
+    <p><strong>Visual:</strong> Honest CUT locked to 24 site truth — cream paper design note; Geist Mono GitLab · Bitbucket struck with #e3dbce; copper muted on GitHub-first; owl + Strivon brand the App install story; white strip = GitHub App + Compose only; NEVER multi-forge logos, supported_platforms matrices, GitProvider architecture diagrams, adapter stub screenshots, or Coming soon Bitbucket cards. Brand the absence. Upstream multi-provider is reference — not a port checklist.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · multi-SCM
+───────────────────────
+Status: CUT
+
+  GitHub-first is the product.
+
+  Supported: GitHub App + Compose
+  Not supported: GitLab, Bitbucket
+
+  FAQ (keep):
+    GitLab and Bitbucket are not supported.
+
+  No provider interface.
+  No adapter stubs in src/.
+  Extract a boundary later — do not pre-build it.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> FAQ remains 'GitLab and Bitbucket are not supported'; product tree has no forge adapters; site/docs show GitHub App + Compose only — zero multi-SCM visuals.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm CUT — no GitProvider, no GitLab/Bitbucket stubs, no forge abstraction in src/</p></li><li><span class="n">02</span><p>Keep FAQ honest (24); do not tease multi-SCM roadmap on the site</p></li><li><span class="n">03</span><p>Brand GitHub App + Compose as the whole install story — scrub forge-matrix marketing</p></li><li><span class="n">04</span><p>Any future forge work starts after GitHub path wins — extract boundary then, never stub now</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A stranger sees one forge: GitHub. FAQ and marketing never pretend otherwise.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

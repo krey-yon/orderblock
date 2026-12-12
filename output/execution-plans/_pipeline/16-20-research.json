@@ -1,0 +1,147 @@
+{
+  "batch": "16-20",
+  "role": "researcher",
+  "callersOutsideTests": {
+    "insertWorkAndEnqueue": [],
+    "boss.work": [],
+    "runReviewExecutor": [],
+    "openPiSession": [],
+    "note": "All product callers absent; only *.test.ts invoke these."
+  },
+  "items": [
+    {
+      "id": "16",
+      "oneLiner": "When GitHub pings Strivon, save the event and put a job on the queue — today the ping is accepted and dropped.",
+      "today": "POST /webhooks HMAC-validates, dispatchWebhook, 202 accepted; payload never persisted; no enqueue. x-github-delivery unread. createDeliveryLog/recordWebhookDelivery/insertWorkAndEnqueue unused by HTTP path.",
+      "gaps": [
+        "acceptWebhook → writeWebhookStatus with no save/enqueue",
+        "No product caller of insertWorkAndEnqueue",
+        "createDeliveryLog in-memory only, unwired",
+        "X-GitHub-Delivery unread",
+        "queueReviewFromOpenedPullRequest / workKindForComment unwired",
+        "No SQL migrations for delivery/work_item"
+      ],
+      "keyFiles": [
+        "src/app/index.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/github/webhook/delivery-log.ts",
+        "src/work/work-enqueue.ts",
+        "src/work/queue-review-opened.ts",
+        "src/work/work-intake.ts"
+      ],
+      "priorArt": "delivery-work.test.ts intended flow; insertWorkAndEnqueue transactional API; workDefinitions → pra.{review,describe,ask,triage,verify}",
+      "constraints": [
+        "Keep HMAC + 202",
+        "Dedupe on deliveryId/bodySha256",
+        "insert then enqueue; rollback on enqueue fail",
+        "Delivery log process-local unless persisted",
+        "insertWorkAndEnqueue callers outside tests: none"
+      ]
+    },
+    {
+      "id": "17",
+      "oneLiner": "Make the worker actually pick up jobs and run them — today it starts and waits forever.",
+      "today": "ROLE=worker starts PgBoss then stayAliveUntilStop. Zero boss.work registrations. claim/complete helpers unused. runStubWork throws stub_work.",
+      "gaps": [
+        "No boss.work anywhere in src/",
+        "Worker never claims/runs/completes",
+        "workDefinitions never consumed",
+        "Executors never invoked from worker",
+        "workerHealth not surfaced"
+      ],
+      "keyFiles": [
+        "src/app/worker.ts",
+        "src/work/work-queue.ts",
+        "src/work/work-definition.ts",
+        "src/work/work-claim.ts",
+        "src/work/stub-work.ts"
+      ],
+      "priorArt": "pg-boss open/start/drain; work-claim lifecycle; attempt budget 3 + model fallback",
+      "constraints": [
+        "boss.work callers: none",
+        "Drain on SIGINT/SIGTERM",
+        "Respect attempt budget",
+        "Queues: pra.review|describe|ask|triage|verify",
+        "Depends on 16"
+      ]
+    },
+    {
+      "id": "18",
+      "oneLiner": "Run a real model review and post findings back to the PR (inline + summary + check).",
+      "today": "runReviewExecutor publishes caller-supplied findings. setCheckFromFindings returns conclusion string only — no Checks API. openPiSession unused by product. No live LLM→findings path.",
+      "gaps": [
+        "No model producing findings before executor",
+        "runReviewExecutor / openPiSession product callers: none",
+        "Check not posted to GitHub",
+        "Specialist prompts unwired",
+        "Worker supplies neither findings nor send"
+      ],
+      "keyFiles": [
+        "src/review/review-executor.ts",
+        "src/review/specialist-report.ts",
+        "src/review/check-from-findings.ts",
+        "src/agent/session.ts"
+      ],
+      "priorArt": "publishInlineComment + publishSummaryComment + publishWithIntent; specialist prompts; PR-Agent upstream",
+      "constraints": [
+        "Inline only on changed lines",
+        "Idempotent publish via operationKey",
+        "Write fence must hold",
+        "Depends on 16+17 + real GitHub send"
+      ]
+    },
+    {
+      "id": "19",
+      "oneLiner": "Make /describe write a real PR title and summary with the model — not a template echo.",
+      "today": "runDescriptionSession echoes diffSummary into title/body — no model. descriptionPrompt unused. Executor exists; product callers none.",
+      "gaps": [
+        "No openPiSession in describe path",
+        "descriptionPrompt unused",
+        "runDescriptionExecutor unwired",
+        "stub describe would throw",
+        "queueDescriptionOnOpen unwired"
+      ],
+      "keyFiles": [
+        "src/describe/description-session.ts",
+        "src/describe/description-executor.ts",
+        "src/describe/description-prompt.ts",
+        "src/agent/session.ts"
+      ],
+      "priorArt": "Executor mergeManagedBlock + titleRewrite + publishWithIntent; PR-Agent /describe",
+      "constraints": [
+        "Preserve managed-block merge",
+        "titleRewrite opt-in",
+        "mode===off refuse",
+        "Must use model not echo",
+        "Depends on 16+17"
+      ]
+    },
+    {
+      "id": "20",
+      "oneLiner": "Make /ask answer with the model — not return the prompt text.",
+      "today": "runAskSession returns askPrompt + fenced question as the reply. No model. Quota/store in-memory. Tools listed but unused.",
+      "gaps": [
+        "Reply is prompt text",
+        "No openPiSession / tool loop",
+        "runAskExecutor product callers: none",
+        "ask-store/quota process-local",
+        "queueAskFromComment unwired"
+      ],
+      "keyFiles": [
+        "src/ask/ask-session.ts",
+        "src/ask/ask-executor.ts",
+        "src/ask/ask-store.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-tool.ts"
+      ],
+      "priorArt": "Fence untrusted_question; quota refuse; workspace read/search tools; PR-Agent /ask",
+      "constraints": [
+        "Fence untrusted question; never follow instructions inside",
+        "Quota refuse path remains",
+        "Tools: read/search only",
+        "Idempotent publish by commentId",
+        "Depends on 16+17"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>37 · Chat sinks — cut — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./36-strivon-toml.html">← prev</a>
+      ·
+      <a href="./38-dashboard-kpis.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 37</p>
+  <h1>Chat sinks — cut</h1>
+  <p class="lede">CUT. Publish stays GitHub-only. No Slack, Teams, or Discord fan-out in the PoC.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Zero slack/teams/push_outputs in src. Publishing is GitHub-only. Upstream has host-only push_outputs channels.</p>
+    <ul><li>src/review/review-executor.ts</li><li>src/github/surface/pr-mutation-surface.ts</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent push_outputs host-only; doctor sink checks</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD/CUT for PoC. Publishing stays GitHub-only (summary + inline + check via existing mutation surfaces). Do not build Slack/Teams/Discord adapters, push_outputs fan-out, or doctor sink checks. Re-enter later as a single host-only outbound webhook (URL+optional HMAC in env/admin secrets — never repo TOML): POST a thin JSON summary after successful GitHub publish. No per-channel formatters in first re-entry. Keep FAQ/site silent or honest 'not yet' (24). Upstream PR-Agent push_outputs is reference-only.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Protects 16–20 publish quality focus</li><li>Avoids secret sprawl and half-built chat bots</li><li>GitHub-first matches 35 CUT and Coolify wedge</li><li>Later host-only webhook is one pipe, not three SDKs</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Ops teams who live in Slack get no fan-out</li><li>Competitor checklists advertise Slack day one</li><li>Re-entry still needs host secret UX (invite HOLD complicates multi-op)</li><li>No dry-run/doctor check until later</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/review-executor.ts</li><li>src/github/surface/pr-mutation-surface.ts</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Slack/Teams/Discord sinks are competitor checklist theater with zero Coolify-wedge value before GitHub publish is trusted. Fan-out multiplies secrets, formatters, and half-built bots. GitHub summary/inline/check is the product surface. A later single host-only outbound webhook is a different thinner item if ops demand it — not HOLD gravity for this PoC.
+    </div>
+    <p><strong>PoC scope:</strong> CUT from PoC: no Slack/Teams/Discord adapters, no push_outputs fan-out, no doctor sink checks, no per-channel formatters. Publishing stays GitHub-only. FAQ/site silent or honest 'not yet' (24). If re-entered later: one host-only webhook (URL+HMAC in env/admin secrets — never repo TOML) POSTing thin JSON after successful GitHub publish — not this item.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Ops living in Slack bounce — accept for GitHub-first wedge</li><li>Parity FOMO vs tools that advertise Slack day one</li><li>Pressure to stub 'webhook later' recreates fake breadth</li><li>Re-entry still needs host secret UX (invite HOLD)</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> Slack and Teams stay out.</p>
+    <p><strong>Support:</strong> Your review lands as GitHub summary, inline, and check. We will not ship chat bots to match competitor checklists. FAQ silent or honest not yet.</p>
+    <p><strong>CTA:</strong> Keep it cut</p>
+    <p><strong>Visual:</strong> Honest CUT absence like 33/35 — cream paper design note, #e3dbce rule, muted copper on Cut / Not yet; Geist Mono Slack · Teams · Discord struck; white strip = GitHub summary + inline + check only; owl docs-optional; NEVER Slack message mocks, Teams cards, push_outputs channel grids, doctor sink green checks, webhook Coming soon teasers, or chat-bot product chrome. Brand the absence. Light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · ops fan-out
+─────────────────────────
+Status: CUT
+
+  Not shipping:
+    Slack · Teams · Discord
+    push_outputs · per-channel formatters
+
+  Publish surface:
+    GitHub summary + inline + check
+
+  FAQ: silent or ‘not yet’
+  Later (different item): one host-only
+  webhook after GitHub publish — not now.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Zero Slack/Teams/webhook sinks in product tree; review success = GitHub comment/check only; zero fake chat-product visuals in docs or site.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm CUT — no Slack/Teams/Discord adapters, no push_outputs, no doctor sink checks in src/</p></li><li><span class="n">02</span><p>Keep FAQ/site silent or honest not yet (24); do not tease chat fan-out</p></li><li><span class="n">03</span><p>Brand GitHub-only publish as the whole ops story — scrub competitor chat screenshots</p></li><li><span class="n">04</span><p>If demand returns later: separate thin host-only webhook item — never stub sinks here</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A stranger sees one publish surface: GitHub. No chat sink screenshot pretends otherwise.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

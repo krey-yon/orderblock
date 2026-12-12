@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>22 · Leases and quota on Postgres — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./21-cancel-or-remove.html">← prev</a>
+      ·
+      <a href="./23-triage-verify-real-or-hide.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 22</p>
+  <h1>Leases and quota on Postgres</h1>
+  <p class="lede">Your actor lease and ask remaining live in Postgres with work_item — restart and multi-worker stop lying.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>actor-lease, publish-intent, ask-store/ask-quota are process Maps. remaining=10 in memory. No Postgres persistence for leases or ask quota.</p>
+    <ul><li>src/lease/actor-lease.ts</li><li>src/lease/write-fence.ts</li><li>src/lease/publish-intent.ts</li><li>src/ask/ask-store.ts</li><li>src/ask/ask-quota.ts</li></ul>
+    <p><strong>Prior art:</strong> Work items use Postgres/pg-boss; leases/quota do not. Related item 43.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin Postgres tables aligned with 16 work_item persistence — not Redis. (1) actor_lease: PK pull_request_key, holder_id, epoch, claimed_at/renewed_at; claim/renew/release via UPDATE … WHERE holder+epoch (or INSERT ON CONFLICT). Keep actor-lease.ts API; swap Map for SQL. (2) ask_quota: global remaining counter + ask_quota_receipt (comment_id PK) so chargeAskQuota survives restart/multi-worker. Optional thin publish_intent (operation_key PK, work_item_id FK, status, body) in same migration — same Map class of bug — but PoC minimum is lease + ask quota; intents can ship with the same migration if cheap. No Redis. Schema lives under src/db/ next to webhook_delivery/work_item from 16.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Multi-worker write fence finally correct across processes</li><li>Ask remaining=10 stops resetting on every deploy</li><li>Same Postgres as work_item/pg-boss — one ops surface, Coolify-feel</li><li>API-preserving swap keeps write-fence + acceptAskComment tests mostly intact</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Depends on 16 introducing first SQL migrations/pool in web+worker</li><li>Lease races need careful uniqueness + epoch checks</li><li>publish_intent still Map unless bundled — dual store risk if deferred</li><li>Tests need DB or transactional fixtures instead of clearActorLeases() alone</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/db/</li><li>src/lease/actor-lease.ts</li><li>src/lease/write-fence.ts</li><li>src/lease/publish-intent.ts</li><li>src/ask/ask-quota.ts</li><li>src/ask/ask-store.ts</li><li>src/ask/ask-executor.ts</li><li>src/app/worker.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Process Maps for leases and ask quota make multi-worker and restart demos lie about fairness. Same Postgres as work_item keeps Coolify ops to one store — no Redis second brain.
+    </div>
+    <p><strong>PoC scope:</strong> Thin actor_lease + ask_quota(+receipt) tables; keep actor-lease/ask-quota APIs; swap Map for SQL. Optional publish_intent only if same migration is cheap. No Redis. No new panel.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Blocked until 16 lands pool/migrations</li><li>Lease epoch races under multi-worker</li><li>Deferred publish_intent leaves dual-store risk</li><li>Tests need DB fixtures</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Durability</p>
+    <p><strong>Headline:</strong> Your lease sticks in Postgres.</p>
+    <p><strong>Support:</strong> Same store as your jobs. One worker holds the PR. Ask remaining survives restart. No Redis second brain.</p>
+    <p><strong>CTA:</strong> Persist the fence</p>
+    <p><strong>Visual:</strong> Ops truth on cream — not a Lease dashboard. Geist Mono for actor_lease, ask_quota, epoch; white strip with #e3dbce hairlines: claim → renew → release; copper only on the durable checkmark / claim arrow; owl optional in docs; never Redis logos, never green health pills, never Coolify service cards for quota — brand one Postgres box you own.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Postgres · same box as work_item
+────────────────────────────────
+actor_lease
+  PK pull_request_key
+  holder_id · epoch · renewed_at
+
+ask_quota
+  remaining  (survives restart)
+ask_quota_receipt
+  PK comment_id
+
+Two workers → one claim.
+Your fence. Your quota. No Map theater.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Two workers cannot both claimActorLease(same PR); restart preserves remainingAskQuota and receipts; fenceGithubWrite refuses when Postgres epoch is lost.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Add thin actor_lease + ask_quota(+receipt) next to 16 migrations; keep APIs</p></li><li><span class="n">02</span><p>Swap Map for SQL claim/renew/release with holder+epoch checks</p></li><li><span class="n">03</span><p>Charge ask with durable remaining + comment_id receipt; no Redis</p></li><li><span class="n">04</span><p>Brand durability truth — scrub any Quota panel or Redis-adjacent chrome</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You restart the box and ask remaining is still correct. Two workers do not both hold the same PR.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

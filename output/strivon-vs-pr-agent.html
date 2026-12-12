@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Strivon vs PR-Agent — Brutal Findings (v3)</title>
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --surface: #ffffff;
+    --raised: #f0ece4;
+    --line: #e3dbce;
+    --text: #26231e;
+    --muted: #554e43;
+    --faint: #766d60;
+    --accent: #bc4724;
+    --accent-soft: #fbf5ec;
+    --wash: #f5e9d8;
+    --ok: #1a7f37;
+    --ok-soft: #dcf7e3;
+    --bad: #c9262f;
+    --bad-soft: #ffe9e6;
+    --warn: #9a6700;
+    --warn-soft: #fff1cf;
+    --ink: 38, 35, 30;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Geist", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #ead7bc55, transparent 60%),
+      radial-gradient(900px 400px at 90% 0%, #f5e9d888, transparent 55%),
+      var(--bg);
+    line-height: 1.55;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  header.hero {
+    padding: 2.25rem 0 1.5rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1.5rem;
+  }
+  .eyebrow {
+    display: inline-flex; gap: 0.5rem; align-items: center;
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid #ead7bc;
+    padding: 0.35rem 0.65rem; border-radius: 999px;
+  }
+  h1 {
+    font-size: clamp(2rem, 4vw, 3rem); font-weight: 560;
+    letter-spacing: -0.04em; line-height: 1.1; margin: 1rem 0 0.75rem;
+  }
+  .lede { font-size: 1.1rem; color: var(--muted); max-width: 48rem; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 0.75rem;
+    margin-top: 1.25rem; font-family: var(--mono); font-size: 0.75rem; color: var(--faint);
+  }
+  .pill {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 0.3rem 0.7rem;
+  }
+  nav.toc {
+    position: sticky; top: 0; z-index: 5;
+    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    border-bottom: 1px solid var(--line);
+    margin: 0 -1.25rem 2rem; padding: 0.7rem 1.25rem;
+  }
+  nav.toc ul {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.85rem;
+  }
+  nav.toc a { color: var(--muted); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 1.5rem 1.4rem; margin-bottom: 1.25rem;
+    box-shadow: 0 1px 0 rgba(var(--ink), 0.04), 0 12px 32px rgba(var(--ink), 0.04);
+  }
+  section h2 { margin: 0 0 0.75rem; font-size: 1.35rem; letter-spacing: -0.03em; }
+  section h3 { margin: 1.4rem 0 0.5rem; font-size: 1.02rem; letter-spacing: -0.02em; }
+  .verdict {
+    background: linear-gradient(180deg, #fff, var(--accent-soft));
+    border-color: #ead7bc;
+  }
+  .verdict p.big {
+    font-size: 1.15rem; font-weight: 520; letter-spacing: -0.02em;
+    margin: 0.4rem 0 0.8rem;
+  }
+  .grid-2 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem;
+  }
+  .card {
+    background: var(--raised); border: 1px solid var(--line);
+    border-radius: 12px; padding: 1rem;
+  }
+  .card h4 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 0.68rem;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 0.15rem 0.45rem; border-radius: 6px; margin-bottom: 0.45rem;
+  }
+  .tag.edge { background: var(--ok-soft); color: var(--ok); }
+  .tag.gap { background: var(--bad-soft); color: var(--bad); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.neutral { background: var(--wash); color: var(--muted); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td {
+    text-align: left; vertical-align: top;
+    padding: 0.65rem 0.55rem; border-bottom: 1px solid var(--line);
+  }
+  th {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--faint); font-weight: 560;
+  }
+  tr:last-child td { border-bottom: 0; }
+  .yes { color: var(--ok); font-weight: 560; }
+  .no { color: var(--bad); font-weight: 560; }
+  .partial { color: var(--warn); font-weight: 560; }
+  code, .mono { font-family: var(--mono); font-size: 0.84em; }
+  code {
+    background: var(--raised); border: 1px solid var(--line);
+    border-radius: 5px; padding: 0.08rem 0.3rem;
+  }
+  ol.priority, ul.clean { padding-left: 1.2rem; }
+  ol.priority li, ul.clean li { margin: 0.45rem 0; }
+  .callout {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 0.8rem 1rem; border-radius: 0 10px 10px 0;
+    margin: 1rem 0; color: var(--muted);
+  }
+  .danger {
+    border-left-color: var(--bad); background: var(--bad-soft); color: #6d1a1f;
+  }
+  .warnbox {
+    border-left-color: var(--warn); background: var(--warn-soft); color: #5c4300;
+  }
+  .scoreboard {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem; margin: 1rem 0;
+  }
+  .score {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 0.9rem; text-align: center;
+  }
+  .score .n {
+    font-family: var(--mono); font-size: 1.6rem;
+    letter-spacing: -0.04em; font-weight: 600;
+  }
+  .score .l { font-size: 0.75rem; color: var(--faint); margin-top: 0.25rem; }
+  footer {
+    margin-top: 2rem; color: var(--faint); font-size: 0.82rem; font-family: var(--mono);
+  }
+  @media (max-width: 640px) {
+    section { padding: 1.15rem 1rem; }
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Competitive teardown · v3 · both sides verified</span>
+    <h1>Strivon vs PR-Agent</h1>
+    <p class="lede">
+      Brutally honest gap analysis of Strivon (<code>pra</code>) against
+      <a href="https://github.com/The-PR-Agent/pr-agent">The-PR-Agent/pr-agent</a>
+      @ <code>777c761</code> / v0.49.0.
+      This revision answers the coverage question: what was actually verified,
+      what was skimmed, and what still stands.
+    </p>
+    <div class="meta">
+      <span class="pill">pra @ wrap-up</span>
+      <span class="pill">pr-agent @ 777c761 · 0.49.0</span>
+      <span class="pill">revised 2026-11-28</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <ul>
+      <li><a href="#methods">Methods</a></li>
+      <li><a href="#verdict">Verdict</a></li>
+      <li><a href="#verified">Verified claims</a></li>
+      <li><a href="#matrix">Feature matrix</a></li>
+      <li><a href="#lacking">Where you lack</a></li>
+      <li><a href="#edges">Edges (revised)</a></li>
+      <li><a href="#pragent">PR-Agent reality</a></li>
+      <li><a href="#pragent-safety">Safety comparison</a></li>
+      <li><a href="#improve">What to add</a></li>
+      <li><a href="#corrections">Corrections</a></li>
+    </ul>
+  </nav>
+
+  <section id="methods">
+    <h2>0. Methods &amp; honesty</h2>
+    <div class="warnbox callout">
+      <strong>No — the first pass did not read the whole repo.</strong>
+      <code>output/pr-agent-upstream</code> alone has ~737 relevant source/docs files.
+      v1 was explorers + spot-checks. This v2 adds a claim-by-claim falsification
+      pass on Strivon and deeper reads of PR-Agent’s command registry, GitHub app
+      webhook path, config security, LiteLLM handler, and reviewer module.
+      It is still not a line-by-line read of every file.
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag ok">High confidence</span>
+        <h4>Strivon live path gaps</h4>
+        <p>All 10 hard claims re-audited and <strong>verified</strong>: webhook discard, no <code>boss.work</code>, no live LLM→GitHub path, <code>/cancel</code> marketing drift, in-memory stores, stubs, missing <code>.env.example</code>, no admin/metrics API, triage refuse, local-only models example.</p>
+      </div>
+      <div class="card">
+        <span class="tag warn">Medium confidence</span>
+        <h4>PR-Agent breadth / % scores</h4>
+        <p>Commands, deploy modes, and major config sections confirmed from source. Completeness “%” scores remain judgment calls. Some secondary providers / mosaico / ticket flows were structure-read, not exercised.</p>
+      </div>
+    </div>
+    <h3>What was actually read (v2)</h3>
+    <ul class="clean">
+      <li><strong>Strivon:</strong> full claim falsification across <code>src/</code> (webhook, worker, queue, review/ask/describe/verify, leases, site content, compose). ~314 <code>test(</code> counts in <code>src</code>.</li>
+      <li><strong>PR-Agent (deep audit):</strong> command registry + every <code>commands/*.py</code> role, GitHub App/Action/GitLab webhook paths, LiteLLM provider matrix, <code>pr_processing</code>/<code>repo_context</code>/<code>skills_loader</code>/<code>auto_approval</code>/<code>output_sinks</code>, <code>config_security</code> + <code>request_policy</code>, identity/secret/telemetry/mosaico, <code>pyproject.toml</code> 0.49.0 extras.</li>
+      <li><strong>Still not claimed:</strong> executing every provider live, reading all ~737 files line-by-line, full e2e suite, every docs page, full 4227-line LiteLLM handler body.</li>
+    </ul>
+  </section>
+
+  <section class="verdict" id="verdict">
+    <h2>1. Verdict</h2>
+    <p class="big">
+      PR-Agent is a shipped multi-platform product with a real webhook→command→LLM→publish loop.
+      Strivon is a carefully designed library of review primitives with a thin GitHub App shell
+      that still does not run reviews end-to-end.
+    </p>
+    <div class="danger callout">
+      <strong>Hard truth (verified):</strong> Install Strivon today and you get HMAC-validated
+      webhooks that return 202 and drop the parsed payload, plus a worker that starts pg-boss
+      and never registers job handlers. There is zero <code>boss.work</code> in the tree.
+      <code>runReviewExecutor</code>, <code>insertWorkAndEnqueue</code>, and <code>openPiSession</code>
+      have <strong>no non-test product callers</strong>.
+    </div>
+    <div class="scoreboard">
+      <div class="score"><div class="n" style="color:var(--bad)">~15%</div><div class="l">Product completeness vs PR-Agent</div></div>
+      <div class="score"><div class="n" style="color:var(--warn)">~55%</div><div class="l">Safety edge vs PR-Agent (revised down)</div></div>
+      <div class="score"><div class="n" style="color:var(--ok)">~90%</div><div class="l">Primitive unit-test discipline</div></div>
+      <div class="score"><div class="n" style="color:var(--bad)">0</div><div class="l">Live E2E review path</div></div>
+    </div>
+    <p style="color:var(--muted); margin:0">
+      Safety score revised down: PR-Agent’s host-only config security is battle-tested and deep;
+      Strivon’s hostile-PR vocabulary is sharper on paper but mostly unwired.
+    </p>
+  </section>
+
+  <section id="verified">
+    <h2>2. Verified Strivon claims</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Claim</th><th>Result</th><th>Evidence</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>Webhooks accept then discard</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>index.ts</code> → <code>dispatchWebhook</code> → 202; no enqueue. <code>insertWorkAndEnqueue</code> only in tests.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Worker never registers <code>boss.work</code></td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>worker.ts</code> only <code>start()</code>. Repo-wide <code>boss.work</code> = <strong>0</strong>. Queue names defined, unused.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>No live LLM→GitHub review path</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>runReviewExecutor</code> / <code>openPiSession</code> / product <code>createReview</code> callers: none outside tests/fakes.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><code>/cancel</code> marketed, not parsed</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td>Site <code>SLASH_COMMANDS</code> includes it; <code>SlashCommandName</code> does not; help omits it; separate in-memory <code>ReviewCommand "cancel"</code> exists.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Leases/quota/delivery-log in-memory</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td>Maps/Sets in actor-lease, publish-intent, ask-store, delivery-log, <strong>and</strong> review-once. No SQL migrations.</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>stub-work for describe/ask/triage/verify</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>runStubWork</code> always throws. Parallel “executors” exist but are test-only / string-based / unwired.</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>No <code>.env.example</code></td>
+          <td><span class="tag ok">Verified</span></td>
+          <td>Missing at root; marketed in <code>COMPOSE_SNIPPET</code>; <code>!.env.example</code> in gitignore expects it.</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>No metrics/admin API</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td>HTTP: <code>/webhooks</code>, <code>/health</code>, <code>/ready</code> only. OTel dep unused. Admin = Excalidraw only.</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Triage refuses; verify stub</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>refuseTriagePush</code> always <code>"refuse"</code>. Verify uses <code>editVerificationStub</code>.</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>Models example is local-only</td>
+          <td><span class="tag ok">Verified</span></td>
+          <td><code>models.json.example</code>: single <code>local</code> @ <code>127.0.0.1:11434</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Surprises from the falsification pass</h3>
+    <ul class="clean">
+      <li><code>delivery-work.test.ts</code> exists with <strong>no</strong> <code>delivery-work.ts</code> — enqueue-on-delivery only imagined in a test callback.</li>
+      <li>Describe/ask “executors” look more complete than stubs but still echo strings and are unwired — easy to over-read as almost-done.</li>
+      <li>Test density is higher than v1 said: <strong>~314</strong> <code>test(</code> counts (v1 said ~167 files/tests loosely).</li>
+      <li>In-memory state is wider: also <code>review-once</code> Set.</li>
+    </ul>
+  </section>
+
+  <section id="matrix">
+    <h2>3. Feature matrix</h2>
+    <table>
+      <thead>
+        <tr><th>Capability</th><th>PR-Agent</th><th>Strivon</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/review</code> (+ <code>review_pr</code>)</td>
+          <td class="yes">Yes · ~2890 LOC reviewer</td>
+          <td class="partial">Partial</td>
+          <td>Strivon: parse + executor needing injected findings; no LLM loop</td>
+        </tr>
+        <tr>
+          <td><code>/describe</code></td>
+          <td class="yes">Yes · diagrams, labels, large-PR</td>
+          <td class="partial">Partial</td>
+          <td>Template Summary only</td>
+        </tr>
+        <tr>
+          <td><code>/ask</code> / <code>/ask_line</code></td>
+          <td class="yes">Yes</td>
+          <td class="partial">Partial / No line ask</td>
+          <td>Strivon: fenced prompt echo + in-memory quota</td>
+        </tr>
+        <tr>
+          <td><code>/improve</code></td>
+          <td class="yes">Alias → review</td>
+          <td class="no">No</td>
+          <td>Registry: improve/improve_code → PRReviewer since 0.51 note</td>
+        </tr>
+        <tr>
+          <td>add_docs, labels, changelog, similar_issue, config, help</td>
+          <td class="yes">Yes</td>
+          <td class="partial">help only</td>
+          <td><code>/help_docs</code> temporarily disabled in PR-Agent for security</td>
+        </tr>
+        <tr>
+          <td><code>/triage</code>, <code>/verify</code></td>
+          <td class="no">No</td>
+          <td class="partial">Refuse / stub</td>
+          <td>Unique Strivon intent</td>
+        </tr>
+        <tr>
+          <td><code>/cancel</code></td>
+          <td class="no">No</td>
+          <td class="no">Marketed only</td>
+          <td>Not in slash parser</td>
+        </tr>
+        <tr>
+          <td>Webhook → background review</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td>PR-Agent: <code>github_app</code> → <code>PRAgent.handle_request</code></td>
+        </tr>
+        <tr>
+          <td>GitHub Action / CLI</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td>Biggest adoption gap</td>
+        </tr>
+        <tr>
+          <td>Multi-SCM</td>
+          <td class="yes">10 providers</td>
+          <td class="no">GitHub only</td>
+          <td>By Strivon design today</td>
+        </tr>
+        <tr>
+          <td>LiteLLM / broad models</td>
+          <td class="yes">Yes · ~4.2k LOC handler</td>
+          <td class="partial">Catalog + local example</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Repo context / skills / tickets / CI artifacts</td>
+          <td class="yes">Yes</td>
+          <td class="no">No</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Host/repo config security</td>
+          <td class="yes">Deep, shipped</td>
+          <td class="partial">Designed fences, unwired</td>
+          <td>See §5</td>
+        </tr>
+        <tr>
+          <td>OTel / Prometheus</td>
+          <td class="yes">Yes</td>
+          <td class="no">Dep unused</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Operator dashboard</td>
+          <td class="no">No</td>
+          <td class="partial">Excalidraw only</td>
+          <td>Strivon’s product bet</td>
+        </tr>
+        <tr>
+          <td>Self-host Compose</td>
+          <td class="yes">Yes</td>
+          <td class="yes">Yes</td>
+          <td>Both</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>PR-Agent command registry (exact)</h3>
+    <p style="color:var(--muted)">From <code>pr_agent/agent/command_registry.py</code>:</p>
+    <p class="mono" style="font-size:0.85rem">
+      review, review_pr, describe, describe_pr, improve, improve_code,
+      ask, ask_question, ask_line, update_changelog, config, settings,
+      help, similar_issue, add_docs, generate_labels
+      · help_docs disabled
+    </p>
+  </section>
+
+  <section id="lacking">
+    <h2>4. Where you are lacking</h2>
+    <h3>P0 — Product does not work</h3>
+    <ul class="clean">
+      <li>No webhook→enqueue→claim→LLM→publish glue.</li>
+      <li>No worker consumers (<code>boss.work</code> count = 0).</li>
+      <li>Marketing oversells a finished agent.</li>
+    </ul>
+    <h3>P1 — Capability gaps vs PR-Agent</h3>
+    <ul class="clean">
+      <li>No Action / CLI install path.</li>
+      <li>No incremental/large-PR packing (PR-Agent: <code>pr_processing.py</code> ~1316 LOC).</li>
+      <li>No tickets / CI artifacts / repo context / skills.</li>
+      <li>Thin model story vs LiteLLM.</li>
+      <li>No durable work schema (pool + pg-boss open only; no migrations).</li>
+      <li>No observability endpoint.</li>
+    </ul>
+    <h3>P2 — Internal debt</h3>
+    <ul class="clean">
+      <li>Process-memory leases/quota/delivery/review-once — multi-replica unsafe.</li>
+      <li><code>/cancel</code> tri-state: marketed yes / help no / parser no / state helper yes.</li>
+      <li>Missing <code>.env.example</code> while site tells users to copy it.</li>
+    </ul>
+  </section>
+
+  <section id="edges">
+    <h2>5. Edges (revised — still real, still mostly unwired)</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag edge">Edge</span>
+        <h4>Self-host purity as brand</h4>
+        <p>App key + models.json + Compose; no SaaS control plane in-tree. Cleaner “your data stays home” story than Qodo-adjacent PR-Agent — <em>if</em> it ships.</p>
+      </div>
+      <div class="card">
+        <span class="tag warn">Revised</span>
+        <h4>Hostile-PR safety vocabulary</h4>
+        <p>Fork admission, untrusted PR text, ask fences, write fence, actor lease, publish-intent, redaction, QuickJS code-mode. Sharper <em>intent</em> than PR-Agent’s default identity (always ELIGIBLE). Weaker <em>shipping</em> than PR-Agent’s host-only config allowlists.</p>
+      </div>
+      <div class="card">
+        <span class="tag edge">Edge</span>
+        <h4>Web/worker + FEATURE flags</h4>
+        <p>Cleaner long-term ops shape for serious self-hosters than many PR-Agent entrypoints — once wired.</p>
+      </div>
+      <div class="card">
+        <span class="tag edge">Edge</span>
+        <h4>Specialist → judge design</h4>
+        <p>Named correctness/security/quality/tests passes. Different quality story <em>if</em> agents run.</p>
+      </div>
+      <div class="card">
+        <span class="tag edge">Edge</span>
+        <h4>Operator console bet</h4>
+        <p>Excalidraw Coolify/Hermes/KPI design. PR-Agent has Prometheus, not a product cockpit.</p>
+      </div>
+      <div class="card">
+        <span class="tag edge">Edge</span>
+        <h4>~314 unit tests on primitives</h4>
+        <p>Foundation quality is better than “stub product” implies. Still not product completeness.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pragent">
+    <h2>6. PR-Agent reality (deep audit)</h2>
+    <p style="color:var(--muted)">Shipped path: <strong>admit → identity/policy → repo settings → <code>PRAgent.handle_request</code> → command → LiteLLM → provider publish</strong>.</p>
+
+    <h3>Commands that actually run</h3>
+    <table>
+      <thead><tr><th>Spelling</th><th>Class</th><th>LLM?</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>review</code>, <code>review_pr</code></td><td>PRReviewer</td><td class="yes">Yes</td><td>~2890 LOC core product</td></tr>
+        <tr><td><code>improve</code>, <code>improve_code</code></td><td>PRReviewer</td><td class="yes">Yes</td><td><strong>Alias of review</strong> — not a separate improver</td></tr>
+        <tr><td><code>describe</code>, <code>describe_pr</code></td><td>PRDescription</td><td class="yes">Yes</td><td>Diagrams / labels / large-PR</td></tr>
+        <tr><td><code>ask</code>, <code>ask_question</code>, <code>ask_line</code></td><td>PRQuestions / Line</td><td class="yes">Yes</td><td>ask_line can resolve threads if enabled</td></tr>
+        <tr><td><code>update_changelog</code></td><td>PRUpdateChangelog</td><td class="yes">Yes</td><td>Optional <strong>push</strong> to branch when enabled</td></tr>
+        <tr><td><code>config</code>, <code>settings</code></td><td>PRConfig</td><td class="no">No</td><td>Secret-filtered dump</td></tr>
+        <tr><td><code>help</code></td><td>PRHelpMessage</td><td class="yes">Yes</td><td>Packaged docs Q&amp;A</td></tr>
+        <tr><td><code>similar_issue</code></td><td>PRSimilarIssue</td><td class="partial">Embeddings</td><td>Hardcodes OpenAI ada-002 — breaks pure-local stacks</td></tr>
+        <tr><td><code>add_docs</code>, <code>generate_labels</code></td><td>respective</td><td class="yes">Yes</td><td>—</td></tr>
+        <tr><td><code>help_docs</code></td><td>PRHelpDocs exists</td><td class="no">Disabled</td><td>Not in registry (#2445 clone validation)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Deploy modes that are real</h3>
+    <table>
+      <thead><tr><th>Mode</th><th>Live?</th><th>Caveat</th></tr></thead>
+      <tbody>
+        <tr><td>CLI / Docker CLI</td><td class="yes">Yes</td><td>—</td></tr>
+        <tr><td>GitHub Action</td><td class="yes">Yes</td><td>Comment / open / push / review_commands</td></tr>
+        <tr><td>GitHub App webhook</td><td class="yes">Yes</td><td>Refuses if <code>WEBHOOK_SECRET</code> unset</td></tr>
+        <tr><td>GitLab / Bitbucket / Azure / Gitea / Gerrit</td><td class="yes">Yes</td><td>Separate servers + Docker targets</td></tr>
+        <tr><td>GitHub polling / AWS Lambda</td><td class="yes">Yes</td><td>Lambda extras</td></tr>
+        <tr><td>MOSAICO A2A</td><td class="yes">Yes</td><td>Empty <code>bearer_tokens</code> = <strong>anonymous trusted-network</strong></td></tr>
+        <tr><td>Marketplace webhook</td><td class="no">No-op</td><td>Log only; no signature verify (intentionally inert)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Provider / ops caveats for self-hosters</h3>
+    <ul class="clean">
+      <li>Default models are <strong>Qodo-flavored</strong> (<code>gpt-6.1-sol</code> / <code>gpt-6-luna</code>) — must reconfigure for true self-host.</li>
+      <li>LiteLLM handler ~4.2k LOC; pin <code>litellm==1.110.1</code>; large upgrade surface.</li>
+      <li>Explicit provider settings cover Anthropic, Gemini, Groq, DeepSeek, Ollama, OpenRouter, Bedrock/Mantle, Azure OIDC, Vertex, …</li>
+      <li>Skills are <strong>text inline only</strong> — not a tool-using agent loop.</li>
+      <li>Auto-approval is real but opt-in, host-only, and only for <code>no_concerns_found</code> + complete full review.</li>
+    </ul>
+  </section>
+
+  <section id="pragent-safety">
+    <h2>7. Safety comparison — revised</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag edge">PR-Agent wins (shipped)</span>
+        <h4>Config ACL + webhook crypto</h4>
+        <p>Host-only keys (skills.paths, push_outputs, prompt_fragments, sibling repos, system_instructions, auto-approval…). Comment args can’t flip Action fail-on-error, expand context spend, or push changelog. Jinja sandboxed. SSRF helpers. Regex time budgets. Webhook secret required on GitHub App.</p>
+      </div>
+      <div class="card">
+        <span class="tag warn">PR-Agent loses (vs Strivon lane)</span>
+        <h4>Admission / identity / fail-closed</h4>
+        <p><code>DefaultIdentityProvider</code> always ELIGIBLE. Request policy <strong>fail-open</strong> on exclusion-rule metadata errors. MOSAICO empty bearer = anonymous. Marketplace unsigned (inert but log-poisonable). Changelog push + ask_line resolve_threads are powerful write surfaces if misconfigured.</p>
+      </div>
+      <div class="card">
+        <span class="tag edge">Strivon edge (unwired)</span>
+        <h4>Runtime hostile-PR controls</h4>
+        <p>Fork hold, untrusted PR text, ask fences, write fence, actor lease, publish-intent idempotency, QuickJS code-mode. Deeper vocabulary than PR-Agent OSS — mostly not on a live path yet.</p>
+      </div>
+      <div class="card">
+        <span class="tag gap">Brand / trust awkwardness</span>
+        <h4>Qodo entanglement</h4>
+        <p>Default Qodo model IDs, marketplace route, eligibility hook shaped for commercial seats. Awkward for “air-gapped trust” positioning even when self-hosted.</p>
+      </div>
+    </div>
+    <div class="callout">
+      Fair framing: PR-Agent wins on <strong>shipped config security depth</strong> and product completeness.
+      Strivon’s lane is <strong>self-host purity + hostile-author runtime controls + operator cockpit</strong> — only after the green path ships.
+    </div>
+  </section>
+
+  <section id="improve">
+    <h2>8. What to improve and add</h2>
+    <ol class="priority">
+      <li><strong>Wire one green path:</strong> delivery → <code>insertWorkAndEnqueue</code> → <code>boss.work</code> → clone → specialist LLM → judge → <code>runReviewExecutor</code> → GitHub.</li>
+      <li><strong>Persist state:</strong> leases, quota, delivery log, review-once → Postgres (you already have the pool).</li>
+      <li><strong>Ship <code>.env.example</code></strong> and fix <code>/cancel</code> / marketing claims.</li>
+      <li><strong>Real <code>/describe</code> + <code>/ask</code></strong> model answers.</li>
+      <li><strong>Action or CLI</strong> for adoption — even thin.</li>
+      <li><strong>Token budget / large-PR strategy</strong> — borrow PR-Agent’s lessons, don’t invent from zero.</li>
+      <li><strong>Repo context</strong> (<code>AGENTS.md</code> / <code>.strivon.toml</code>).</li>
+      <li><strong>Working provider catalog</strong> + Test Connection UI.</li>
+      <li><strong>Operator dashboard</strong> (your Excalidraw plan) once events exist.</li>
+      <li><strong>Enforce safety on the live path</strong> (fork hold, fences, publish intent) — not only unit tests.</li>
+    </ol>
+  </section>
+
+  <section id="corrections">
+    <h2>9. Corrections across versions</h2>
+    <table>
+      <thead>
+        <tr><th>v1 said</th><th>v2 correction</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>~167 tests vs ~164 files</td>
+          <td>~314 <code>test(</code> counts; 164 non-test / 167 test files</td>
+        </tr>
+        <tr>
+          <td>Strivon safety ~70% edge</td>
+          <td>~55% — PR-Agent host-only security understated</td>
+        </tr>
+        <tr>
+          <td>Implied thorough PR-Agent read</td>
+          <td>Explicit: not full-repo; methods section added</td>
+        </tr>
+        <tr>
+          <td><code>/improve</code> as separate missing feature</td>
+          <td>Now an alias of review in registry</td>
+        </tr>
+        <tr>
+          <td>In-memory = leases/quota/delivery</td>
+          <td>Also review-once Set; publish intents</td>
+        </tr>
+        <tr>
+          <td>—</td>
+          <td>New: <code>delivery-work.test.ts</code> without implementation file</td>
+        </tr>
+        <tr>
+          <td>v2 PR-Agent skim</td>
+          <td>v3: full command table, deploy modes, MOSAICO/marketplace caveats, Qodo default models, skills=text-only</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    v3 · Strivon claims falsified + PR-Agent deep audit ·
+    /Users/vikas/dev/project/pra/output/strivon-vs-pr-agent.html
+  </footer>
+</div>
+</body>
+</html>

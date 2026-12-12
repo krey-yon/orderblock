@@ -1,0 +1,334 @@
+[
+  {
+    "id": "01",
+    "slug": "one-install-command",
+    "title": "Install prints your URL",
+    "oneLiner": "One install command. Stack up. Your instance URL in the terminal.",
+    "priority": "must",
+    "section": "coolify",
+    "research": {
+      "today": "Stack is docker-compose.yml + docker-compose.dev.yml (postgres, pra-web ROLE=web PORT=7224, pra-worker ROLE=worker). Dockerfile builds Node 24 image and CMD node src/app/index.ts. package.json has no install/bootstrap script. Marketing QUICKSTART is multi-step. Web logs only listening on port. Ports 127.0.0.1:7224. .env.example missing though site says cp .env.example .env.",
+      "refs": [
+        "docker-compose.yml",
+        "Dockerfile",
+        "package.json",
+        "site/src/lib/content.ts",
+        "src/app/index.ts"
+      ],
+      "competitors": "Coolify/Dokploy print control-plane URL after install; PR-Agent uses documented docker/env without that UX."
+    },
+    "architect": {
+      "approach": "Thin bootstrap script (scripts/install.sh + npm run install:stack): copy .env.example, compose up --build, wait /health, print http://127.0.0.1:7224/ and webhook URL. Wire env_file. Keep loopback bind.",
+      "pros": [
+        "Coolify one-command UX without control plane",
+        "Reuses compose + health + print:webhook",
+        "Preserves localhost bind for keys"
+      ],
+      "cons": [
+        "URL still loopback for remote",
+        "404 until admin UI (02)",
+        "Script portability"
+      ],
+      "files": [
+        "scripts/install.sh",
+        "package.json",
+        "docker-compose.yml",
+        ".env.example",
+        "site/src/lib/content.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "One command that lands you on your instance is the Coolify-feel first impression and ships as a thin shell slice with no new UI.",
+      "scope": "install.sh + npm install:stack: ensure .env, compose up --build, poll /health, print http://127.0.0.1:7224/ and webhook URL.",
+      "risks": [
+        "Printed URL is 404 until 02 lands",
+        "Loopback URL misleads remote VM operators",
+        "Docs/marketing still describe multi-step install"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Install",
+        "headline": "Your agent, on your machine.",
+        "support": "One command brings the stack up and prints the URL. Open it. You own the box.",
+        "cta": "Install Strivon"
+      },
+      "visualNotes": "CLI on cream paper feel: soft #f8f6f1 terminal chrome if shown in docs; copper #bc4724 for the clickable URL line; Geist Mono for http://127.0.0.1:7224/ and webhook path; owl + Strivon wordmark only if a docs screenshot frame wraps the terminal; no purple badges, no glow success pills.",
+      "pocSketch": "\n$ npm run install:stack\n\n  Strivon\n  ───────\n  Stack is up.\n\n  Open your instance\n  → http://127.0.0.1:7224/\n\n  Webhook (set PUBLIC_BASE_URL for GitHub)\n  → http://127.0.0.1:7224/webhooks\n"
+    },
+    "execution": {
+      "steps": [
+        "Ship install:stack that ensure .env, compose up --build, poll /health",
+        "Print Open your instance + loopback URL in Geist Mono tone",
+        "Print webhook line under it; copper emphasis only on the URL in docs screenshots",
+        "Update site QUICKSTART to one-command + printed URL language"
+      ],
+      "pocDefinition": "Fresh machine: one command → healthy stack → terminal shows a reachable instance URL.",
+      "doneWhen": "You run install and the terminal shows a URL you can open. No scavenger hunt."
+    }
+  },
+  {
+    "id": "02",
+    "slug": "create-admin-first-open",
+    "title": "Create admin on first open",
+    "oneLiner": "First open: create your admin. Not a blank health page.",
+    "priority": "must",
+    "section": "coolify",
+    "research": {
+      "today": "HTTP: /health, /ready, /webhooks only; else 404. No HTML/auth/admin. Design frame 08 shows Create Admin. site/ is marketing only.",
+      "refs": [
+        "src/app/index.ts",
+        "docs/design/README.md",
+        "docs/design/strivon-admin.excalidraw"
+      ],
+      "competitors": "Coolify forces first admin registration before dashboard."
+    },
+    "architect": {
+      "approach": "First-run gate: no admin → create-admin HTML; POST bootstrap admin + cookie session. /health and /webhooks stay open. Coolify force-registration pattern.",
+      "pros": [
+        "Fixes blank first open",
+        "Aligns Excalidraw Admin-first",
+        "Unblocks wizard"
+      ],
+      "cons": [
+        "Auth/session/DB debt",
+        "New HTML rendering in API process",
+        "Must exclude webhook from auth"
+      ],
+      "files": [
+        "src/app/index.ts",
+        "src/app/admin/",
+        "src/db/"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Without create-admin, install prints a dead URL and ownership never starts.",
+      "scope": "admins table + cookie session + GET/POST create-admin HTML + stub you're-in; leave /health and /webhooks ungated.",
+      "risks": [
+        "Auth/session/DB debt if overbuilt",
+        "Webhook accidentally gated",
+        "Stub page feels unfinished until 03"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "First run",
+        "headline": "Create your admin.",
+        "support": "This box is yours. Set the account that runs it. Webhooks stay open either way.",
+        "cta": "Create admin"
+      },
+      "visualNotes": "Full-bleed cream #f8f6f1 page; white form surface with #e3dbce hairlines; owl + Strivon wordmark top-left (admin chrome); copper #bc4724 primary button; Geist Sans labels; Geist Mono only if showing instance host; light only — no dark splash, no purple.",
+      "pocSketch": "\n┌─────────────────────────────────────────┐\n│  [owl] Strivon                          │\n│                                         │\n│  Create your admin                      │\n│  This box is yours.                     │\n│                                         │\n│  Email    ________________________      │\n│  Password ________________________      │\n│                                         │\n│  [ Create admin ]  ← copper fill        │\n└─────────────────────────────────────────┘\n"
+    },
+    "execution": {
+      "steps": [
+        "Gate / to create-admin when no admin exists",
+        "Ship cream/copper HTML form with owl wordmark + copper CTA",
+        "POST creates admin + session cookie; exclude /health and /webhooks",
+        "Land on stub You're in until wizard (03)"
+      ],
+      "pocDefinition": "Empty instance: opening / shows create-admin; after submit you are in, not on a 404.",
+      "doneWhen": "First browser open asks you to create admin. Health and webhooks still answer without login."
+    }
+  },
+  {
+    "id": "03",
+    "slug": "setup-wizard",
+    "title": "Wizard: Admin → GitHub → Keys",
+    "oneLiner": "Setup wizard: Admin → GitHub → Keys → Done. Your App. Your keys.",
+    "priority": "must",
+    "section": "coolify",
+    "research": {
+      "today": "No wizard. Excalidraw is Admin→GitHub→Keys→Done. Config is env-driven. QUICKSTART is GitHub App then .env.",
+      "refs": [
+        "docs/design/README.md",
+        "docs/design/strivon-admin.excalidraw",
+        "models.json.example"
+      ],
+      "competitors": "Coolify admin then domain/resources; Hermes key grid + test."
+    },
+    "architect": {
+      "approach": "RESOLVE: Admin → GitHub → Keys → Done (not domain-first). Optional PUBLIC_BASE_URL on GitHub step. Persist via env/secrets file. No ACME in wizard.",
+      "pros": [
+        "Matches design + Coolify admin-first",
+        "Avoids owning DNS/TLS",
+        "Thin config writes"
+      ],
+      "cons": [
+        "Conflicts with item wording domain-first",
+        "Web process writing secrets needs care",
+        "Domain still external"
+      ],
+      "files": [
+        "src/app/admin/setup/",
+        "docs/design/README.md",
+        "site/src/lib/content.ts",
+        ".env.example"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Admin→GitHub→Keys→Done, not domain-first. Thin HTML forms that persist env/secrets are the your App, your keys spine.",
+      "scope": "3-step HTML after admin: GitHub App fields, model keys, optional PUBLIC_BASE_URL; write .env/secrets; done page with webhook copy. No DNS/TLS.",
+      "risks": [
+        "Scope creep into polished credential UX",
+        "Web process writing secrets",
+        "oneLiner must drop domain-first"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Setup",
+        "headline": "Wire your App. Add your keys.",
+        "support": "Three steps. Admin first, then GitHub credentials, then model keys. Domain stays with your proxy.",
+        "cta": "Continue"
+      },
+      "visualNotes": "Coolify-style stepper on cream: step pills are plain text + copper underline for active (no glow pills); white panels; #e3dbce dividers; mono for App ID, PEM, key values; copper Continue / Save; owl chrome sticky; empty states get a soft copper wash, not illustration clutter.",
+      "pocSketch": "\n[owl] Strivon          Admin  →  GitHub  →  Keys  →  Done\n                         you      ······     ····\n\n┌─ GitHub ────────────────────────────────┐\n│  App ID          123456   (mono)        │\n│  Private key     ••••••.pem             │\n│  Webhook secret  ••••••••••             │\n│  Public URL      https://…  (optional)  │\n│                                         │\n│  [ Back ]              [ Continue ]     │\n└─────────────────────────────────────────┘\n"
+    },
+    "execution": {
+      "steps": [
+        "Rewrite all copy away from domain-first; order is Admin→GitHub→Keys→Done",
+        "Thin HTML steps that persist env/secrets; optional PUBLIC_BASE_URL on GitHub step",
+        "Keys step: provider fields in mono, copper Save",
+        "Done step hands off to copy-ready webhook (05) — no TLS UI"
+      ],
+      "pocDefinition": "After admin, three forms write config and land on Done with webhook ready to copy.",
+      "doneWhen": "You finish Admin → GitHub → Keys without a domain/TLS step and secrets stick on the VM."
+    }
+  },
+  {
+    "id": "04",
+    "slug": "custom-domain-https",
+    "title": "HTTPS stays with your proxy",
+    "oneLiner": "No TLS inside Strivon. Point Coolify, Dokploy, or Caddy at your box; set PUBLIC_BASE_URL.",
+    "priority": "later",
+    "section": "coolify",
+    "research": {
+      "today": "No proxy/ACME in compose. FAQ defers domain+cert to Dokploy/Coolify. PUBLIC_BASE_URL for webhook composition only. Loopback 7224.",
+      "refs": [
+        "docker-compose.yml",
+        "site/src/lib/content.ts",
+        "src/config/webhook-url.ts"
+      ],
+      "competitors": "Coolify/Dokploy TLS via Traefik/Caddy + Let's Encrypt."
+    },
+    "architect": {
+      "approach": "DEFER built-in TLS. Document Coolify/Dokploy/Caddy for domain+cert; set PUBLIC_BASE_URL; keep 127.0.0.1:7224. Validate https:// warning only.",
+      "pros": [
+        "Honors FAQ",
+        "Avoids second Coolify",
+        "Thin compose"
+      ],
+      "cons": [
+        "No paste-domain magic inside Strivon",
+        "PUBLIC_BASE_URL misconfig risk",
+        "Weaker on this bullet vs Coolify"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "src/config/webhook-url.ts",
+        ".env.example",
+        "scripts/install.sh"
+      ]
+    },
+    "designer": {
+      "verdict": "CUT",
+      "why": "Paste-domain HTTPS is Coolify vanity inside Strivon. Built-in TLS makes us a second control plane.",
+      "scope": "None as a product feature. Residual: FAQ tip + PUBLIC_BASE_URL https validation in 01/05.",
+      "risks": [
+        "Marketing still implies magic HTTPS",
+        "PUBLIC_BASE_URL misconfig",
+        "Weak vs Coolify on this bullet — accept it"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Docs tip",
+        "headline": "HTTPS lives on your proxy.",
+        "support": "Strivon listens on your VM. Terminate TLS with Coolify, Dokploy, or Caddy. Then set PUBLIC_BASE_URL to that https URL.",
+        "cta": "Read the tip"
+      },
+      "visualNotes": "FAQ/docs only — not an in-product feature page. Cream docs surface, white tip callout with #e3dbce border (no copper hero CTA pretending this is a product screen); mono for PUBLIC_BASE_URL=https://…; owl only in docs chrome; never a Domain + Get certificate wizard mock.",
+      "pocSketch": "\nFAQ · Domain & HTTPS\n────────────────────\nStrivon does not issue certificates.\n\n1. Put Coolify, Dokploy, or Caddy in front\n2. Terminate TLS there\n3. Set in .env:\n\n   PUBLIC_BASE_URL=https://agent.example.com\n\nGitHub needs that public https URL for webhooks.\n"
+    },
+    "execution": {
+      "steps": [
+        "CUT any in-product domain/TLS UI or paste-domain HTTPS promise",
+        "Brand an honest FAQ tip: Coolify / Dokploy / Caddy + PUBLIC_BASE_URL",
+        "Validate/warn when PUBLIC_BASE_URL is not https in install/webhook helpers",
+        "Scrub marketing that implies magic HTTPS inside Strivon"
+      ],
+      "pocDefinition": "Docs tip exists; product has zero TLS/ACME UI; PUBLIC_BASE_URL https guidance is clear.",
+      "doneWhen": "Operators know HTTPS is their proxy's job, and Strivon never pretends otherwise."
+    }
+  },
+  {
+    "id": "05",
+    "slug": "copy-webhook-url",
+    "title": "Copy-ready webhook URL",
+    "oneLiner": "Your webhook URL, ready to paste into the GitHub App. No hostname guessing.",
+    "priority": "must",
+    "section": "coolify",
+    "research": {
+      "today": "publicWebhookUrl + npm run print:webhook exist. Marketing still shows https://your-host/webhooks. Compose does not set PUBLIC_BASE_URL.",
+      "refs": [
+        "src/config/webhook-url.ts",
+        "dev/print-public-webhook-url.ts",
+        "package.json"
+      ],
+      "competitors": "Coolify exposes concrete URL after domain attach."
+    },
+    "architect": {
+      "approach": "Surface publicWebhookUrl in install stdout, wizard done copy button, print:webhook. Warn if presenting localhost to GitHub. Update marketing placeholder.",
+      "pros": [
+        "Reuses helper",
+        "Closes hostname guess gap",
+        "Works with deferred TLS"
+      ],
+      "cons": [
+        "Needs PUBLIC_BASE_URL",
+        "Needs stub admin/done UI",
+        "Docs drift until updated"
+      ],
+      "files": [
+        "src/config/webhook-url.ts",
+        "scripts/install.sh",
+        "src/app/admin/setup/",
+        "site/src/lib/content.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Copy-ready webhook is the GitHub handshake and reuses publicWebhookUrl.",
+      "scope": "Print webhook in install + print:webhook; warn on localhost; done-page copy when 03 exists; fix marketing placeholder.",
+      "risks": [
+        "Useless without PUBLIC_BASE_URL",
+        "Localhost fallback looks done but fails GitHub",
+        "Done UI blocked until 03"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "GitHub",
+        "headline": "Your webhook URL.",
+        "support": "Copy it into the GitHub App. Set PUBLIC_BASE_URL if you are not on localhost.",
+        "cta": "Copy URL"
+      },
+      "visualNotes": "White row on cream; Geist Mono URL; copper Copy button; soft warn text (#9a6700) if URL is localhost; owl chrome on done page; never a placeholder your-host string in product or marketing once this ships.",
+      "pocSketch": "\nDone. Your agent is wired.\n\nWebhook URL\n┌──────────────────────────────────────────────┐\n│ https://agent.example.com/webhooks    [Copy] │\n└──────────────────────────────────────────────┘\n  copper CTA → Copy URL\n\n$ npm run install:stack\n  Webhook → https://agent.example.com/webhooks\n"
+    },
+    "execution": {
+      "steps": [
+        "Print concrete webhook from publicWebhookUrl in install stdout",
+        "Done page (03): mono URL + copper Copy; warn if localhost",
+        "Keep print:webhook CLI; kill marketing https://your-host/webhooks placeholder",
+        "Point operators to PUBLIC_BASE_URL tip (04) when URL is still loopback"
+      ],
+      "pocDefinition": "Install and Done both show a real webhook URL you can paste into GitHub in one click.",
+      "doneWhen": "You never guess the hostname — the URL is on screen and copyable."
+    }
+  }
+]

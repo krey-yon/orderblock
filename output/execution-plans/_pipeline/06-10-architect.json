@@ -1,0 +1,46 @@
+{
+  "batch": "06-10",
+  "role": "architect",
+  "items": [
+    {
+      "id": "06",
+      "approach": "Ship GitHub credentials via wizard 03 env/secrets-file writes. No separate Settings CRUD UI in PoC. Frame 07 documents vars; runtime reads process.env.",
+      "pros": ["Matches env-over-DB PoC", "Zero extra UI if wizard owns paste", "Rotate via file + restart"],
+      "cons": ["No in-app reconfigure without wizard/SSH", "Multi-tenant out of scope", "Docs must match wizard fields"],
+      "files": ["docs/design", ".env.example", "wizard GitHub write path from 03"],
+      "pocShape": "Wizard GitHub step pastes App ID/PEM/secret to .env; no credential CRUD API."
+    },
+    {
+      "id": "07",
+      "approach": "Curated providers (OpenAI, Anthropic, Google, …) + Custom OpenAI-compatible. Persist via env/secrets. Test connection = thin ping endpoint. Do not ship full Hermes catalog.",
+      "pros": ["Tiny surface", "Custom covers edge cases", "No dead catalog sync"],
+      "cons": ["Operators must know model ids", "Curated list goes stale", "Custom is footgun without validation"],
+      "files": ["models.json.example", "admin/wizard model-provider UI", "runtime LLM config reader"],
+      "pocShape": "Curated + Custom form; Test pings provider; write env/secrets; no Hermes catalog loader."
+    },
+    {
+      "id": "08",
+      "approach": "Wire selectPrimary/selectFallback. UI: primary dropdown only from 07 set. Fallback env/default, no fallback picker in PoC.",
+      "pros": ["Reuses helpers", "Thin UI", "Fallback testable without screens"],
+      "cons": ["Fallback opacity", "Adapter work if config shape differs", "Single primary weak for multi-role"],
+      "files": ["src/agent/primary-model.ts", "src/agent/fallback-model.ts", "admin primary dropdown"],
+      "pocShape": "Primary dropdown → env; inference via selectPrimary; selectFallback internal only."
+    },
+    {
+      "id": "09",
+      "approach": "Keep /health + /ready. No worker HTTP, no Instance page in PoC. Document compose checks for worker. Tidy or doc workerHealth.",
+      "pros": ["Honest ops", "Avoids Coolify-lite", "Clear LB readiness contract"],
+      "cons": ["No single UI for worker up", "Dead workerHealth confuses", "No queue lag coverage"],
+      "files": ["src/app/index.ts", "src/work/worker-health.ts", "ops runbook"],
+      "pocShape": "Docs: curl /health+/ready; worker via compose ps; no Instance page."
+    },
+    {
+      "id": "10",
+      "approach": "CUT in-app docker.sock. GO thin host script + docs (compose restart). Prefer external orchestrator later, never sock in-app.",
+      "pros": ["No privilege blast radius", "Enough for PoC", "Keeps product ≠ control plane"],
+      "cons": ["No one-click from Admin", "Needs shell/host", "Script drift"],
+      "files": ["docs/ops/restart.md", "scripts/restart-stack.sh"],
+      "pocShape": "GO script+docs; CUT docker.sock UI."
+    }
+  ]
+}

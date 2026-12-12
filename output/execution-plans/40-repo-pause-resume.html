@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>40 · Pause — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./39-pr-findings-pages.html">← prev</a>
+      ·
+      <a href="./41-fork-hold.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 40</p>
+  <h1>Pause — not yet</h1>
+  <p class="lede">HOLD. Pause/resume waits on Repos console. Until then host FEATURE_REVIEW=manual|off is the stop.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Design frame 04 Repos sketches pause. Code has installationId + lease resume-intent (idempotency), not operator pause.</p>
+    <ul><li>docs/design/README.md</li><li>src/github/auth/installation-token.ts</li><li>src/lease/resume-intent.ts</li></ul>
+    <p><strong>Prior art:</strong> Coolify-style dashboard; design Repos frame; FEATURE_* host kill-switch</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD until a Repos console exists (design frame 04) and 39 PR list (or installation inventory) lands. Then thin GO: repo_settings table keyed by installation_id+owner/repo with paused boolean; webhook dispatch short-circuits enqueue when paused (fail-open log); admin Repos row toggles pause/resume. Not lease resume-intent, not FEATURE_* host kill-switch, not container restart (10 CUT). GitHub installations only (35). No multi-select bulk pause theater. Until then: operators use FEATURE_REVIEW=manual/off at host level.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Avoids pause API with nowhere to click</li><li>Separates ops pause from idempotency resume-intent</li><li>Host FEATURE_* already provides emergency stop</li><li>Fits Coolify wedge without infra chrome</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No per-repo mute during noisy onboarding</li><li>Blocked on repos UI + installation listing</li><li>Webhook short-circuit must not break delivery ack</li><li>Later migration if pause belongs on installation vs repo</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/admin/repos.ts</li><li>src/db/repo-settings.ts</li><li>src/github/webhook/dispatch-webhook.ts</li><li>src/work/queue-review-opened.ts</li><li>src/github/auth/installation-token.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — Pause/resume with nowhere to click is Coolify-panel vapor. Until Repos console (frame 04) and installation inventory / 39 exist, host FEATURE_REVIEW=manual|off is the emergency stop — honest enough. Shipping a paused boolean API alone invites infra chrome we already CUT (restart) and confuses lease resume-intent.
+    </div>
+    <p><strong>PoC scope:</strong> HOLD until Repos console exists. Then thin GO: repo_settings (installation_id+owner/repo) paused boolean; webhook dispatch acks but skips enqueue when paused; Repos row Pause/Resume only — no bulk multi-select, not lease resume-intent, not FEATURE_* host kill-switch, not container restart (10 CUT). GitHub installations only (35). Until then: operators use FEATURE_REVIEW=manual/off at host level.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Noisy onboarding has no per-repo mute — accept until Repos lands</li><li>Blocked on repos UI + installation listing</li><li>Webhook short-circuit must still ack delivery</li><li>Later ambiguity: pause on installation vs repo</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> Per-repo pause is not yet.</p>
+    <p><strong>Support:</strong> No Pause button without a Repos surface. Use FEATURE_REVIEW=manual or off on the host for now. We will not ship a mute API with nowhere to click.</p>
+    <p><strong>CTA:</strong> Hold</p>
+    <p><strong>Visual:</strong> Honest HOLD absence like 32/34 — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Mono FEATURE_REVIEW=manual|off as today’s stop; owl optional; NEVER sketch Repos Pause/Resume chrome, bulk multi-select mute theater, lease resume-intent as ops pause, container restart panels (10 CUT), or Coming soon mute toggles. Brand the absence until frame 04 Repos + 39 land — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · per-repo pause
+────────────────────────────
+Status: HOLD
+
+  Pause / resume are not yet.
+
+  Today’s stop:
+    FEATURE_REVIEW=manual | off  (host)
+
+  Blocked on:
+    Repos console (frame 04)
+    installation inventory / 39
+
+  Later thin:
+    repo_settings.paused
+    webhook ack + skip enqueue
+    one row · Pause | Resume
+
+  Not lease resume-intent.
+  Not container restart.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Written design note states pause deferred; no Repos Pause chrome or paused API in PoC; operators directed to host FEATURE_*; zero fake mute-product visuals.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Record HOLD — no paused DB/API/UI until Repos console exists</p></li><li><span class="n">02</span><p>Document host FEATURE_REVIEW=manual|off as emergency stop; do not confuse with lease resume-intent</p></li><li><span class="n">03</span><p>Brand absence honestly — scrub Pause button mocks and bulk mute theater</p></li><li><span class="n">04</span><p>Later (separate): repo_settings paused + webhook skip enqueue + single-row Pause/Resume only</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Docs say not yet — and no Pause screenshot pretends you mute repos before Repos exists.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

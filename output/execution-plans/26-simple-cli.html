@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>26 · Thin CLI, same brain — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./25-github-action.html">← prev</a>
+      ·
+      <a href="./27-auto-on-pr-open.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 26</p>
+  <h1>Thin CLI, same brain</h1>
+  <p class="lede">Point at a PR URL. review, describe, or ask — same executors as your worker. No second auth story.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No package.json bin, no src/cli, no PR-URL parser. App is HTTP + worker. review|describe|ask exist as slash/work helpers only.</p>
+    <ul><li>package.json</li><li>src/app/index.ts</li><li>src/commands/slash-command.ts</li><li>src/review/review-executor.ts</li><li>src/ask/ask-executor.ts</li><li>src/describe/description-session.ts</li></ul>
+    <p><strong>Prior art:</strong> Slash parse + queue helpers; executors as library APIs a CLI could call.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Prefer thin CLI after 16–20 (esp. 18) land — not before. Add package.json bin → src/cli/pra.ts: parse github.com/owner/repo/pull/N URL + verb review|describe|ask → call the same library executors the worker uses (runReviewExecutor / description / ask). Auth: reuse the worker's GitHub App installation-token (or one env token already used by Octokit surfaces) — do not invent a second auth story, PAT-only path, or Action-shaped runner. If wiring forces a fork (CLI-only GITHUB_TOKEN path vs App JWT), HOLD and ship webhook/App only. No queue of its own for PoC: sync invoke executors (or enqueue into existing boss queues if already up). Do not market CLI until 18 posts a real review.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Same executors as webhook→worker — one product brain</li><li>Unblocks local/ops replay without GitHub Action (25 stays HOLD)</li><li>Tiny surface: URL parse + argv + shared client factory</li><li>Self-host purity: operators can run one PR without second Coolify</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Dead or fake until 18 executors are real</li><li>Auth temptation to fork App vs token — refuse that fork</li><li>Sync CLI skips delivery dedupe/lease unless it enqueues</li><li>Marketing risk if bin ships before review works</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>package.json</li><li>src/cli/pra.ts</li><li>src/cli/parse-pr-url.ts</li><li>src/review/review-executor.ts</li><li>src/ask/ask-executor.ts</li><li>src/describe/description-session.ts</li><li>src/app/worker.ts</li><li>src/github/surface/pr-mutation-surface.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Thin CLI that calls the same review/describe/ask executors as the worker is an ops replay surface, not a second runtime (unlike 25 Action). Ship only after 18 posts a real review so the bin is not marketing vapor. HOLD immediately if wiring invents a CLI-only PAT/auth fork — one App/token story or no CLI.
+    </div>
+    <p><strong>PoC scope:</strong> package.json bin → src/cli/pra.ts: parse github.com/owner/repo/pull/N + verbs review|describe|ask → same library executors the worker uses. Reuse worker GitHub App installation-token / existing Octokit env — no second auth module, no Action-shaped runner, no separate queue. Do not market CLI until 18 works. If auth forks → stop (HOLD).</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Auth temptation to fork App vs GITHUB_TOKEN — refuse or HOLD</li><li>Sync CLI bypasses delivery dedupe/lease unless it enqueues</li><li>Marketing/bin ships before 18 → fake product</li><li>Dead until 16–20 executors exist</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> CLI</p>
+    <p><strong>Headline:</strong> One PR. Same brain.</p>
+    <p><strong>Support:</strong> npx pra review &lt;url&gt; calls the library your worker already runs. App token you already have. No PAT fork. No Action runner.</p>
+    <p><strong>CTA:</strong> Wire the bin</p>
+    <p><strong>Visual:</strong> Ops replay on cream — not a second product. Geist Mono for npx pra review|describe|ask + github.com/o/r/pull/N; white terminal strip with #e3dbce hairline; copper only on the verb; owl optional in docs chrome; NEVER Action badges, marketplace cards, or a CLI settings panel. Brand thin replay after 18 works — never market the bin while review is vapor.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+npx pra review https://github.com/o/r/pull/1
+───────────────────────────────────────────
+parse URL → owner/repo/pull/N
+verb: review | describe | ask
+
+same executors as pra.review job
+  runReviewExecutor / describe / ask
+
+auth = worker App installation token
+  (or existing Octokit env — no fork)
+
+After 18 posts real findings.
+No Action. No second brain.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> npx pra review &lt;PR URL&gt; invokes the same executor as a pra.review job; describe/ask verbs work the same way; missing App/token fails clearly; no separate auth module.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Land after 18 — do not ship or market bin while review is fake</p></li><li><span class="n">02</span><p>Add package.json bin → src/cli/pra.ts + parse-pr-url for github.com/o/r/pull/N</p></li><li><span class="n">03</span><p>Map argv verbs review|describe|ask → same library executors the worker uses</p></li><li><span class="n">04</span><p>Reuse worker App/token env only — if wiring forces a CLI-only PAT fork, HOLD</p></li><li><span class="n">05</span><p>Brand as thin ops replay — scrub Action-shaped or second-runtime chrome</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You run one PR from your shell and get the same review brain as the webhook path. No auth fork. No Action cosplay.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

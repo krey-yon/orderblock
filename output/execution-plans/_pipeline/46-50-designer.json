@@ -1,0 +1,77 @@
+{
+  "batch": "46-50",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Trust closes repo-TOML and Sample-KPI lies; content before docs tooling; honesty over provider zoo and OTel theater.",
+  "items": [
+    {
+      "id": "46",
+      "verdict": "GO",
+      "why": "36's allowlist alone is soft trust: a fork can still park secrets/paths/api_base/system_instructions/push sinks next to auto.* and look 'ignored'. Host-only denylist + drop+warn is the Coolify wedge — process env owns authority; repo file never steals keys, routing, or prompts. Not a settings panel; not Dynaconf.",
+      "scope": "GO thin paired with 36: after parse, keep only auto.review|auto.describe|auto.ask; drop+warn once per other key. Explicit denylist (louder warn): secrets (*_key|*_token|*_secret|password|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths (paths|extra_config_url|structural_*|host filesystem pointers), api_base|base_url|endpoint, system_instructions|prompt_fragments, push sinks (push_outputs|webhook_url|slack|teams|discord — locks 37 CUT). Wire merge before admission; policy-snapshot records dropped key names only (never values). No REPO_HOST_ONLY_KEYS_BY_SECTION zoo, no connection-suffix auto-host-only, no triage|verify product knobs (23).",
+      "risks": [
+        "Denylist goes stale as new secret-shaped keys appear",
+        "Warn-only looks like silent ignore until ops read logs",
+        "Temptation to port full config_security.py",
+        "policy-snapshot must never echo dropped secret values"
+      ],
+      "dependsOn": ["36"],
+      "priorityNote": "must with 36 — same TOML merge; denylist is the trust latch, not a second config product"
+    },
+    {
+      "id": "47",
+      "verdict": "GO",
+      "why": "38 Sample forever is a live-path lie the day real reviews ship. Coolify-feel is install → admin → numbers that survive restart — one Postgres event stream + one KPI GET, not Grafana cosplay. Charts/OTel before durable events train distrust.",
+      "scope": "GO thin after 18 finish + 38 Sample shell: Postgres review_event append-only (work_item_id, kind=review|describe|ask, outcome=ok|fail, started_at/finished_at, finding_counts jsonb nullable, est_cost_micros nullable); write once on executor finish. GET /admin/api/kpis session-auth returning 38's shape (prsReviewed24h/7d, findingsBySeverity, queueWaitMs or null, estCost); swap mock fixture; drop Sample badge when live. Window counts via WHERE finished_at — no rollup product required. No OTel, no Prometheus /metrics, no chart library, no Instance health (09 CUT). Omit triage|verify from any command-mix (23). est_cost null if tokens unpaid — honest omit, not fake ledger.",
+      "risks": [
+        "Blocked on 16 migrations + 18 finish hook + 38 shell",
+        "Severity counts stay zero until findings persist at publish",
+        "Null est_cost / queueWait looks broken if UI insists on numbers",
+        "work_item queue wait may disagree with event latency"
+      ],
+      "dependsOn": ["16", "18", "38"],
+      "priorityNote": "next after 18+38 — one swap kills Sample; dashboard stays Postgres forever vs 48"
+    },
+    {
+      "id": "48",
+      "verdict": "CUT",
+      "why": "OTel/Grafana export is competitor-checklist theater and a second observability brain. Coolify-feel KPIs are Postgres /admin/api/kpis from 47 — not spans. Shipping SDK before demand creates half-configured exporters and couples the dashboard to telemetry we already refused. Same ruthless cut as Slack sinks (37).",
+      "scope": "CUT from PoC: no OTEL SDK/OTLP exporter, no Prometheus /metrics, no Grafana-in-app, no wiring @opentelemetry/api. Dashboard never reads spans. Site/FAQ silent or honest 'not yet' (24). Optional tidy: remove unused api dep. Re-enter later only as a new thin item after 47 green + explicit ops demand: OTEL_EXPORTER_OTLP_ENDPOINT unset=off, export review-job side channel only — KPIs stay Postgres.",
+      "risks": [
+        "Ops with existing Grafana bounce day one — accept",
+        "Unused @opentelemetry/api confuses contributors until tidy",
+        "Parity FOMO vs Prometheus checklists",
+        "Re-entry still needs discipline so 47 UI stays DB-backed"
+      ],
+      "dependsOn": [],
+      "priorityNote": "CUT — no OTel gravity; re-enter only post-47 + demand as a new thin export item"
+    },
+    {
+      "id": "49",
+      "verdict": "GO",
+      "why": "Coolify energy is one honest path: URL → create-admin → keys on this VM → webhook → /help — not an empty Docusaurus husk. Content+cheat-sheet truth lands 15+23+24; scaffolding docs tooling before screenshots is second-product waste.",
+      "scope": "GO docs/install.md + site cheat-sheet truth in one pass: install.md Coolify walk (one command → printed URL → create admin → GitHub App → keys on VM (45) → copy webhook → /help) with honest TBD screenshot slots (dashed, never fake). TLS = one proxy+PUBLIC_BASE_URL tip only (04 CUT). Site: QUICKSTART + SLASH_COMMANDS + FEATURES/examples/FAQ → /review|/describe|/ask|/help only; strip triage|verify (23); kill overclaim (24); align help-answer.ts. HOLD Docusaurus / docs portal scaffold until this content exists and screenshots are real. Read site/AGENTS.md. No restart/health install chrome (09/10 CUT).",
+      "risks": [
+        "Describes wizard screens still shipping (01–03/07)",
+        "site vs docs/install.md drift",
+        "TBD screenshot debt if placeholders never filled",
+        "No search/nav until later portal"
+      ],
+      "dependsOn": ["15", "23", "24", "14"],
+      "priorityNote": "GO thin content now — land 15+23+24; HOLD Docusaurus until real screenshots"
+    },
+    {
+      "id": "50",
+      "verdict": "GO",
+      "why": "models.json.example Ollama-only vs FAQ listing six brands is a marketed lie. Coolify honesty: show the 07 curated spine + Custom; narrow FAQ instead of inventing adapters. Custom covers Ollama/OpenAI-compatible without a fifth first-class brand.",
+      "scope": "GO thin example+copy only: rewrite models.json.example with openai|anthropic|google|custom stubs shaped like catalog.ts; placeholder env-ish apiKey strings; one sample model id each for 08. Narrow FAQ 'Which models…' + providers.tsx to those four — drop DeepSeek/OpenRouter/Groq/'and more' until real adapters (24). Custom documents baseUrl (Ollama at 127.0.0.1). No Hermes loader, no Test-ping (07), no selectPrimary wiring (08), no new provider SDKs. Keys-on-VM stays (45). Sync .env.example / install mention if they list providers.",
+      "risks": [
+        "FAQ looks smaller than competitors — accept",
+        "Groq/OpenRouter hunters bounce unless Custom note is clear",
+        "Example model ids stale",
+        "providers.tsx + FAQ + ENV must stay locked to 07"
+      ],
+      "dependsOn": ["07", "24"],
+      "priorityNote": "next thin with 07/24 — narrow marketing to curated+Custom; zero new adapters"
+    }
+  ]
+}

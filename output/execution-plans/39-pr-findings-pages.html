@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>39 · PR list — GitHub is viewer — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./38-dashboard-kpis.html">← prev</a>
+      ·
+      <a href="./40-repo-pause-resume.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 39</p>
+  <h1>PR list — GitHub is viewer</h1>
+  <p class="lede">GO thin after 18: work_item PR rows with GitHub deep links. HOLD findings page until findings persist.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Wireframes 02/03 only. Findings posted to GitHub; no persisted html_url catalog or console routes.</p>
+    <ul><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li><li>src/review/finding.ts</li><li>src/github/surface/pr-mutation-surface.ts</li></ul>
+    <p><strong>Prior art:</strong> Design nav PR/Findings; PR-Agent posts on GitHub only</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin after 18 posts real reviews. Pull requests page: list recent work_item rows (kind=review, + payload owner/repo/number/headSha/state timestamps) with deep links to https://github.com/{owner}/{repo}/pull/{n} — GitHub is the viewer, not a custom diff UI. Status from work state (queued/running/done/failed) only. Findings page: HOLD unless findings are persisted in DB at publish time; if only GitHub has the comments, do not invent a findings index — link out from the PR row instead. No severity filters, latency charts, or check-run grids in PoC. Depends on 16 work_item durability + 18 executor writing enough payload fields for list rendering. Align nav with design frames 02/03 but ship 02 first; 03 only when a findings table exists.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>work_item already is the event spine — reuse, don't dual-write</li><li>Deep links keep product GitHub-first (35/24)</li><li>Thin PR list proves console value after 18 without a findings warehouse</li><li>HOLD on findings page avoids empty/liar severity UI</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>work_item payload may lack html_url / title until 18 enriches it</li><li>Retention sweeps can empty the list — need honest empty state</li><li>Operators may expect inline finding browser (defer)</li><li>Coupled to admin shell (02/38/53)</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/admin/pull-requests.ts</li><li>src/work/work-item.ts</li><li>src/work/work-claim.ts</li><li>src/review/review-executor.ts</li><li>src/review/finding.ts</li><li>src/github/surface/pr-mutation-surface.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — A thin Pull requests list after real 18 reviews is the first honest console value: work_item rows + GitHub deep links, status from work state — GitHub remains the viewer. Findings page without persisted findings is liar UI — HOLD it. Filters/charts/check grids are panel feature creep; refuse.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin after 18: Pull requests page lists recent work_item rows (kind=review + owner/repo/number/headSha/state timestamps) with deep links to github.com/{owner}/{repo}/pull/{n}. Status = queued|running|done|failed only. HOLD Findings nav/page until findings rows persist at publish time; if only GitHub has comments, link out from the PR row. No severity filters, latency charts, or check-run grids. Honest empty state — never mock PRs. Ship frame 02 first; frame 03 only when a findings table exists.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>work_item payload may lack title/html_url until 18 enriches it</li><li>Retention sweeps empty the list — need honest empty copy</li><li>Operators expect inline finding browser — defer hard</li><li>Coupled to admin shell (02/38)</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Admin</p>
+    <p><strong>Headline:</strong> Your PRs list. GitHub stays the viewer.</p>
+    <p><strong>Support:</strong> After real reviews, Pull requests shows work_item rows and opens github.com/{owner}/{repo}/pull/{n}. Findings stay out until we persist them. Empty list says empty — never fake rows.</p>
+    <p><strong>CTA:</strong> Ship PR list</p>
+    <p><strong>Visual:</strong> Coolify-feel console thin — cream list, copper on Open on GitHub, Geist Mono for owner/repo#n + queued|running|done|failed; #e3dbce row rules; owl optional; NEVER custom diff viewer, severity filter chips, latency charts, check-run grids, mock PR fixtures, or Findings nav with empty warehouse. Brand HOLD findings absence as design note until persist — light only, GitHub-first.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+/admin · Pull requests (after 18)
+─────────────────────────────────
+acme/app #42 · done · headSha…
+  → https://github.com/acme/app/pull/42
+
+status: queued | running | done | failed
+
+Findings page: HOLD
+  (until findings rows persist at publish)
+  no Findings nav · link out from PR row
+
+empty list → honest empty, not Sample PRs
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Real 18 review appears as PR row → click opens GitHub; no Findings nav until findings table exists; empty list is honest empty, never mock PRs.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>After 18, list recent work_item kind=review with owner/repo/number/headSha/state timestamps</p></li><li><span class="n">02</span><p>Deep link each row to github.com/{owner}/{repo}/pull/{n}; status from work state only</p></li><li><span class="n">03</span><p>HOLD Findings nav/page until findings persist; if only GitHub has comments, link out from the row</p></li><li><span class="n">04</span><p>Honest empty state — scrub mock PRs, severity filters, charts, and custom diff UI</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You finish a review and see that PR in admin with a working GitHub link. Findings page does not pretend to exist.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

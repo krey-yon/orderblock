@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>23 · Hide triage and verify — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./22-persist-leases-quota.html">← prev</a>
+      ·
+      <a href="./24-align-marketing.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 23</p>
+  <h1>Hide triage and verify</h1>
+  <p class="lede">Honesty cleanup — strip /triage and /verify from every public surface. Queues may stay silent; you never brand stubs.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Slash + queues include triage|verify. runStubWork throws. verify posts stub text; refuseTriagePush always refuse. Site markets triage/verify. 16–20: silent complete, unmarketed.</p>
+    <ul><li>src/work/stub-work.ts</li><li>src/work/work-definition.ts</li><li>src/verify/verification-executor.ts</li><li>src/commands/help-answer.ts</li><li>site/src/lib/content.ts</li><li>site/src/components/examples.tsx</li></ul>
+    <p><strong>Prior art:</strong> 16–20: triage|verify → silent complete, never brand.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HIDE/remove triage|verify from every public surface until real. Strip from SLASH_COMMANDS, FEATURES/examples copy, help-answer, and SlashCommandName (or keep parse accepting them but help omits — prefer remove from SlashCommandName + help so /help cannot advertise stubs). Keep workDefinitions queues + worker silent-complete no-op from 17 (UNMARKETED). Do not implement real triage/verify in this batch. refuseTriagePush / stub verify strings stay off the marketed path.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Matches 16–20 lock: silent complete, never brand</li><li>Stops shipping stub verify text and refuse-only triage as product</li><li>Narrows PoC command surface to review+describe+ask+help</li><li>Queues can remain for later without user-facing debt</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Breaking change for anyone who already typed /triage|/verify</li><li>SlashCommandName vs WorkKind drift if queues keep kinds the type drops</li><li>examples.tsx triage demo must be rewritten or deleted (pairs with 24)</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/commands/slash-command.ts</li><li>src/commands/help-answer.ts</li><li>src/commands/help-answer.test.ts</li><li>src/commands/slash-command.test.ts</li><li>site/src/lib/content.ts</li><li>site/src/components/examples.tsx</li><li>src/work/stub-work.ts</li><li>src/work/work-definition.ts</li><li>src/verify/queue-verify.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Stub triage/verify marketed as product is fake breadth. Hide them; silent queues may stay unmarketed — never brand unfinished commands.
+    </div>
+    <p><strong>PoC scope:</strong> Strip triage|verify from SLASH_COMMANDS, FEATURES, examples, help. Prefer drop from SlashCommandName + /help. Keep worker silent-complete queues if already wired. Do not implement real triage/verify now.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Breaking for anyone already typing /triage|/verify</li><li>SlashCommandName vs WorkKind drift</li><li>examples.tsx triage scenes must die with 24</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> Triage and verify stay offstage.</p>
+    <p><strong>Support:</strong> Stub paths are not product. They leave the site, examples, and /help. Silent queues can keep running — you do not market them.</p>
+    <p><strong>CTA:</strong> Hide the stubs</p>
+    <p><strong>Visual:</strong> Honesty pass parallel to 21 — cream paper; Geist Mono /triage|/verify struck with #e3dbce; copper muted on Not public; owl docs-only; white PoC command strip = review|describe|ask|help; never feature cards for triage/verify, never stub-verify screenshot, never refuse-triage as a marketed demo, never launch framing for a hide.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Honesty cleanup · triage|verify
+───────────────────────────────
+Public:
+  /review  /describe  /ask  /help
+
+Not on site · not in /help · not in examples
+
+Worker (unmarketed):
+  pra.triage  → silent complete
+  pra.verify  → silent complete
+
+Not a launch. Stubs leave the stage.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> /help and site slash lists are /review /describe /ask /help only; examples drop triage demos; queues may silent-complete with zero marketed mention.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Strip triage|verify from SLASH_COMMANDS, FEATURES, examples, help-answer</p></li><li><span class="n">02</span><p>Prefer drop from SlashCommandName so /help cannot advertise stubs</p></li><li><span class="n">03</span><p>Keep workDefinitions + silent-complete from 17 — never brand them</p></li><li><span class="n">04</span><p>Brand as honesty hide — no Coming soon triage cards</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You cannot find triage or verify on the homepage, examples, or /help. Stub breadth is gone.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

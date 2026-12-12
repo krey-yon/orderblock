@@ -1,0 +1,51 @@
+{
+  "batch": "26-30",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "26",
+      "oneLiner": "Simple CLI: point at a PR URL and run review / describe / ask.",
+      "today": "No package.json bin, no src/cli, no PR-URL parser. App is HTTP + worker. review|describe|ask exist as slash/work helpers only.",
+      "gaps": ["No bin/CLI", "No PR URL parse", "No argv surface", "CLI needs auth separate from webhook", "Executors still need 16–18"],
+      "keyFiles": ["package.json", "src/app/index.ts", "src/commands/slash-command.ts", "src/review/review-executor.ts", "src/ask/ask-executor.ts", "src/describe/description-session.ts"],
+      "priorArt": "Slash parse + queue helpers; executors as library APIs a CLI could call.",
+      "constraints": ["Depends on 16–20", "1-specialist PoC", "25 HOLD Action", "Reuse slash verbs"]
+    },
+    {
+      "id": "27",
+      "oneLiner": "Auto-run on PR open (and optional re-run on new commits).",
+      "today": "queueReviewFromOpenedPullRequest only on opened; synchronize returns null. Cadence/once-per-head unwired. Webhook still 202-drop.",
+      "gaps": ["acceptWebhook never enqueues", "No synchronize→review path", "Cadence unwired", "No auto-on-open flag wiring", "Delivery unwired (16)"],
+      "keyFiles": ["src/work/queue-review-opened.ts", "src/review/pull-request-lifecycle.ts", "src/review/review-cadence.ts", "src/review/review-once.ts", "src/app/index.ts"],
+      "priorArt": "Opened helper + cadence stubs; verify sync pattern; pr-agent auto pr_actions.",
+      "constraints": ["After 16–17", "Opened default; sync opt-in", "Closed refuse", "Webhook/App only", "Dedupe deliveryId/headSha"]
+    },
+    {
+      "id": "28",
+      "oneLiner": "Incremental review — only look at what changed since last time.",
+      "today": "reviewOncePerHead is process Set. finding-history in-memory; table dropped. previous-summary only appends prior URL. No last-reviewed-sha store.",
+      "gaps": ["No persisted last-review sha", "No diff-since-last", "once-per-head not durable", "No finding_history store", "previous-summary unused in product"],
+      "keyFiles": ["src/review/review-once.ts", "src/review/finding-history.ts", "src/review/previous-summary.ts", "src/review/finding-diff.ts"],
+      "priorArt": "In-memory once-per-head; pr-agent /review -i incremental.",
+      "constraints": ["Needs 27 sync", "Prefer GitHub identity over DB history", "Incremental ≠ full verdict", "Shared persistence"]
+    },
+    {
+      "id": "29",
+      "oneLiner": "Smart handling of huge PRs so they do not blow the model context.",
+      "today": "budgetReviewByDiffSize covers first N paths + partial sentence. Unused by executor. No patch-byte/token input guard or ignore globs.",
+      "gaps": ["review-budget unused", "No max patch bytes", "No ignore/vendor filter", "No path ranking", "Partial note not auto-published"],
+      "keyFiles": ["src/review/review-budget.ts", "src/review/review-executor.ts", "src/agent/compact-transcript.ts", "src/agent/catalog.ts"],
+      "priorArt": "Path-count budget + partialCoverageSentence; upstream ignore + compression.",
+      "constraints": ["Never silent-drop without partial note", "maxTokens ≠ input guard", "1-specialist still respects budget"]
+    },
+    {
+      "id": "30",
+      "oneLiner": "Read AGENTS.md / project rules from the repo before reviewing.",
+      "today": "loadTrustedAgentInstructions allowlists AGENTS.md|CLAUDE.md|AGENT.md. readRepoPolicyRules for .pr-agent/. No fetch/inject into prompts. Test-only callers.",
+      "gaps": ["No Contents/API or clone read", "Loaders unused outside tests", "Not in specialist prompts", "No max-lines", "Root-only names"],
+      "keyFiles": ["src/review/agent-instructions.ts", "src/review/policy-snapshot.ts", "src/review/orchestrator-prompt.ts", "src/agent/workspace-clone.ts"],
+      "priorArt": "Trusted-name allowlist; pr-agent repo_context_files default AGENTS.md.",
+      "constraints": ["Read base/default branch not untrusted head alone", "Bodies as data", "Pair with 18", "Tight allowlist"]
+    }
+  ]
+}

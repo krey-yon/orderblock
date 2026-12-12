@@ -1,0 +1,51 @@
+{
+  "batch": "56-60",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "56",
+      "oneLiner": "Warm paper / copper brand already feels more product than PR-Agent’s docs-first look.",
+      "today": "Site ships cream #f8f6f1 / copper #bc4724 / Geist / owl. Marketing is product homepage. Admin chrome absent.",
+      "gaps": ["Brand not on live /admin (53)", "Console Excalidraw-only", "Risk of second palette"],
+      "keyFiles": ["site/src/app/globals.css", "docs/design/README.md", "site/public/logo-owl.webp"],
+      "priorArt": "Site @theme; design warm-paper/copper; vs-pr-agent; PR-Agent docs-first",
+      "constraints": ["edge forever", "light only", "Reuse tokens into 53", "No purple/dark"]
+    },
+    {
+      "id": "57",
+      "oneLiner": "Specialist → judge review design (correctness, security, quality, tests) is a real differentiator once wired.",
+      "today": "Prompts + orchestrateReports + admitSpecialistExecute exist. openPiSession unused outside tests. Executor takes pre-baked findings.",
+      "gaps": ["Prompts unused by worker", "openPiSession unused in prod", "No multi-specialist→judge", "No finding JSON parse", "orchestrateReports not severity-aware"],
+      "keyFiles": ["src/review/correctness-prompt.ts", "src/review/judge-prompt.ts", "src/review/orchestrate-reports.ts", "src/agent/session.ts", "src/agent/specialist-limit.ts"],
+      "priorArt": "18 GO 1-specialist first; vs-pr-agent Edge; PR-Agent single reviewer",
+      "constraints": ["18 1-specialist first", "multi later", "Check never gates", "Reuse publishWithIntent"]
+    },
+    {
+      "id": "58",
+      "oneLiner": "Coolify + Hermes-style console plan is the wedge PR-Agent never built.",
+      "today": "Design pack Coolify+Hermes. HTTP = webhook/health/ready. No admin app. PR-Agent has Prometheus not cockpit.",
+      "gaps": ["No admin/", "No create-admin", "No Keys Test ping", "Hermes full catalog must stay out", "Console design-only"],
+      "keyFiles": ["docs/design/README.md", "docs/design/strivon-admin.excalidraw", "src/app/index.ts"],
+      "priorArt": "Coolify URL→admin; Hermes mask+test; 53 shell; 07 curated keys",
+      "constraints": ["53 thin shell", "Not second Coolify", "07 curated not full catalog", "CUT Findings/Repos/invite/health"]
+    },
+    {
+      "id": "59",
+      "oneLiner": "Dense unit tests on building blocks — finish the glue, keep the discipline.",
+      "today": "~167 *.test.ts / ~314 test() cases. Blocks unit-tested; live glue missing. vitest only.",
+      "gaps": ["No stub smoke (54)", "Unused blocks still pass", "No CI latch on publish", "Worker/session unwired"],
+      "keyFiles": ["package.json", "src/review/*.test.ts", "src/agent/*.test.ts", "src/app/worker.ts"],
+      "priorArt": "vs-pr-agent unit edge; 54 MUST smoke",
+      "constraints": ["54 must", "Keep unit discipline", "Glue > more unit zoo"]
+    },
+    {
+      "id": "60",
+      "oneLiner": "/triage and /verify as product ideas — unique if you ship them for real.",
+      "today": "Still advertised on site/help. Stub throws / stub verify text. 23 HIDE plan.",
+      "gaps": ["No real triage", "Verify stub", "Marketed while unfinished", "Unique only after real ship", "/help/site not honesty-cleaned"],
+      "keyFiles": ["src/commands/help-answer.ts", "src/work/stub-work.ts", "src/verify/verification-executor.ts", "site/src/lib/content.ts"],
+      "priorArt": "23 HIDE; silent queues OK; design KPI still lists them",
+      "constraints": ["23 HIDE first", "60 = future real ship", "Never brand stubs"]
+    }
+  ]
+}

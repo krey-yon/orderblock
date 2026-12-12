@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>02 · Create admin on first open — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./01-one-install-command.html">← prev</a>
+      ·
+      <a href="./03-setup-wizard.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 02</p>
+  <h1>Create admin on first open</h1>
+  <p class="lede">First open: create your admin. Not a blank health page.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>HTTP: /health, /ready, /webhooks only; else 404. No HTML/auth/admin. Design frame 08 shows Create Admin. site/ is marketing only.</p>
+    <ul><li>src/app/index.ts</li><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li></ul>
+    <p><strong>Prior art:</strong> Coolify forces first admin registration before dashboard.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>First-run gate: no admin → create-admin HTML; POST bootstrap admin + cookie session. /health and /webhooks stay open. Coolify force-registration pattern.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Fixes blank first open</li><li>Aligns Excalidraw Admin-first</li><li>Unblocks wizard</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Auth/session/DB debt</li><li>New HTML rendering in API process</li><li>Must exclude webhook from auth</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/index.ts</li><li>src/app/admin/</li><li>src/db/</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Without create-admin, install prints a dead URL and ownership never starts.
+    </div>
+    <p><strong>PoC scope:</strong> admins table + cookie session + GET/POST create-admin HTML + stub you're-in; leave /health and /webhooks ungated.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Auth/session/DB debt if overbuilt</li><li>Webhook accidentally gated</li><li>Stub page feels unfinished until 03</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> First run</p>
+    <p><strong>Headline:</strong> Create your admin.</p>
+    <p><strong>Support:</strong> This box is yours. Set the account that runs it. Webhooks stay open either way.</p>
+    <p><strong>CTA:</strong> Create admin</p>
+    <p><strong>Visual:</strong> Full-bleed cream #f8f6f1 page; white form surface with #e3dbce hairlines; owl + Strivon wordmark top-left (admin chrome); copper #bc4724 primary button; Geist Sans labels; Geist Mono only if showing instance host; light only — no dark splash, no purple.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+┌─────────────────────────────────────────┐
+│  [owl] Strivon                          │
+│                                         │
+│  Create your admin                      │
+│  This box is yours.                     │
+│                                         │
+│  Email    ________________________      │
+│  Password ________________________      │
+│                                         │
+│  [ Create admin ]  ← copper fill        │
+└─────────────────────────────────────────┘
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Empty instance: opening / shows create-admin; after submit you are in, not on a 404.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Gate / to create-admin when no admin exists</p></li><li><span class="n">02</span><p>Ship cream/copper HTML form with owl wordmark + copper CTA</p></li><li><span class="n">03</span><p>POST creates admin + session cookie; exclude /health and /webhooks</p></li><li><span class="n">04</span><p>Land on stub You're in until wizard (03)</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> First browser open asks you to create admin. Health and webhooks still answer without login.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

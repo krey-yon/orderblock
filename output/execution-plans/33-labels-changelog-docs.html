@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>33 · No labels zoo — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./32-ci-failure-logs.html">← prev</a>
+      ·
+      <a href="./34-committable-suggestions.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 33</p>
+  <h1>No labels zoo</h1>
+  <p class="lede">CUT. Labels, changelog, and docs commands stay off the product. /review does not mutate labels or invent patches.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No label/changelog/docs commands. Upstream ships separate /generate_labels /update_changelog /add_docs.</p>
+    <ul><li>src/review/review-commands.ts</li><li>src/github/surface/pr-mutation-surface.ts</li></ul>
+    <p><strong>Prior art:</strong> pr-agent command_registry labels/changelog/docs</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD/CUT for PoC. Labels, changelog, and docs are competitor breadth (upstream /generate_labels /update_changelog /add_docs) — do not fold into /review and do not ship separate slash commands in the Coolify wedge. Keep marketing/FAQ silent on these (24 site truth). Re-enter only after 16–20 + 18 quality and a clear suggest-vs-apply policy; even then prefer suggest-only comments over mutating labels/files until operators ask.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Protects /review focus and 1-specialist prompt quality</li><li>Avoids suggest-vs-apply product ambiguity in PoC</li><li>No fake command surface to maintain</li><li>Site stays honest vs CodeRabbit kitchen-sink</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Feature parity gap vs pr-agent command_registry</li><li>Some ops teams want auto-labels day one</li><li>Harder to reclaim later if FAQ never mentions roadmap</li><li>Changelog/docs remain manual</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/review-commands.ts</li><li>src/commands/slash-command.ts</li><li>src/github/surface/pr-mutation-surface.ts</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Labels/changelog/docs are competitor kitchen-sink (upstream slash zoo) with zero Coolify-wedge PoC value. Shipping them forces suggest-vs-apply ambiguity and dilutes /review. FAQ stays silent — honesty over parity theater. Re-enter only on explicit operator demand after 18 quality, not as backlog gravity.
+    </div>
+    <p><strong>PoC scope:</strong> CUT from PoC: no /generate_labels, /update_changelog, /add_docs; /review must not mutate labels or emit doc/changelog patches. Keep help + FAQ silent (24). No fake command stubs to 'reclaim later'.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Parity FOMO vs CodeRabbit/pr-agent command lists</li><li>Ops who want auto-labels day one bounce — accept for wedge focus</li><li>Suggest-vs-apply policy still undefined if someone sneaks it back</li><li>Silent CUT means no roadmap tease in marketing</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> Labels and changelog stay cut.</p>
+    <p><strong>Support:</strong> You get review, describe, ask, help. We will not ship /generate_labels, /update_changelog, or /add_docs to look like a competitor list.</p>
+    <p><strong>CTA:</strong> Keep it cut</p>
+    <p><strong>Visual:</strong> Honest CUT parallel to 21/23 honesty hides — cream paper design note; Geist Mono /generate_labels|/update_changelog|/add_docs struck with #e3dbce; copper muted on Cut; owl docs-only; white PoC command strip = review|describe|ask|help; NEVER feature cards for auto-labels, changelog diffs, doc PR mocks, suggest-vs-apply toggles, or Coming soon command grids. Brand the absence. FAQ silent (24).</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · labels|changelog|docs
+───────────────────────────────────
+Status: CUT
+
+  Not shipping:
+    /generate_labels
+    /update_changelog
+    /add_docs
+
+  Public stays:
+    /review  /describe  /ask  /help
+
+  /review does not mutate labels
+  or emit doc/changelog patches.
+
+  FAQ silent. No stub commands for later.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> No /label /changelog /add_docs in help or FAQ; /review emits neither label mutations nor doc/changelog patches; zero marketed stubs.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm CUT — no slash commands, no label mutations from /review, no doc/changelog patches</p></li><li><span class="n">02</span><p>Keep help + FAQ silent (24); do not add fake stubs to reclaim later</p></li><li><span class="n">03</span><p>Brand as cut absence — scrub parity FOMO and Coming soon kitchen-sink cards</p></li><li><span class="n">04</span><p>Re-enter only on explicit operator demand after 18 quality + suggest-vs-apply policy</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You cannot find labels, changelog, or add-docs on the site or in /help. The cut stays cut — not a tease.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

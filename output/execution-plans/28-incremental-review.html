@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>28 · Last head in Postgres — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./27-auto-on-pr-open.html">← prev</a>
+      ·
+      <a href="./29-large-pr-budget.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 28</p>
+  <h1>Last head in Postgres</h1>
+  <p class="lede">Remember the last reviewed head_sha in Postgres so cadence once survives restart. Full incremental stays HOLD.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>reviewOncePerHead is process Set. finding-history in-memory; table dropped. previous-summary only appends prior URL. No last-reviewed-sha store.</p>
+    <ul><li>src/review/review-once.ts</li><li>src/review/finding-history.ts</li><li>src/review/previous-summary.ts</li><li>src/review/finding-diff.ts</li></ul>
+    <p><strong>Prior art:</strong> In-memory once-per-head; pr-agent /review -i incremental.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD full incremental (diff-since-last, finding-history resolve, /review -i style) until 27 sync is live and once-per-head is durable. Optional thin GO with 27: replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head (pull_request_key PK, head_sha, reviewed_at) — enough for cadence once + restart-safe skip; not a findings store. Do not build patch-since-sha, finding_history table, or previous-summary product wiring in this batch. Re-enter incremental later: compare last_sha→current via GitHub compare API, scope specialist to changed paths, label summary as incremental — only after sync exists.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Avoids half-baked incremental before sync even fires</li><li>Thin last-sha unblocks 27 cadence honesty across workers</li><li>Same Postgres as 16/22 — no Redis</li><li>Keeps PoC verdict quality full-PR until ready</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No competitor-style incremental until later</li><li>every_push without incremental = repeated full-cost reviews</li><li>finding-history/previous-summary stay dead code</li><li>Operators may expect sync=cheap delta — must not market that yet</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/review-once.ts</li><li>src/db/</li><li>src/review/finding-history.ts</li><li>src/review/finding-diff.ts</li><li>src/review/previous-summary.ts</li><li>src/review/review-cadence.ts</li><li>src/app/worker.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Full incremental (diff-since-last, finding-history, /review -i) is fake breadth before sync even fires — HOLD that product. Thin last-sha Postgres is required for 27 cadence honesty across restarts/workers; that thin store is GO, not incremental marketing.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin only: replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head (pull_request_key PK, head_sha, reviewed_at) for cadence once + restart-safe skip. HOLD full incremental: no patch-since-sha, no finding_history table, no previous-summary product badge, no compare-API specialist scoping in this batch. Do not market sync as cheap delta.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Operators expect sync=incremental cheap — honesty copy must not claim that</li><li>every_push without incremental = repeated full-cost reviews</li><li>finding-history/previous-summary stay dead — resist wiring as fake feature</li><li>Scope creep from thin sha into half-baked incremental</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Durability</p>
+    <p><strong>Headline:</strong> Your last head sticks.</p>
+    <p><strong>Support:</strong> Same Postgres as your jobs. Restart still skips the same head. This is not cheap delta review — that product is not yet.</p>
+    <p><strong>CTA:</strong> Persist the sha</p>
+    <p><strong>Visual:</strong> Honesty durability like 22/25 HOLD — cream paper; Geist Mono for last_reviewed_head · pull_request_key · head_sha; white thin table strip with #e3dbce rules; copper muted on Not incremental; NEVER sketch /review -i, finding-history panels, Incremental badge, compare-API delta chrome, or competitor-style only-what-changed marketing. Brand the thin store. Brand the absence of incremental.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Postgres · last_reviewed_head
+─────────────────────────────
+PK pull_request_key
+  head_sha · reviewed_at
+
+Cadence once:
+  same head after restart → skip
+
+HOLD (not this batch):
+  diff-since-last
+  finding_history
+  /review -i style product
+
+Thin fence for 27. Not incremental.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> reviewOncePerHead persists head_sha in Postgres; restart still skips the same head; no incremental summary badge; no diff-since-last product path.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head next to 16/22</p></li><li><span class="n">02</span><p>Wire 27 isFirstHead / once checks to durable head_sha across workers and restart</p></li><li><span class="n">03</span><p>HOLD full incremental — no patch-since-sha, finding_history table, or previous-summary badge</p></li><li><span class="n">04</span><p>Brand thin durability honestly — scrub any Incremental or cheap-delta marketing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You restart the box and cadence once still knows that head. Docs never claim incremental review.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

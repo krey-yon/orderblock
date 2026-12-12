@@ -1,0 +1,117 @@
+{
+  "batch": "06-10",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "06",
+      "title": "Paste your GitHub App",
+      "oneLiner": "Wizard GitHub step: paste App ID, private key, and webhook secret. Your App stays on your box.",
+      "uiCopy": {
+        "eyebrow": "GitHub",
+        "headline": "Paste your App credentials.",
+        "support": "App ID, private key, webhook secret. They write to your VM — not a Settings page.",
+        "cta": "Continue"
+      },
+      "visualNotes": "Wizard step 2 on cream #f8f6f1; white panel; #e3dbce hairlines; owl + Strivon chrome; copper underline on GitHub step; Geist Mono for App ID and PEM; copper Continue; soft confidence — no Settings CRUD mock, no purple, no glow.",
+      "pocSketch": "\n[owl] Strivon          Admin  →  GitHub  →  Keys  →  Done\n                         ····      you       ····\n\n┌─ GitHub ────────────────────────────────┐\n│  App ID          _______________ (mono) │\n│  Private key     [ paste .pem     ]     │\n│  Webhook secret  •••••••••••••••••      │\n│                                         │\n│  Your App. On your box.                 │\n│  [ Back ]              [ Continue ]     │\n└─────────────────────────────────────────┘\n",
+      "executionSteps": [
+        "Ship paste fields on wizard 03 GitHub step only — no /settings credentials page",
+        "Map App ID / PEM / webhook secret to env writes; mono inputs; copper Continue",
+        "Align copy: Your App. On your box. — never Settings or cloud vault language",
+        "Scrub any IA that implies a separate GitHub credentials screen"
+      ],
+      "pocDefinition": "Wizard GitHub step accepts App ID + PEM + webhook secret and persists them on the VM.",
+      "doneWhen": "You paste your App once in the wizard and move on. No scavenger hunt in Settings."
+    },
+    {
+      "id": "07",
+      "title": "Your keys. Test once.",
+      "oneLiner": "Wizard Keys: OpenAI, Anthropic, Google, or Custom. Mask the secret. Test ping. Your keys stay here.",
+      "uiCopy": {
+        "eyebrow": "Keys",
+        "headline": "Add your keys.",
+        "support": "OpenAI, Anthropic, Google, or a custom endpoint. Masked on screen. Test ping before you continue.",
+        "cta": "Test connection"
+      },
+      "visualNotes": "Wizard Keys on cream; white provider row (not Hermes card grid); copper radio/check for active provider; Geist Mono for key + base URL; masked ••••; copper Test connection then Continue; soft success text in copper — never purple glow pills or dark panels.",
+      "pocSketch": "\n[owl] Strivon          Admin  →  GitHub  →  Keys  →  Done\n                                              you\n\n┌─ Keys ──────────────────────────────────┐\n│  Provider                               │\n│  (•) OpenAI  ( ) Anthropic  ( ) Google  │\n│  ( ) Custom                             │\n│                                         │\n│  API key     •••••••••••••••••  (mono)  │\n│  Base URL    ________________  (custom) │\n│                                         │\n│  [ Test connection ]  ← copper          │\n│  Connected. Your keys stay on this VM.  │\n│                      [ Continue ]       │\n└─────────────────────────────────────────┘\n",
+      "executionSteps": [
+        "Curated list only: OpenAI / Anthropic / Google + Custom OpenAI-compatible",
+        "Mask key fields; copper Test connection → thin ping; then Continue",
+        "Persist via env/secrets; ownership line: Your keys stay on this VM",
+        "Cut Hermes-style full catalog vanity from UI and marketing"
+      ],
+      "pocDefinition": "Keys step saves a curated or custom key; Test ping returns a clear pass/fail before Done.",
+      "doneWhen": "You pick a provider, paste a key, test once, and the secret never leaves your box."
+    },
+    {
+      "id": "08",
+      "title": "Pick your primary model",
+      "oneLiner": "One dropdown: choose the primary model from the keys you added. Fallback stays internal.",
+      "uiCopy": {
+        "eyebrow": "Model",
+        "headline": "Pick your primary model.",
+        "support": "One choice from the models your key can reach. Strivon uses it for reviews on your box.",
+        "cta": "Save model"
+      },
+      "visualNotes": "Single white control on cream Keys/Done adjacency — one Geist Sans label + Geist Mono model id dropdown; copper Save; no fallback picker, no dual-list Hermes density, no glow selected chip; owl chrome only.",
+      "pocSketch": "\n┌─ Model ─────────────────────────────────┐\n│  Primary model                          │\n│  ┌───────────────────────────────────┐  │\n│  │ gpt-4o                        ▾ │  │\n│  └───────────────────────────────────┘  │\n│  From your OpenAI key.                  │\n│                                         │\n│                    [ Save model ]       │\n└─────────────────────────────────────────┘\n",
+      "executionSteps": [
+        "Primary dropdown only, populated from 07 provider set",
+        "Write selection to env; wire selectPrimary for inference",
+        "No fallback UI — keep selectFallback internal/default",
+        "Copy stays ownership: your model, your key, your box"
+      ],
+      "pocDefinition": "Operator picks one primary model; runtime inference uses that choice.",
+      "doneWhen": "One clear primary is selected and reviews run against it — no second picker."
+    },
+    {
+      "id": "09",
+      "title": "Health stays in the terminal",
+      "oneLiner": "No Instance health page. Check /health and /ready yourself; worker via compose ps.",
+      "uiCopy": {
+        "eyebrow": "Docs tip",
+        "headline": "Health is on the wire.",
+        "support": "curl /health and /ready. For the worker, use docker compose ps. Strivon does not ship a green dashboard.",
+        "cta": "Read the tip"
+      },
+      "visualNotes": "FAQ/ops tip only — cream docs surface, white callout, #e3dbce border; Geist Mono for curl and compose; no copper hero pretending this is a product screen; never mock an Instance health panel with fake green dots.",
+      "pocSketch": "\nFAQ · Instance health\n────────────────────\nNo Instance page in Strivon.\n\n  curl -s http://127.0.0.1:7224/health\n  curl -s http://127.0.0.1:7224/ready\n\n  docker compose ps\n\nWeb answers /health. Worker has no HTTP — use compose.\n",
+      "executionSteps": [
+        "CUT any Instance health page or aggregated status UI",
+        "Brand honest ops tip: curl /health + /ready; compose ps for worker",
+        "Scrub IA/nav that lists Instance as a product surface",
+        "Doc or tidy unused workerHealth so it does not imply a missing page"
+      ],
+      "pocDefinition": "Docs tip exists; product has zero Instance health UI; operators know the curl/compose path.",
+      "doneWhen": "You check health from the terminal, not a fake dashboard Strivon never owned."
+    },
+    {
+      "id": "10",
+      "title": "Restart from compose",
+      "oneLiner": "No panel restart. Restart the stack with docker compose — your host, your call.",
+      "uiCopy": {
+        "eyebrow": "Docs tip",
+        "headline": "Restart on your host.",
+        "support": "Strivon does not mount docker.sock. From the project directory: docker compose restart. That is the restart.",
+        "cta": "Read the tip"
+      },
+      "visualNotes": "Ops/FAQ tip only — cream paper, white tip box, mono command; copper never used as a Restart button in-product; owl in docs chrome only; never sketch a one-click Restart control in Admin.",
+      "pocSketch": "\nFAQ · Restart\n─────────────\nNo restart button in the panel.\n\n  cd /path/to/strivon\n  docker compose restart\n\nOr restart one service:\n  docker compose restart web worker\n\nYour host. Your compose. No docker.sock in the app.\n",
+      "executionSteps": [
+        "CUT in-app restart/update and any docker.sock path",
+        "Brand honest docs tip: docker compose restart from the project dir",
+        "Optional host script only if it mirrors the tip — never Admin UI",
+        "Scrub marketing that promises one-click container control"
+      ],
+      "pocDefinition": "Docs tip (and optional host script) shows compose restart; product has zero restart control plane.",
+      "doneWhen": "Operators restart from the host. The panel never pretends to be Coolify."
+    }
+  ]
+}

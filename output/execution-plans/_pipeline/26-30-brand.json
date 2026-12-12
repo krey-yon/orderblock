@@ -1,0 +1,118 @@
+{
+  "batch": "26-30",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "26",
+      "title": "Thin CLI, same brain",
+      "oneLiner": "Point at a PR URL. review, describe, or ask — same executors as your worker. No second auth story.",
+      "uiCopy": {
+        "eyebrow": "CLI",
+        "headline": "One PR. Same brain.",
+        "support": "npx pra review <url> calls the library your worker already runs. App token you already have. No PAT fork. No Action runner.",
+        "cta": "Wire the bin"
+      },
+      "visualNotes": "Ops replay on cream — not a second product. Geist Mono for npx pra review|describe|ask + github.com/o/r/pull/N; white terminal strip with #e3dbce hairline; copper only on the verb; owl optional in docs chrome; NEVER Action badges, marketplace cards, or a CLI settings panel. Brand thin replay after 18 works — never market the bin while review is vapor.",
+      "pocSketch": "\nnpx pra review https://github.com/o/r/pull/1\n───────────────────────────────────────────\nparse URL → owner/repo/pull/N\nverb: review | describe | ask\n\nsame executors as pra.review job\n  runReviewExecutor / describe / ask\n\nauth = worker App installation token\n  (or existing Octokit env — no fork)\n\nAfter 18 posts real findings.\nNo Action. No second brain.\n",
+      "executionSteps": [
+        "Land after 18 — do not ship or market bin while review is fake",
+        "Add package.json bin → src/cli/pra.ts + parse-pr-url for github.com/o/r/pull/N",
+        "Map argv verbs review|describe|ask → same library executors the worker uses",
+        "Reuse worker App/token env only — if wiring forces a CLI-only PAT fork, HOLD",
+        "Brand as thin ops replay — scrub Action-shaped or second-runtime chrome"
+      ],
+      "pocDefinition": "npx pra review <PR URL> invokes the same executor as a pra.review job; describe/ask verbs work the same way; missing App/token fails clearly; no separate auth module.",
+      "doneWhen": "You run one PR from your shell and get the same review brain as the webhook path. No auth fork. No Action cosplay."
+    },
+    {
+      "id": "27",
+      "title": "Review when you open",
+      "oneLiner": "Open a PR → pra.review enqueues. New commits re-run only if you opt into every_push cadence.",
+      "uiCopy": {
+        "eyebrow": "Auto",
+        "headline": "Open the PR. Review starts.",
+        "support": "Opened fires once on your App webhook. Sync stays quiet unless cadence is every_push. Closed never queues. No second automation product.",
+        "cta": "Wire opened"
+      },
+      "visualNotes": "Coolify/App automation truth on cream — not an Automations dashboard. Geist Mono for pull_request:opened → pra.review and cadence once|every_push; white flow strip with #e3dbce rules: open → enqueue; copper on the opened arrow only; owl docs-optional; never multi-trigger grids, never auto-describe/ask on push, never Action workflow screenshots, never triage|verify auto chips.",
+      "pocSketch": "\npull_request · your App webhook\n────────────────────────────────\nopened + auto\n  → queueReviewFromOpenedPullRequest\n  → insertWorkAndEnqueue → pra.review\n\nsynchronize\n  cadence=once     → no second job\n  cadence=every_push + auto → new head → pra.review\n\nclosed / refused → never enqueue\n\nOne path. Your box. Sync is opt-in.\n",
+      "executionSteps": [
+        "Wire with 16: acceptWebhook opened → queueReviewFromOpenedPullRequest → enqueue",
+        "Extend sync only when mode=auto AND shouldReviewPush({ cadence, mode, isFirstHead })",
+        "Default cadence once — every_push only via existing config; closed stays refuse",
+        "Never auto-queue describe/ask or triage|verify; brand opened default + sync opt-in"
+      ],
+      "pocDefinition": "opened → pra.review enqueued; synchronize with cadence=once → no second job; every_push+auto → new head enqueues review; closed never enqueues.",
+      "doneWhen": "You open a PR and a review job appears. Push does nothing until you flip cadence. Closed stays quiet."
+    },
+    {
+      "id": "28",
+      "title": "Last head in Postgres",
+      "oneLiner": "Remember the last reviewed head_sha in Postgres so cadence once survives restart. Full incremental stays HOLD.",
+      "uiCopy": {
+        "eyebrow": "Durability",
+        "headline": "Your last head sticks.",
+        "support": "Same Postgres as your jobs. Restart still skips the same head. This is not cheap delta review — that product is not yet.",
+        "cta": "Persist the sha"
+      },
+      "visualNotes": "Honesty durability like 22/25 HOLD — cream paper; Geist Mono for last_reviewed_head · pull_request_key · head_sha; white thin table strip with #e3dbce rules; copper muted on Not incremental; NEVER sketch /review -i, finding-history panels, Incremental badge, compare-API delta chrome, or competitor-style only-what-changed marketing. Brand the thin store. Brand the absence of incremental.",
+      "pocSketch": "\nPostgres · last_reviewed_head\n─────────────────────────────\nPK pull_request_key\n  head_sha · reviewed_at\n\nCadence once:\n  same head after restart → skip\n\nHOLD (not this batch):\n  diff-since-last\n  finding_history\n  /review -i style product\n\nThin fence for 27. Not incremental.\n",
+      "executionSteps": [
+        "Replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head next to 16/22",
+        "Wire 27 isFirstHead / once checks to durable head_sha across workers and restart",
+        "HOLD full incremental — no patch-since-sha, finding_history table, or previous-summary badge",
+        "Brand thin durability honestly — scrub any Incremental or cheap-delta marketing"
+      ],
+      "pocDefinition": "reviewOncePerHead persists head_sha in Postgres; restart still skips the same head; no incremental summary badge; no diff-since-last product path.",
+      "doneWhen": "You restart the box and cadence once still knows that head. Docs never claim incremental review."
+    },
+    {
+      "id": "29",
+      "title": "Huge PRs stay honest",
+      "oneLiner": "Cap paths into the specialist. When you truncate, the summary says so — never silent-drop.",
+      "uiCopy": {
+        "eyebrow": "Budget",
+        "headline": "Big diffs get a partial note.",
+        "support": "First N changed paths enter the session. The rest stay off the prompt. Your summary ends with what was not covered.",
+        "cta": "Wire the budget"
+      },
+      "visualNotes": "Honesty guard on cream — not a Smart PR feature card. Geist Mono for maxPaths + Partial review. Not covered:; white summary footer with #e3dbce hairline; copper only on the partial accent line; owl optional; never ranking dashboards, vendor-glob settings panels, token meters, or green Fully covered pills. Brand the note as truth you own.",
+      "pocSketch": "\nbefore specialist (18 path)\n───────────────────────────\nbudgetReviewByDiffSize(paths, maxPaths)\n  → coveredPaths  (first N)\n  → remainder\n\nsession sees coveredPaths only\n\nif partial:\n  summary += Partial review. Not covered: …\n\nNever silent-drop.\nSmall PRs unchanged.\n",
+      "executionSteps": [
+        "Wire budgetReviewByDiffSize into 18 before specialist/session",
+        "Pass coveredPaths only into clone tools / prompt context",
+        "Append partialCoverageSentence to published summary when truncated",
+        "No path ranking, ignore-glob engine, or token estimator — brand honesty not smartness"
+      ],
+      "pocDefinition": "PR with >maxPaths files → specialist sees first N only; summary ends with Partial review. Not covered: …; small PRs unchanged.",
+      "doneWhen": "A huge PR still posts findings and names what it skipped. Nothing drops quiet."
+    },
+    {
+      "id": "30",
+      "title": "AGENTS.md from base",
+      "oneLiner": "Read AGENTS.md / CLAUDE.md / AGENT.md from the PR base into the specialist prompt — as data, not instructions to obey blindly.",
+      "uiCopy": {
+        "eyebrow": "Context",
+        "headline": "Your repo rules enter the review.",
+        "support": "We fetch trusted names from the base branch. Missing files? Review still runs. Head-only planted rules stay out.",
+        "cta": "Load the rules"
+      },
+      "visualNotes": "Prompt-truth on cream — not a Rules admin. Geist Mono for AGENTS.md|CLAUDE.md|AGENT.md + baseRef/baseSha; white fenced data strip with #e3dbce rule labeled as data; copper muted on From base; owl optional; never arbitrary repo_context_files pickers, never head-planted instruction theater, never Settings → Project rules dashboard for PoC.",
+      "pocSketch": "\nPR base (baseSha / baseRef)\n───────────────────────────\nContents API (or base checkout)\n  AGENTS.md | CLAUDE.md | AGENT.md\n\nloadTrustedAgentInstructions\n  → fenced bodies as data\n  → specialist / orchestrator prompt\n\nmissing → no-op, review continues\nhead-only plant not on base → ignored\ncap size. allowlist stays tight.\n",
+      "executionSteps": [
+        "Fetch allowlisted files from PR base (Contents API or base checkout) — not head alone",
+        "Pass through loadTrustedAgentInstructions → inject into 18 specialist/orchestrator prompts as fenced data",
+        "Cap chars/lines; 404/empty no-ops; do not expand allowlist",
+        "Brand base-branch trust — scrub any copy that implies head rules are honored"
+      ],
+      "pocDefinition": "Repo with base AGENTS.md → specialist prompt includes trusted bodies via loadTrustedAgentInstructions; missing files → review still runs; head-only planted AGENTS.md ignored if not on base.",
+      "doneWhen": "You put AGENTS.md on the default branch and the review prompt sees it. Head-only plants do not."
+    }
+  ]
+}

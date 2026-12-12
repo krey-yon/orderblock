@@ -1,0 +1,117 @@
+{
+  "batch": "36-40",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "36",
+      "title": "Repo auto — file, not panels",
+      "oneLiner": "Host FEATURE_* first. Optional allowlisted .strivon.toml from base SHA flips auto.review / auto.describe / auto.ask only. No console toggles.",
+      "uiCopy": {
+        "eyebrow": "Policy",
+        "headline": "Your repo file sets auto — not a settings plane.",
+        "support": "Process defaults stay FEATURE_*. Put .strivon.toml on the base SHA with auto.review, auto.describe, auto.ask only. Unknown keys ignored. No triage. No verify. No admin chrome for this.",
+        "cta": "Ship allowlist TOML"
+      },
+      "visualNotes": "Coolify-feel ops without a second Coolify — cream paper + Geist Mono .strivon.toml snippet; copper muted on host FEATURE_* first; white fenced allowlist strip (auto.review|auto.describe|auto.ask) with #e3dbce rule; owl optional in docs chrome; NEVER console FEATURE toggles, pr_actions zoos, triage|verify keys, secret/path overrides, or Settings → Repo Auto panels. Brand file-in-repo ownership on cream light only.",
+      "pocSketch": "\nHost · FEATURE_REVIEW=auto\n──────────────────────────\n.strivon.toml @ base SHA (not head)\n\n  [auto]\n  review  = false\n  describe = true\n  ask     = off\n\nallowlist only · unknown keys ignore+log\nmerge: FEATURE_* first → repo may flip those three\n\nopened + sync enqueue respects file\nNo console toggles. No triage|verify.\n",
+      "executionSteps": [
+        "Document merge: host FEATURE_* process defaults; optional .strivon.toml (or .strivon/config.toml) from base SHA only",
+        "Strict allowlist auto.review / auto.describe / auto.ask (bool or off|manual|auto); unknown keys ignore+log once; reject triage|verify and secrets/paths",
+        "Wire into admission/cadence and opened+sync enqueue for review/describe/ask auto paths only; malformed TOML fail-open to host",
+        "Brand file+env PoC — scrub console toggles, apply_repo_settings zoo, and handle_pr_actions marketing"
+      ],
+      "pocDefinition": "FEATURE_REVIEW=auto + repo auto.review=false → opened does not enqueue; auto.describe with FEATURE_DESCRIBE=auto may auto; unknown TOML keys ignored; no triage/verify keys accepted; no admin toggle UI.",
+      "doneWhen": "You flip auto in .strivon.toml on the base SHA and the queue obeys. Site never sells a Repo Auto settings panel."
+    },
+    {
+      "id": "37",
+      "title": "Chat sinks — cut",
+      "oneLiner": "CUT. Publish stays GitHub-only. No Slack, Teams, or Discord fan-out in the PoC.",
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "Slack and Teams stay out.",
+        "support": "Your review lands as GitHub summary, inline, and check. We will not ship chat bots to match competitor checklists. FAQ silent or honest not yet.",
+        "cta": "Keep it cut"
+      },
+      "visualNotes": "Honest CUT absence like 33/35 — cream paper design note, #e3dbce rule, muted copper on Cut / Not yet; Geist Mono Slack · Teams · Discord struck; white strip = GitHub summary + inline + check only; owl docs-optional; NEVER Slack message mocks, Teams cards, push_outputs channel grids, doctor sink green checks, webhook Coming soon teasers, or chat-bot product chrome. Brand the absence. Light only.",
+      "pocSketch": "\nDesign note · ops fan-out\n─────────────────────────\nStatus: CUT\n\n  Not shipping:\n    Slack · Teams · Discord\n    push_outputs · per-channel formatters\n\n  Publish surface:\n    GitHub summary + inline + check\n\n  FAQ: silent or ‘not yet’\n  Later (different item): one host-only\n  webhook after GitHub publish — not now.\n",
+      "executionSteps": [
+        "Confirm CUT — no Slack/Teams/Discord adapters, no push_outputs, no doctor sink checks in src/",
+        "Keep FAQ/site silent or honest not yet (24); do not tease chat fan-out",
+        "Brand GitHub-only publish as the whole ops story — scrub competitor chat screenshots",
+        "If demand returns later: separate thin host-only webhook item — never stub sinks here"
+      ],
+      "pocDefinition": "Zero Slack/Teams/webhook sinks in product tree; review success = GitHub comment/check only; zero fake chat-product visuals in docs or site.",
+      "doneWhen": "A stranger sees one publish surface: GitHub. No chat sink screenshot pretends otherwise."
+    },
+    {
+      "id": "38",
+      "title": "Dashboard — Sample KPIs",
+      "oneLiner": "GO thin mock after create-admin. Cream Dashboard with Sample-labeled fixture — not live analytics.",
+      "uiCopy": {
+        "eyebrow": "Admin",
+        "headline": "Your first screen is a Sample dashboard.",
+        "support": "After create-admin you land on cream KPIs shaped like the future metrics API. Every number says Sample / not live. No Instance green grid. No invite theater.",
+        "cta": "Ship Sample shell"
+      },
+      "visualNotes": "Coolify URL→admin→dashboard feel without second Coolify — cream #f8f6f1 first viewport, copper #bc4724 accents on Sample / not live labels (ruthless), Geist Sans headlines + Mono for KPI keys; white metric cells with #e3dbce hairlines; owl optional in chrome; NEVER live-ops green health cards (09 CUT), invite multi-seat theater, chart zoos, OTel cockpits, or unlabeled mock numbers. Brand honest Sample fixture — light only.",
+      "pocSketch": "\n/admin · Dashboard (after create-admin)\n───────────────────────────────────────\nSample / not live\n\n  PRs reviewed   24h · 7d\n  Findings       by severity\n  Queue wait     est.\n  Est. cost      Sample\n\nfixed fixture · no DB metrics reads\nno Instance green-grid · no invite\nLater: swap for GET /admin/api/kpis (47)\n",
+      "executionSteps": [
+        "After 02 create-admin, route logged-in / to Dashboard with fixed Sample KPI fixture",
+        "Shape numbers like future metrics API; label every value Sample / not live — ruthless",
+        "No DB metrics, cost ledger, OTel, charts zoo, Instance health cards, or invite chrome",
+        "Brand Coolify-feel first-open — defer durable swap to 47; scrub live-ops pretenses"
+      ],
+      "pocDefinition": "Post create-admin, / shows Dashboard with Sample-labeled fixed KPIs; no metrics DB reads; /health unchanged; no invite or Instance green-grid.",
+      "doneWhen": "You open admin and see Sample KPIs you own — never mistakable for live ops, never a 404."
+    },
+    {
+      "id": "39",
+      "title": "PR list — GitHub is viewer",
+      "oneLiner": "GO thin after 18: work_item PR rows with GitHub deep links. HOLD findings page until findings persist.",
+      "uiCopy": {
+        "eyebrow": "Admin",
+        "headline": "Your PRs list. GitHub stays the viewer.",
+        "support": "After real reviews, Pull requests shows work_item rows and opens github.com/{owner}/{repo}/pull/{n}. Findings stay out until we persist them. Empty list says empty — never fake rows.",
+        "cta": "Ship PR list"
+      },
+      "visualNotes": "Coolify-feel console thin — cream list, copper on Open on GitHub, Geist Mono for owner/repo#n + queued|running|done|failed; #e3dbce row rules; owl optional; NEVER custom diff viewer, severity filter chips, latency charts, check-run grids, mock PR fixtures, or Findings nav with empty warehouse. Brand HOLD findings absence as design note until persist — light only, GitHub-first.",
+      "pocSketch": "\n/admin · Pull requests (after 18)\n─────────────────────────────────\nacme/app #42 · done · headSha…\n  → https://github.com/acme/app/pull/42\n\nstatus: queued | running | done | failed\n\nFindings page: HOLD\n  (until findings rows persist at publish)\n  no Findings nav · link out from PR row\n\nempty list → honest empty, not Sample PRs\n",
+      "executionSteps": [
+        "After 18, list recent work_item kind=review with owner/repo/number/headSha/state timestamps",
+        "Deep link each row to github.com/{owner}/{repo}/pull/{n}; status from work state only",
+        "HOLD Findings nav/page until findings persist; if only GitHub has comments, link out from the row",
+        "Honest empty state — scrub mock PRs, severity filters, charts, and custom diff UI"
+      ],
+      "pocDefinition": "Real 18 review appears as PR row → click opens GitHub; no Findings nav until findings table exists; empty list is honest empty, never mock PRs.",
+      "doneWhen": "You finish a review and see that PR in admin with a working GitHub link. Findings page does not pretend to exist."
+    },
+    {
+      "id": "40",
+      "title": "Pause — not yet",
+      "oneLiner": "HOLD. Pause/resume waits on Repos console. Until then host FEATURE_REVIEW=manual|off is the stop.",
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "Per-repo pause is not yet.",
+        "support": "No Pause button without a Repos surface. Use FEATURE_REVIEW=manual or off on the host for now. We will not ship a mute API with nowhere to click.",
+        "cta": "Hold"
+      },
+      "visualNotes": "Honest HOLD absence like 32/34 — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Mono FEATURE_REVIEW=manual|off as today’s stop; owl optional; NEVER sketch Repos Pause/Resume chrome, bulk multi-select mute theater, lease resume-intent as ops pause, container restart panels (10 CUT), or Coming soon mute toggles. Brand the absence until frame 04 Repos + 39 land — light only.",
+      "pocSketch": "\nDesign note · per-repo pause\n────────────────────────────\nStatus: HOLD\n\n  Pause / resume are not yet.\n\n  Today’s stop:\n    FEATURE_REVIEW=manual | off  (host)\n\n  Blocked on:\n    Repos console (frame 04)\n    installation inventory / 39\n\n  Later thin:\n    repo_settings.paused\n    webhook ack + skip enqueue\n    one row · Pause | Resume\n\n  Not lease resume-intent.\n  Not container restart.\n",
+      "executionSteps": [
+        "Record HOLD — no paused DB/API/UI until Repos console exists",
+        "Document host FEATURE_REVIEW=manual|off as emergency stop; do not confuse with lease resume-intent",
+        "Brand absence honestly — scrub Pause button mocks and bulk mute theater",
+        "Later (separate): repo_settings paused + webhook skip enqueue + single-row Pause/Resume only"
+      ],
+      "pocDefinition": "Written design note states pause deferred; no Repos Pause chrome or paused API in PoC; operators directed to host FEATURE_*; zero fake mute-product visuals.",
+      "doneWhen": "Docs say not yet — and no Pause screenshot pretends you mute repos before Repos exists."
+    }
+  ]
+}

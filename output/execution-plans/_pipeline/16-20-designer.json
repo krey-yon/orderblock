@@ -1,0 +1,74 @@
+{
+  "batch": "16-20",
+  "role": "product-designer",
+  "items": [
+    {
+      "id": "16",
+      "verdict": "GO",
+      "why": "Webhook 202-and-drop is a dead product. Durable delivery_id → enqueue is the only entry valve; Coolify install is theater without it.",
+      "scope": "acceptWebhook → X-GitHub-Delivery UPSERT → map event → insertWorkAndEnqueue(pra.{kind}); keep sync 202; dup/ignored = 202 no job. No new UI.",
+      "risks": [
+        "First real SQL tables (migration debt)",
+        "Web process needs pool+boss",
+        "Multi-replica race without unique delivery_id"
+      ],
+      "dependsOn": [],
+      "priorityNote": "keep must; serial first — nothing else matters until events become jobs"
+    },
+    {
+      "id": "17",
+      "verdict": "GO",
+      "why": "Worker that starts and waits forever is fake ops. Jobs without a claim→run→complete loop never become reviews.",
+      "scope": "boss.work on all workDefinitions queues; claim→run→complete/fail; review|describe|ask call real executors (18–20); triage|verify silent complete for PoC — do not market them.",
+      "risks": [
+        "Dead without 16",
+        "TrackedWork still memory-shaped",
+        "Silent triage|verify becomes accidental product promise",
+        "Drain mid-handler on SIGTERM"
+      ],
+      "dependsOn": ["16"],
+      "priorityNote": "keep must; serial after 16 — unblocks model path"
+    },
+    {
+      "id": "18",
+      "verdict": "GO",
+      "why": "Review is the wedge claim. Specialists/prompts/executor exist unused — shipping install polish while findings never post is product fraud.",
+      "scope": "pra.review: clone → openPiSession with 1 specialist first (not 4) → findings → runReviewExecutor summary (+inline if free). Check Run only as thin add-on; never gate first comment on Checks API.",
+      "risks": [
+        "4-specialist latency/cost kills first demo",
+        "Fragile finding JSON parse",
+        "Check Run invents surface that delays comments",
+        "Needs live GitHub App token + model keys (07/08)"
+      ],
+      "dependsOn": ["16", "17"],
+      "priorityNote": "keep must; core demo path — 1 specialist PoC, multi-specialist later (57)"
+    },
+    {
+      "id": "19",
+      "verdict": "GO",
+      "why": "Echo title/body is a fake /describe. Same session stack as 18; leaving stub live after review works makes slash commands untrustworthy.",
+      "scope": "Replace echo in runDescriptionSession with openPiSession(descriptionPrompt+diff); keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in. No new describe UX.",
+      "risks": [
+        "Title/body parse contract loosens",
+        "Thin diffSummary may under-inform without file tools",
+        "Shares model/key deps with 18"
+      ],
+      "dependsOn": ["16", "17"],
+      "priorityNote": "keep must; parallel after 17 once session pattern from 18 exists"
+    },
+    {
+      "id": "20",
+      "verdict": "GO",
+      "why": "Prompt-echo /ask is worse than missing — it looks live and returns garbage. Fence+quota already good; only the brain is fake.",
+      "scope": "Replace prompt-echo with openPiSession + read/search only; keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId. Cap tool loop; no write tools.",
+      "risks": [
+        "Unbounded tool loop cost",
+        "Ask quota/store still process-local (22)",
+        "Clone checkout required",
+        "Fence bypass if session prompt drifts"
+      ],
+      "dependsOn": ["16", "17"],
+      "priorityNote": "keep must; parallel with 19 after 17 — fence/quota stay, brain swaps"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "batch": "11-15",
+  "role": "product-designer",
+  "items": [
+    {"id":"11","verdict":"GO","why":"VM rebuild safety via host backup.sh+docs; no Backup panel.","scope":"scripts/backup.sh tar .env+models.json+pg_dump; docs/backup.md; cron tip.","risks":["Tar holds secrets","Wizard path may move","Expect one-click UI"],"dependsOn":[],"priorityNote":"keep next; host only"},
+    {"id":"12","verdict":"GO","why":"Proxy tips close TLS gap from CUT 04; content-only.","scope":"FAQ + install.md: proxy→7224 + PUBLIC_BASE_URL. No ACME.","risks":["Stale tips","Treated as playbooks","Magic HTTPS drift"],"dependsOn":["04"],"priorityNote":"later→docs-only GO"},
+    {"id":"13","verdict":"HOLD","why":"Invite before create-admin is Coolify team cosplay.","scope":"Design note only; no invite UI.","risks":["Shared password","Rework","Auth thrash"],"dependsOn":["02","03"],"priorityNote":"HOLD until post-02"},
+    {"id":"14","verdict":"GO","why":"Site already says cp .env.example .env — must ship file.","scope":".env.example with empty secrets + PUBLIC_BASE_URL tip.","risks":["Drift vs config","Placeholder fails","env_file later"],"dependsOn":[],"priorityNote":"keep must"},
+    {"id":"15","verdict":"GO","why":"Coolify energy is docs URL→admin→keys; honest TBD screenshots.","scope":"Quickstart + docs/install.md; TBD slots; no fake screenshots.","risks":["Unshipped UI","Placeholders unfinished","Drift until 01-03"],"dependsOn":["14","01","02","03"],"priorityNote":"keep next"}
+  ]
+}

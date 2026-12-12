@@ -1,0 +1,77 @@
+{
+  "batch": "56-60",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Reuse brand into the thin shell; keep the wedge as 02/03/07/53; prove glue before unit zoo; hide unfinished commands — never fake breadth or Coming soon.",
+  "items": [
+    {
+      "id": "56",
+      "verdict": "GO",
+      "why": "Warm paper + copper + owl is already the Coolify product feel vs PR-Agent docs-first. 53 must inherit the live site tokens — a second admin palette, dark mode, or purple SaaS console is a redesign we refuse. Continuity is the brand, not a polish project.",
+      "scope": "GO as brand continuity principle into 53 only — not a redesign. When admin chrome ships, copy the live site token set from site/src/app/globals.css (:root / @theme: cream #f8f6f1, copper #bc4724 / #a43b1d, warm paper grays, semantic bg/surface/line/text/accent) into src/app/admin/static CSS (or one duplicated tokens.css). Geist Sans/Mono + owl mark in top chrome; light-only forever. Site @theme is source of truth; docs/design warm-paper notes are reference. Hard forbid: second palette, dark theme, purple-indigo SaaS look, Excalidraw-only console styling that diverges from the homepage. No marketing-site build pulled into runtime for the owl asset — static copy or shared public path only. Continuity check: strip nav labels and still read as Strivon paper+copper.",
+      "risks": [
+        "HTML-in-API admin cannot import Next/Tailwind @theme — values must be duplicated",
+        "Token drift if site palette changes and admin CSS is not updated",
+        "Temptation to polish admin into a redesign while copying tokens",
+        "Owl asset path accidentally couples runtime to site build"
+      ],
+      "dependsOn": ["53"],
+      "priorityNote": "GO with 53 — token reuse only; forever no second palette / dark / purple redesign"
+    },
+    {
+      "id": "57",
+      "verdict": "HOLD",
+      "why": "Multi-specialist→judge is a real differentiator only after one specialist posts trusted findings. Shipping four-pass theater before 18 works is fake breadth — Coolify users need one honest review, not a dormant judge loop. Expand later under admitSpecialistExecute, never as marketing now.",
+      "scope": "HOLD multi-specialist→judge for PoC until 18 ships 1-specialist that posts trusted findings (inline+summary+check via publishWithIntent) proven in 54 stub smoke + real App demos. Do not wire correctness/security/quality/tests in parallel; do not call judge-prompt; do not severity-rank orchestrateReports yet. Keep admitSpecialistExecute as the hard cap gate (today limit=2) — never remove it. After trust: GO expand to 2–4 specialists then judge merge; raise admit cap only as needed for that fan-out, still through admitSpecialistExecute. Check conclusions never gate merge. Reuse openPiSession + existing prompts; parse findings once before orchestrateReports grows severity-aware. Site/help never claim multi-pass until expand ships (24).",
+      "risks": [
+        "Competitors claim multi-pass earlier — resist checklist FOMO",
+        "Prompts/judge/orchestrate stay half-dormant until expand",
+        "Cap bump at expand must not silently become unlimited",
+        "Finding JSON parse fragility multiplies with N specialists"
+      ],
+      "dependsOn": ["18", "54"],
+      "priorityNote": "HOLD until 18 1-specialist trusted + 54 green; then expand under admitSpecialistExecute only"
+    },
+    {
+      "id": "58",
+      "verdict": "GO",
+      "why": "The wedge is Coolify URL→admin + Hermes-style curated keys — the cockpit PR-Agent never built. Naming it as a separate admin product or second Coolify (health/restart/invite) kills the story. Execute through 02/03/07/53 only.",
+      "scope": "GO as wedge principle only — not a separate product, SPA, or Coolify clone. Story executes via existing ships: 02 create-admin, 03 wizard Admin→GitHub→Keys, 07 curated Models&keys + Test ping (not Hermes catalog zoo), 53 thin shell hosting 38/39. Excalidraw Coolify+Hermes frames guide IA only — never implementation license. Ruthless cuts stay locked: no Instance health/restart chrome, no TLS-as-product, no invite/pause, no Findings until persist, no full Hermes provider grid. Demo narrative: install App → open /admin → see PRs + keys. 58 alone adds no codebase.",
+      "risks": [
+        "Principle misread as license to build Coolify clone features",
+        "Excalidraw frames over-promise chrome that must stay reference",
+        "Depends on 02/03/07/53 landing — 58 ships nothing alone",
+        "Hermes FOMO to expand key grid beyond 07 curated set"
+      ],
+      "dependsOn": ["02", "03", "07", "53"],
+      "priorityNote": "GO principle — wedge = 02/03/07/53; never second Coolify; zero new 58 surface"
+    },
+    {
+      "id": "59",
+      "verdict": "GO",
+      "why": "Dense units on building blocks are worth keeping, but green unused prompts are not product trust. Coolify-feel proof is 54 glue smoke (webhook→comment) — prioritize that latch over a unit-file zoo for unwired specialists.",
+      "scope": "GO as test discipline, not a unit-file farm. Keep the dense ~167 *.test.ts building-block coverage on review/agent/work seams — do not mass-delete. Prioritize 54 glue smoke (webhook fixture → enqueue → worker → fake model → publish recorder) as the merge gate for 16–20. New units only when a new pure function lands; refuse PRs that add unit zoo for unused specialist/judge paths while 54 is missing or red. Vitest remains the runner; CI fails on 54 before celebrating coverage %. Live GitHub smoke stays manual after stub CI is green. No Action product (25 HOLD).",
+      "risks": [
+        "Coverage % may stall while glue work dominates — accept",
+        "Stub seams can drift from production adapters",
+        "Team habit may still spam unit files for dormant prompts",
+        "54 needs Postgres/pg-boss weight units never needed"
+      ],
+      "dependsOn": ["54"],
+      "priorityNote": "GO discipline — keep units; 54 glue smoke outranks unit zoo"
+    },
+    {
+      "id": "60",
+      "verdict": "CUT",
+      "why": "Advertising /triage|/verify while stubs throw is fake breadth that erodes Coolify trust. Unique only after real preview/apply + verify exist end-to-end. Coming soon cards are worse than silence — enforce 23 HIDE now; re-enter as a new item only with real product.",
+      "scope": "CUT triage|verify as marketed PoC product. Enforce 23 HIDE now: strip /triage|/verify from help-answer, SlashCommandName (or parse-null), site content/examples, design KPI command mix — queues may remain silent-complete unmarketed. Never Coming soon teasers, never stub-branded feature copy, never placeholder admin nav or site cards. Refuse stub verify text and refuse-only triage on any public surface. PoC command spine stays review+describe+ask+help only. Re-enter later only as a new item when real triage (preview/apply fixes) and real verify ship end-to-end — never stubs as brand. Pair honesty with 23/24.",
+      "risks": [
+        "Gives up a unique wedge until real ship — accept for PoC",
+        "Anyone already typing /triage|/verify loses the path",
+        "Design KPI tables still list them until scrubbed",
+        "Re-entry pressure after competitors ship 'fix' UX theater"
+      ],
+      "dependsOn": ["23", "24"],
+      "priorityNote": "CUT marketed stubs now — enforce 23 HIDE; re-enter only with real triage+verify, never Coming soon"
+    }
+  ]
+}

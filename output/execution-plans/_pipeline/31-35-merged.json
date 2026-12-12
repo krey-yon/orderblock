@@ -1,0 +1,352 @@
+[
+  {
+    "id": "31",
+    "slug": "ticket-context",
+    "title": "Ticket from Fixes #N",
+    "oneLiner": "Parse Fixes/Closes/#N on your PR. Pull same-repo issue title+body into the specialist prompt — as data, capped.",
+    "priority": "next",
+    "section": "product",
+    "research": {
+      "today": "PR title/state/sha only — no body, closing-keyword parse, or issue fetch. Upstream has ticket_pr_compliance_check with Fixes/Closes + multi-tracker.",
+      "refs": [
+        "src/github/surface/pr-read-surface.ts",
+        "src/review/orchestrator-prompt.ts",
+        "src/review/review-budget.ts"
+      ],
+      "competitors": "pr-agent extract_ticket_links + require_ticket_analysis_review"
+    },
+    "architect": {
+      "approach": "GO thin GitHub-only ticket context — no Jira/Linear. Extend PullRequestSnapshot to carry body (from pulls.get). Parse closing keywords Fixes/Closes/Resolves (+ optional colon) and bare #N from PR body+title with a tight regex; keep only same-repo numeric issue refs (ignore external URLs and non-GitHub trackers). Cap linked issues (e.g. max 3). Fetch each via issues.get (title+body only); truncate bodies hard under review-budget alongside 29 path budget + 30 AGENTS.md. Inject a fenced Ticket context block into the single specialist prompt (18) as data, not instructions. Missing/closed/404 issues → skip that link, review still runs. Do not add ticket_compliance scoring, require_ticket gates, or multi-tracker parsers from upstream.",
+      "pros": [
+        "Cheap high-signal: most PRs already say Fixes #N",
+        "Uses existing Octokit/App auth — one new issues.get surface",
+        "Pairs with 18 so specialist sees why the change exists",
+        "GitHub-first honesty — no half-built Jira/Linear vapor"
+      ],
+      "cons": [
+        "PR body bloat / injection risk — must fence + size-cap",
+        "Cross-repo or external ticket links silently dropped",
+        "Competes with 29/30 for prompt budget",
+        "Bare #N false positives if not keyword-anchored carefully"
+      ],
+      "files": [
+        "src/github/surface/pr-read-surface.ts",
+        "src/github/surface/issue-read-surface.ts",
+        "src/review/ticket-links.ts",
+        "src/review/orchestrator-prompt.ts",
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "src/github/surface/fake-pr-surface.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "GO",
+      "why": "Fixes/Closes/#N is how real GitHub PRs declare intent — injecting same-repo issue title+body into the 18 specialist prompt is high-signal context, not a second product. Thin GitHub-only (issues.get, cap 3, hard truncate) beats fake Jira/Linear breadth and stays Coolify/App-honest.",
+      "scope": "GO thin: PR body+title closing-keyword parse (Fixes/Closes/Resolves + #N) → same-repo issues only → issues.get title+truncated body → fenced Ticket context in 18 specialist prompt under review-budget with 29/30. Missing/404/closed → skip link, review continues. No ticket_compliance scoring, require_ticket gates, or multi-tracker parsers.",
+      "risks": [
+        "Prompt injection via issue/PR bodies — must fence as data + size-cap",
+        "Competes with 29 path budget + 30 AGENTS.md for tokens",
+        "Bare #N false positives if regex not keyword-anchored",
+        "Cross-repo/external tickets silently dropped — do not fake support"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Context",
+        "headline": "Your ticket enters the review.",
+        "support": "We read Fixes/Closes/Resolves and #N from the PR. Same-repo issues only. Missing or 404? Review still runs. No Jira. No Linear.",
+        "cta": "Wire ticket context"
+      },
+      "visualNotes": "Prompt-truth on cream — parallel to 30 AGENTS.md, not a Tickets product. Geist Mono for Fixes #12 → issues.get + Ticket context; white fenced data strip with #e3dbce rule labeled as data; copper muted on From same repo; owl optional in docs chrome; NEVER Jira/Linear logos, compliance score cards, require-ticket gates, multi-tracker pickers, or Settings → Tickets. Brand thin GitHub issue context you own.",
+      "pocSketch": "\nPR body · your App\n──────────────────\nFixes #12  (Closes / Resolves / #N)\n\nsame-repo only → issues.get\n  title + truncated body\n  cap 3 · hard size under review-budget\n\nfenced Ticket context → 18 specialist\n  (data, not instructions)\n\n404 / no keyword → skip, review continues\nJira URL ignored. No compliance score.\n"
+    },
+    "execution": {
+      "steps": [
+        "Carry PR body on snapshot; parse Fixes/Closes/Resolves + keyword-anchored #N — same-repo numeric only",
+        "issues.get title+body; cap links (e.g. 3); hard-truncate under review-budget with 29/30",
+        "Inject fenced Ticket context into 18 specialist prompt as data; 404/missing → skip, review continues",
+        "Brand thin GitHub ticket context — scrub Jira/Linear, compliance scoring, require_ticket gates"
+      ],
+      "pocDefinition": "PR body 'Fixes #12' → specialist prompt includes fenced issue #12 title+truncated body; no keyword → no ticket block; 404 → review continues; external tracker URLs ignored.",
+      "doneWhen": "You write Fixes #N and the review prompt sees that issue. No keyword or bad link? Review still posts. Site never claims Jira."
+    }
+  },
+  {
+    "id": "32",
+    "slug": "ci-failure-logs",
+    "title": "CI logs — not yet",
+    "oneLiner": "HOLD. Do not dump Actions logs into the review until findings earn trust. Redaction and budget come first.",
+    "priority": "later",
+    "section": "product",
+    "research": {
+      "today": "parse check_run/workflow_run + readActionsLog 100KB exist but unused by review prompt. Upstream mostly publishes its own checks.",
+      "refs": [
+        "src/github/surface/actions-log.ts",
+        "src/github/surface/commit-checks.ts",
+        "src/github/parse/parse-check-payload.ts",
+        "src/github/webhook/dispatch-webhook.ts"
+      ],
+      "competitors": "upstream check_run stub; artifacts ci.log in prompts"
+    },
+    "architect": {
+      "approach": "Prefer HOLD until 18 review quality is real. Optional thin GO only after 18: on review start, list failed check_runs for headSha via existing readCheckRuns; for the worst/first N failures download Actions job logs → readActionsLog (100KB hard) → redactSecrets → further truncate into a CI failures prompt section under review-budget. Do not enqueue review from check_run webhooks (parse exists; leave dispatch inert for review). No verify/triage path (23). No full artifact download zoo. If thin GO ships: Actions-only, fail-open (log fetch errors → skip), heavy redaction+size cap mandatory, never dump secrets into prompts.",
+      "pros": [
+        "readActionsLog + check parse already exist — wire, don't invent",
+        "Agent can explain red builds instead of guessing",
+        "HOLD avoids noisy/secret-leaky context before findings quality",
+        "Keeps 23 triage/verify hidden"
+      ],
+      "cons": [
+        "Log download is slow, flaky, permission-sensitive",
+        "Secrets in CI logs — redaction must be ruthless or HOLD wins",
+        "Burns 29 path/token budget fast",
+        "check_run→review enqueue would fight 27/28 cadence"
+      ],
+      "files": [
+        "src/github/surface/actions-log.ts",
+        "src/github/surface/commit-checks.ts",
+        "src/log/redact.ts",
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "src/github/parse/parse-check-payload.ts",
+        "src/github/webhook/dispatch-webhook.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "HOLD",
+      "why": "CI log-into-prompt is tempting ops magic but secrets, flaky downloads, and budget burn make it dishonest before 18 findings quality is real. Prefer silence over a half-redacted log dump that trains distrust. Revisit only after reviews people trust — still Actions-only, fail-open, ruthless redaction+cap.",
+      "scope": "HOLD for PoC. Do not wire check_runs/logs into specialist prompt, do not enqueue review from check_run webhooks, do not touch 23 verify. Optional later thin: failed Actions on headSha → readActionsLog ≤100KB → redactSecrets → capped CI failures section under review-budget; fetch errors skip, review still posts.",
+      "risks": [
+        "Secrets in Actions logs if redaction is weak",
+        "Log download slow/flaky/permission-sensitive",
+        "Burns 29 budget fast vs ticket/AGENTS context",
+        "check_run enqueue would fight 27/28 cadence"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "CI logs are not yet.",
+        "support": "Failed checks stay out of the specialist prompt for now. Prove review quality first. Secrets and flaky downloads are not a feature.",
+        "cta": "Hold"
+      },
+      "visualNotes": "Honest HOLD artifact like 25 Action-not-yet — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Sans body, Mono for check_run · readActionsLog · redactSecrets; owl docs-optional; NEVER sketch red CI log panes, green check theater, workflow YAML dumps, secret-masked log screenshots as product chrome, or verify/triage chips. Brand the absence. readActionsLog may exist unused — do not market it.",
+      "pocSketch": "\nDesign note · CI into review\n────────────────────────────\nStatus: HOLD\n\n  CI logs are not yet.\n\n  Exists unused: parse check_run, readActionsLog\n  Not wired: specialist prompt, check_run enqueue\n\n  After 18 findings people trust:\n    failed Actions on head → redact + ≤100KB → optional CI block\n    fail-open. No secrets. No verify path.\n\n  Until then: silence over half-redacted dumps.\n"
+    },
+    "execution": {
+      "steps": [
+        "Record HOLD in docs/design — CI-into-prompt deferred until 18 quality",
+        "Leave check_run dispatch inert for review; do not touch 23 verify",
+        "Do not market log-into-review or sketch failed-CI product screens",
+        "Optional later thin only after redaction+cap proven: failed Actions → capped redacted snippet, fail-open"
+      ],
+      "pocDefinition": "Written design note states CI logs deferred; review prompt has no CI failures section; no check_run→review enqueue; zero fake red-build product visuals.",
+      "doneWhen": "Roadmap says not yet — and no CI-log screenshot or prompt section pretends you already ship it."
+    }
+  },
+  {
+    "id": "33",
+    "slug": "labels-changelog-docs",
+    "title": "No labels zoo",
+    "oneLiner": "CUT. Labels, changelog, and docs commands stay off the product. /review does not mutate labels or invent patches.",
+    "priority": "later",
+    "section": "product",
+    "research": {
+      "today": "No label/changelog/docs commands. Upstream ships separate /generate_labels /update_changelog /add_docs.",
+      "refs": [
+        "src/review/review-commands.ts",
+        "src/github/surface/pr-mutation-surface.ts"
+      ],
+      "competitors": "pr-agent command_registry labels/changelog/docs"
+    },
+    "architect": {
+      "approach": "HOLD/CUT for PoC. Labels, changelog, and docs are competitor breadth (upstream /generate_labels /update_changelog /add_docs) — do not fold into /review and do not ship separate slash commands in the Coolify wedge. Keep marketing/FAQ silent on these (24 site truth). Re-enter only after 16–20 + 18 quality and a clear suggest-vs-apply policy; even then prefer suggest-only comments over mutating labels/files until operators ask.",
+      "pros": [
+        "Protects /review focus and 1-specialist prompt quality",
+        "Avoids suggest-vs-apply product ambiguity in PoC",
+        "No fake command surface to maintain",
+        "Site stays honest vs CodeRabbit kitchen-sink"
+      ],
+      "cons": [
+        "Feature parity gap vs pr-agent command_registry",
+        "Some ops teams want auto-labels day one",
+        "Harder to reclaim later if FAQ never mentions roadmap",
+        "Changelog/docs remain manual"
+      ],
+      "files": [
+        "src/review/review-commands.ts",
+        "src/commands/slash-command.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "site/src/lib/content.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "CUT",
+      "why": "Labels/changelog/docs are competitor kitchen-sink (upstream slash zoo) with zero Coolify-wedge PoC value. Shipping them forces suggest-vs-apply ambiguity and dilutes /review. FAQ stays silent — honesty over parity theater. Re-enter only on explicit operator demand after 18 quality, not as backlog gravity.",
+      "scope": "CUT from PoC: no /generate_labels, /update_changelog, /add_docs; /review must not mutate labels or emit doc/changelog patches. Keep help + FAQ silent (24). No fake command stubs to 'reclaim later'.",
+      "risks": [
+        "Parity FOMO vs CodeRabbit/pr-agent command lists",
+        "Ops who want auto-labels day one bounce — accept for wedge focus",
+        "Suggest-vs-apply policy still undefined if someone sneaks it back",
+        "Silent CUT means no roadmap tease in marketing"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "Labels and changelog stay cut.",
+        "support": "You get review, describe, ask, help. We will not ship /generate_labels, /update_changelog, or /add_docs to look like a competitor list.",
+        "cta": "Keep it cut"
+      },
+      "visualNotes": "Honest CUT parallel to 21/23 honesty hides — cream paper design note; Geist Mono /generate_labels|/update_changelog|/add_docs struck with #e3dbce; copper muted on Cut; owl docs-only; white PoC command strip = review|describe|ask|help; NEVER feature cards for auto-labels, changelog diffs, doc PR mocks, suggest-vs-apply toggles, or Coming soon command grids. Brand the absence. FAQ silent (24).",
+      "pocSketch": "\nDesign note · labels|changelog|docs\n───────────────────────────────────\nStatus: CUT\n\n  Not shipping:\n    /generate_labels\n    /update_changelog\n    /add_docs\n\n  Public stays:\n    /review  /describe  /ask  /help\n\n  /review does not mutate labels\n  or emit doc/changelog patches.\n\n  FAQ silent. No stub commands for later.\n"
+    },
+    "execution": {
+      "steps": [
+        "Confirm CUT — no slash commands, no label mutations from /review, no doc/changelog patches",
+        "Keep help + FAQ silent (24); do not add fake stubs to reclaim later",
+        "Brand as cut absence — scrub parity FOMO and Coming soon kitchen-sink cards",
+        "Re-enter only on explicit operator demand after 18 quality + suggest-vs-apply policy"
+      ],
+      "pocDefinition": "No /label /changelog /add_docs in help or FAQ; /review emits neither label mutations nor doc/changelog patches; zero marketed stubs.",
+      "doneWhen": "You cannot find labels, changelog, or add-docs on the site or in /help. The cut stays cut — not a tease."
+    }
+  },
+  {
+    "id": "34",
+    "slug": "committable-suggestions",
+    "title": "Suggestions — after trust",
+    "oneLiner": "HOLD. One-click ```suggestion waits until path/line findings earn Accept. Wrong fences train regret.",
+    "priority": "later",
+    "section": "product",
+    "research": {
+      "today": "ReviewFinding has path/line/body only. Inline publisher no commit_id or ```suggestion fence. Upstream validates hunk + suggestion fences.",
+      "refs": [
+        "src/review/finding.ts",
+        "src/review/inline-comment.ts",
+        "src/github/surface/pr-mutation-surface.ts"
+      ],
+      "competitors": "pr-agent ```suggestion + validate_suggestion; GitHub create_review with commit_id"
+    },
+    "architect": {
+      "approach": "HOLD until inline findings quality is proven (18 publishing real path/line comments people trust). Then: extend ReviewFinding with optional suggestion{existing, improved} or single replacement body; publisher wraps ```suggestion fence and passes commit_id=headSha on createReview / review comments so GitHub one-click apply works. Validate suggestion applies to the file hunk at head (reject mismatched existing). No multi-file patches, no force-push apply bot. Match file at head SHA only (28 last-sha awareness). Do not ship fences on low-quality findings — that trains distrust.",
+      "pros": [
+        "One-click apply is the highest-leverage review UX after quality",
+        "GitHub-native; no custom apply API",
+        "Upstream pattern (```suggestion + validate) is proven",
+        "HOLD prevents shipping clickable wrong fixes"
+      ],
+      "cons": [
+        "Needs schema + publisher + hunk validation — not thin",
+        "Stale headSha after push orphans suggestions",
+        "Bad suggestions are worse than comments",
+        "Blocked on findings quality gate"
+      ],
+      "files": [
+        "src/review/finding.ts",
+        "src/review/inline-comment.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "src/review/review-executor.ts",
+        "src/review/summary-comment.ts"
+      ]
+    },
+    "designer": {
+      "verdict": "HOLD",
+      "why": "One-click ```suggestion is the best GitHub-native UX after quality — and the worst if findings are wrong. Shipping fences on untrusted inline comments trains Accept-and-regret. HOLD until 18 path/line findings earn trust; then suggestion is leverage, not a feature checkbox.",
+      "scope": "HOLD until inline findings quality proven. Then: ReviewFinding optional suggestion{existing,improved} → publisher wraps ```suggestion + commit_id=headSha; validate hunk match at head (28 awareness); mismatch → plain comment without fence. No multi-file patches, no apply bot, no force-push.",
+      "risks": [
+        "Clickable wrong fixes destroy trust faster than no suggestions",
+        "Stale headSha after push orphans Accept",
+        "Schema+publisher+hunk validation is not thin",
+        "Temptation to ship fences before quality gate"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "Suggestions wait on quality.",
+        "support": "Inline comments stay comments until findings are trustworthy. Then GitHub ```suggestion with commit_id at head. Not a checkbox before trust.",
+        "cta": "Hold"
+      },
+      "visualNotes": "Honest HOLD like 25/32 — cream paper design note, #e3dbce rule, muted copper on After trust; Geist Sans body, Mono for ```suggestion + commit_id=headSha; owl optional; NEVER sketch Accept suggestion UI chrome, green one-click apply demos, multi-file patch theater, apply-bot badges, or clickable fences on vapor findings. Brand the absence until quality. Then brand GitHub-native apply — not a custom apply product.",
+      "pocSketch": "\nDesign note · ```suggestion\n───────────────────────────\nStatus: HOLD\n\n  Suggestions are not yet.\n\n  Today: path / line / body comments only\n  Blocked on: 18 findings people trust\n\n  Later (GitHub-native only):\n    suggestion{existing, improved}\n    → ```suggestion + commit_id=headSha\n    hunk mismatch → plain comment, no fence\n\n  No apply bot. No force-push.\n  Wrong Accept destroys trust faster than silence.\n"
+    },
+    "execution": {
+      "steps": [
+        "Record HOLD — no suggestion fences until 18 inline findings quality gate",
+        "Do not extend ReviewFinding with suggestion fields or commit_id in PoC marketing",
+        "Brand absence honestly — scrub Accept/apply product shots and competitor suggestion demos",
+        "Later: optional suggestion → ```suggestion + headSha; validate hunk; mismatch → plain comment"
+      ],
+      "pocDefinition": "Written design note states suggestions deferred; findings publish without ```suggestion fences; no fake Accept-suggestion visuals in docs or site.",
+      "doneWhen": "Docs say after trust — and no one-click suggestion screenshot pretends you ship apply before quality."
+    }
+  },
+  {
+    "id": "35",
+    "slug": "gitlab-bitbucket-later",
+    "title": "GitHub only",
+    "oneLiner": "CUT. GitHub-first is the product. No GitLab/Bitbucket adapters. FAQ already says so — keep it.",
+    "priority": "later",
+    "section": "product",
+    "research": {
+      "today": "GitHub-only surfaces. FAQ says GitLab/Bitbucket not supported. Upstream multi-provider is reference only.",
+      "refs": [
+        "site/src/lib/content.ts",
+        "src/github/"
+      ],
+      "competitors": "pr-agent GitProvider + supported_platforms matrix"
+    },
+    "architect": {
+      "approach": "HOLD/CUT — GitHub-first is explicit product strategy for the Coolify/self-host wedge. Do not build provider interface, GitLab, or Bitbucket adapters in PoC. Keep FAQ answer honest: 'Yes, for now. GitLab and Bitbucket are not supported.' (24). Upstream multi-provider is reference-only, not a port checklist. Revisit only after GitHub App+webhook+Compose path wins operators; any future forge work starts with a thin GitProvider boundary extracted from github/ surfaces, not a parallel copy.",
+      "pros": [
+        "Focus matches Coolify/GitHub App install story",
+        "FAQ already truthful — no doc debt",
+        "Avoids half-provider abstractions before GitHub is excellent",
+        "Cuts largest scope trap in the backlog"
+      ],
+      "cons": [
+        "Leaves GitLab/Bitbucket self-hosters unserved",
+        "Later extraction of GitProvider costs a refactor",
+        "Competitors advertise multi-forge matrices",
+        "Some enterprise RFPs will bounce"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/faq.tsx",
+        "src/github/"
+      ]
+    },
+    "designer": {
+      "verdict": "CUT",
+      "why": "GitHub-first is the product, not a temporary embarrassment. GitLab/Bitbucket adapters and a GitProvider matrix are the largest scope trap and add zero Coolify/App PoC value. FAQ already honest — keep it. Competitors' multi-forge tables are breadth cosplay we refuse.",
+      "scope": "CUT: no provider interface, no GitLab/Bitbucket stubs, no forge abstraction in src/. FAQ remains 'GitLab and Bitbucket are not supported.' Upstream multi-provider is reference-only. Any future forge work starts after GitHub App+webhook+Compose wins — extract boundary then, do not pre-build it.",
+      "risks": [
+        "GitLab/Bitbucket self-hosters unserved — accepted",
+        "Later GitProvider extraction costs a refactor — pay later",
+        "Enterprise RFP multi-forge bounce — not PoC audience",
+        "Pressure to stub adapters 'for later' recreates fake breadth"
+      ]
+    },
+    "brand": {
+      "uiCopy": {
+        "eyebrow": "Design note",
+        "headline": "GitLab and Bitbucket stay out.",
+        "support": "Your install is GitHub App + Compose. We will not build a forge matrix to match competitor tables. FAQ stays honest.",
+        "cta": "Keep GitHub-first"
+      },
+      "visualNotes": "Honest CUT locked to 24 site truth — cream paper design note; Geist Mono GitLab · Bitbucket struck with #e3dbce; copper muted on GitHub-first; owl + Strivon brand the App install story; white strip = GitHub App + Compose only; NEVER multi-forge logos, supported_platforms matrices, GitProvider architecture diagrams, adapter stub screenshots, or Coming soon Bitbucket cards. Brand the absence. Upstream multi-provider is reference — not a port checklist.",
+      "pocSketch": "\nDesign note · multi-SCM\n───────────────────────\nStatus: CUT\n\n  GitHub-first is the product.\n\n  Supported: GitHub App + Compose\n  Not supported: GitLab, Bitbucket\n\n  FAQ (keep):\n    GitLab and Bitbucket are not supported.\n\n  No provider interface.\n  No adapter stubs in src/.\n  Extract a boundary later — do not pre-build it.\n"
+    },
+    "execution": {
+      "steps": [
+        "Confirm CUT — no GitProvider, no GitLab/Bitbucket stubs, no forge abstraction in src/",
+        "Keep FAQ honest (24); do not tease multi-SCM roadmap on the site",
+        "Brand GitHub App + Compose as the whole install story — scrub forge-matrix marketing",
+        "Any future forge work starts after GitHub path wins — extract boundary then, never stub now"
+      ],
+      "pocDefinition": "FAQ remains 'GitLab and Bitbucket are not supported'; product tree has no forge adapters; site/docs show GitHub App + Compose only — zero multi-SCM visuals.",
+      "doneWhen": "A stranger sees one forge: GitHub. FAQ and marketing never pretend otherwise."
+    }
+  }
+]

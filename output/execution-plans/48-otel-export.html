@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>48 · OTel / Grafana — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./47-durable-metrics.html">← prev</a>
+      ·
+      <a href="./49-docs-site.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 48</p>
+  <h1>OTel / Grafana — not yet</h1>
+  <p class="lede">CUT — no OTel/Grafana in PoC; absence note like Slack CUT. Never fake Grafana screens.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">ops</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>@opentelemetry/api dep only — unused. No SDK/OTLP/prometheus. Logging is evlog. PR-Agent has full OTEL+prometheus.</p>
+    <ul><li>package.json</li><li>src/log/log.ts</li><li>output/pr-agent-upstream/pr_agent/telemetry/</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent otlp + prometheus /metrics + Grafana OTLP env</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD/CUT until 47 ships and operators ask for Grafana. Do not wire @opentelemetry/api, do not add SDK/OTLP exporter, do not scrape KPIs from spans. When re-entered later: opt-in env only (OTEL_EXPORTER_OTLP_ENDPOINT unset = off), export spans/metrics for review jobs as a side channel — dashboard keeps reading Postgres /admin/api/kpis from 47. No in-app Grafana, no /metrics Prometheus zoo in PoC, no coupling of 38/47 UI to telemetry. Leave the unused api dep or remove it in a tidy PR — do not expand it. Site/FAQ silent or 'not yet' (24).</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Protects 47 from becoming an observability rewrite</li><li>Default-off matches self-host simplicity</li><li>Clear re-entry: OTLP endpoint env only</li><li>Avoids shipping half-configured exporters that spam errors</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Ops with existing Grafana get nothing day one</li><li>Unused @opentelemetry/api confuses contributors</li><li>Later dual path (DB KPIs + OTel) needs discipline</li><li>Competitor checklists advertise Prometheus</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>package.json</li><li>src/log/log.ts</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — OTel/Grafana export is competitor-checklist theater and a second observability brain. Coolify-feel KPIs are Postgres /admin/api/kpis from 47 — not spans. Shipping SDK before demand creates half-configured exporters and couples the dashboard to telemetry we already refused. Same ruthless cut as Slack sinks (37).
+    </div>
+    <p><strong>PoC scope:</strong> CUT from PoC: no OTEL SDK/OTLP exporter, no Prometheus /metrics, no Grafana-in-app, no wiring @opentelemetry/api. Dashboard never reads spans. Site/FAQ silent or honest 'not yet' (24). Optional tidy: remove unused api dep. Re-enter later only as a new thin item after 47 green + explicit ops demand: OTEL_EXPORTER_OTLP_ENDPOINT unset=off, export review-job side channel only — KPIs stay Postgres.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Ops with existing Grafana bounce day one — accept</li><li>Unused @opentelemetry/api confuses contributors until tidy</li><li>Parity FOMO vs Prometheus checklists</li><li>Re-entry still needs discipline so 47 UI stays DB-backed</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> Grafana is not yet.</p>
+    <p><strong>Support:</strong> Your KPIs live in Postgres on your box. We will not ship OpenTelemetry exporters or in-app Grafana to match competitor checklists. FAQ silent or honest not yet.</p>
+    <p><strong>CTA:</strong> Brand the absence</p>
+    <p><strong>Visual:</strong> Honest CUT absence like 37 Slack — cream paper design note, #e3dbce rule, muted copper on Cut / Not yet; Geist Mono OTel · OTLP · Prometheus · Grafana struck; white strip = Postgres /admin/api/kpis only (47); owl docs-optional; NEVER fake Grafana dashboards, span flame graphs, /metrics green pills, OTEL_EXPORTER Coming soon teasers, or telemetry product chrome. Brand clear not yet — never fake Grafana screens. Light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · observability export
+──────────────────────────────────
+Status: CUT
+
+  Not shipping:
+    OTel SDK / OTLP exporter
+    Prometheus /metrics
+    Grafana-in-app
+
+  KPI surface:
+    Postgres review_event
+    GET /admin/api/kpis (47)
+
+  FAQ: silent or ‘not yet’
+  Later (different item): opt-in
+  OTLP side channel after 47 green
+  — KPIs stay Postgres. Not now.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Zero OTel/Grafana product paths in PoC; dashboard reads Postgres KPIs only; site/FAQ silent or honest not yet; zero fake Grafana visuals in docs or site.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm CUT — no OTEL SDK/OTLP, no Prometheus /metrics, no Grafana-in-app, no wiring @opentelemetry/api</p></li><li><span class="n">02</span><p>Keep FAQ/site silent or honest not yet (24); do not tease Grafana screens or Coming soon exporters</p></li><li><span class="n">03</span><p>Optional tidy: remove unused @opentelemetry/api dep so contributors are not confused</p></li><li><span class="n">04</span><p>Brand the absence like 37 — scrub fake Grafana shots, span cockpits, /metrics product chrome</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Roadmap says not yet — and no Grafana screenshot or OTel install path confuses the PoC.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

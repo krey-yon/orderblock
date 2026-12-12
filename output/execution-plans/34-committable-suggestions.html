@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>34 · Suggestions — after trust — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./33-labels-changelog-docs.html">← prev</a>
+      ·
+      <a href="./35-gitlab-bitbucket-later.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 34</p>
+  <h1>Suggestions — after trust</h1>
+  <p class="lede">HOLD. One-click ```suggestion waits until path/line findings earn Accept. Wrong fences train regret.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>ReviewFinding has path/line/body only. Inline publisher no commit_id or ```suggestion fence. Upstream validates hunk + suggestion fences.</p>
+    <ul><li>src/review/finding.ts</li><li>src/review/inline-comment.ts</li><li>src/github/surface/pr-mutation-surface.ts</li></ul>
+    <p><strong>Prior art:</strong> pr-agent ```suggestion + validate_suggestion; GitHub create_review with commit_id</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD until inline findings quality is proven (18 publishing real path/line comments people trust). Then: extend ReviewFinding with optional suggestion{existing, improved} or single replacement body; publisher wraps ```suggestion fence and passes commit_id=headSha on createReview / review comments so GitHub one-click apply works. Validate suggestion applies to the file hunk at head (reject mismatched existing). No multi-file patches, no force-push apply bot. Match file at head SHA only (28 last-sha awareness). Do not ship fences on low-quality findings — that trains distrust.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>One-click apply is the highest-leverage review UX after quality</li><li>GitHub-native; no custom apply API</li><li>Upstream pattern (```suggestion + validate) is proven</li><li>HOLD prevents shipping clickable wrong fixes</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs schema + publisher + hunk validation — not thin</li><li>Stale headSha after push orphans suggestions</li><li>Bad suggestions are worse than comments</li><li>Blocked on findings quality gate</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/finding.ts</li><li>src/review/inline-comment.ts</li><li>src/github/surface/pr-mutation-surface.ts</li><li>src/review/review-executor.ts</li><li>src/review/summary-comment.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — One-click ```suggestion is the best GitHub-native UX after quality — and the worst if findings are wrong. Shipping fences on untrusted inline comments trains Accept-and-regret. HOLD until 18 path/line findings earn trust; then suggestion is leverage, not a feature checkbox.
+    </div>
+    <p><strong>PoC scope:</strong> HOLD until inline findings quality proven. Then: ReviewFinding optional suggestion{existing,improved} → publisher wraps ```suggestion + commit_id=headSha; validate hunk match at head (28 awareness); mismatch → plain comment without fence. No multi-file patches, no apply bot, no force-push.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Clickable wrong fixes destroy trust faster than no suggestions</li><li>Stale headSha after push orphans Accept</li><li>Schema+publisher+hunk validation is not thin</li><li>Temptation to ship fences before quality gate</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> Suggestions wait on quality.</p>
+    <p><strong>Support:</strong> Inline comments stay comments until findings are trustworthy. Then GitHub ```suggestion with commit_id at head. Not a checkbox before trust.</p>
+    <p><strong>CTA:</strong> Hold</p>
+    <p><strong>Visual:</strong> Honest HOLD like 25/32 — cream paper design note, #e3dbce rule, muted copper on After trust; Geist Sans body, Mono for ```suggestion + commit_id=headSha; owl optional; NEVER sketch Accept suggestion UI chrome, green one-click apply demos, multi-file patch theater, apply-bot badges, or clickable fences on vapor findings. Brand the absence until quality. Then brand GitHub-native apply — not a custom apply product.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · ```suggestion
+───────────────────────────
+Status: HOLD
+
+  Suggestions are not yet.
+
+  Today: path / line / body comments only
+  Blocked on: 18 findings people trust
+
+  Later (GitHub-native only):
+    suggestion{existing, improved}
+    → ```suggestion + commit_id=headSha
+    hunk mismatch → plain comment, no fence
+
+  No apply bot. No force-push.
+  Wrong Accept destroys trust faster than silence.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Written design note states suggestions deferred; findings publish without ```suggestion fences; no fake Accept-suggestion visuals in docs or site.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Record HOLD — no suggestion fences until 18 inline findings quality gate</p></li><li><span class="n">02</span><p>Do not extend ReviewFinding with suggestion fields or commit_id in PoC marketing</p></li><li><span class="n">03</span><p>Brand absence honestly — scrub Accept/apply product shots and competitor suggestion demos</p></li><li><span class="n">04</span><p>Later: optional suggestion → ```suggestion + headSha; validate hunk; mismatch → plain comment</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Docs say after trust — and no one-click suggestion screenshot pretends you ship apply before quality.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

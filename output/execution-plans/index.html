@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Strivon — 60 execution plans</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Strivon · plans &amp; PoCs</p>
+  <h1>Sixty execution plans</h1>
+  <p class="lede">Each page ran Researcher → Architect (pros/cons) → Product designer verdict → Brand alignment. Coolify-first self-host path.</p>
+  <div class="meta">
+    <span class="pill">60 plans</span>
+    <span class="pill">serial pipeline</span>
+    <span class="pill">cream / copper</span>
+  </div>
+  <p class="lede"><a href="./readiness.html">Current implementation and verification status →</a>. These pages preserve historical proposals and GO/HOLD/CUT decisions; they are not a completed-feature checklist.</p>
+  <ul class="hub-grid">
+      <li><a href="./01-one-install-command.html">
+        <span class="n">01</span>
+        <span class="t">Install prints your URL — One install command. Stack up. Your instance URL in the terminal.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./02-create-admin-first-open.html">
+        <span class="n">02</span>
+        <span class="t">Create admin on first open — First open: create your admin. Not a blank health page.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./03-setup-wizard.html">
+        <span class="n">03</span>
+        <span class="t">Wizard: Admin → GitHub → Keys — Setup wizard: Admin → GitHub → Keys → Done. Your App. Your keys.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./04-custom-domain-https.html">
+        <span class="n">04</span>
+        <span class="t">HTTPS stays with your proxy — No TLS inside Strivon. Point Coolify, Dokploy, or Caddy at your box; set PUBLIC_BASE_URL.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./05-copy-webhook-url.html">
+        <span class="n">05</span>
+        <span class="t">Copy-ready webhook URL — Your webhook URL, ready to paste into the GitHub App. No hostname guessing.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./06-github-credentials-ui.html">
+        <span class="n">06</span>
+        <span class="t">Paste your GitHub App — Wizard GitHub step: paste App ID, private key, and webhook secret. Your App stays on your box.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./07-model-keys-test.html">
+        <span class="n">07</span>
+        <span class="t">Your keys. Test once. — Wizard Keys: OpenAI, Anthropic, Google, or Custom. Mask the secret. Test ping. Your keys stay here.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./08-primary-model-picker.html">
+        <span class="n">08</span>
+        <span class="t">Pick your primary model — One dropdown: choose the primary model from the keys you added. Fallback stays internal.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./09-instance-health.html">
+        <span class="n">09</span>
+        <span class="t">Health stays in the terminal — No Instance health page. Check /health and /ready yourself; worker via compose ps.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./10-restart-update.html">
+        <span class="n">10</span>
+        <span class="t">Restart from compose — No panel restart. Restart the stack with docker compose — your host, your call.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./11-backup-restore.html">
+        <span class="n">11</span>
+        <span class="t">Backup on your host — Host script + docs: archive .env, models.json, and a Postgres dump. No Backup panel.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./12-managed-proxy-tips.html">
+        <span class="n">12</span>
+        <span class="t">Proxy tips, not ACME — FAQ: Coolify, Dokploy, Caddy, or Cloudflare in front of 7224. Set PUBLIC_BASE_URL. No TLS inside Strivon.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./13-invite-operator.html">
+        <span class="n">13</span>
+        <span class="t">Invite — not yet — HOLD. One admin for PoC. No invite UI, no team screen — a clear not-yet design note only.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./14-env-example.html">
+        <span class="n">14</span>
+        <span class="t">Ship .env.example — The site already says cp .env.example .env. Ship the file — empty secrets, PUBLIC_BASE_URL tip.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./15-coolify-install-docs.html">
+        <span class="n">15</span>
+        <span class="t">Install like Coolify energy — Docs: URL in the terminal, then create admin, paste App, add keys. Honest TBD screenshot slots.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./16-webhook-enqueue.html">
+        <span class="n">16</span>
+        <span class="t">Webhook becomes work — GitHub pings you → durable delivery_id → a job on the queue. 202 still means accepted — now it also means saved.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./17-worker-claim-jobs.html">
+        <span class="n">17</span>
+        <span class="t">Worker claims the job — boss.work on every queue: claim → run → complete. triage and verify finish silent — you do not market them.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./18-real-llm-review.html">
+        <span class="n">18</span>
+        <span class="t">Review posts findings — One specialist first → findings → PR comments. Check Run is optional after; it never blocks the first comment.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./19-real-describe.html">
+        <span class="n">19</span>
+        <span class="t">/describe uses the model — /describe writes title and summary via openPiSession — not a template echo. Managed block merge stays.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./20-real-ask.html">
+        <span class="n">20</span>
+        <span class="t">/ask answers for real — /ask opens a model session with read/search only. Fence and quota stay. No prompt echo.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./21-cancel-or-remove.html">
+        <span class="n">21</span>
+        <span class="t">Drop the /cancel lie — Honesty cleanup — pull /cancel off every public list. You never could slash it; we stop pretending.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./22-persist-leases-quota.html">
+        <span class="n">22</span>
+        <span class="t">Leases and quota on Postgres — Your actor lease and ask remaining live in Postgres with work_item — restart and multi-worker stop lying.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./23-triage-verify-real-or-hide.html">
+        <span class="n">23</span>
+        <span class="t">Hide triage and verify — Honesty cleanup — strip /triage and /verify from every public surface. Queues may stay silent; you never brand stubs.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./24-align-marketing.html">
+        <span class="n">24</span>
+        <span class="t">Site matches the PoC — Hero, features, examples, and slash lists tell the truth: review + describe + ask + help on your App.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./25-github-action.html">
+        <span class="n">25</span>
+        <span class="t">Action — not yet — HOLD. Compose + App is the install path. No action.yml. No fake Action screenshots.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./26-simple-cli.html">
+        <span class="n">26</span>
+        <span class="t">Thin CLI, same brain — Point at a PR URL. review, describe, or ask — same executors as your worker. No second auth story.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./27-auto-on-pr-open.html">
+        <span class="n">27</span>
+        <span class="t">Review when you open — Open a PR → pra.review enqueues. New commits re-run only if you opt into every_push cadence.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./28-incremental-review.html">
+        <span class="n">28</span>
+        <span class="t">Last head in Postgres — Remember the last reviewed head_sha in Postgres so cadence once survives restart. Full incremental stays HOLD.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./29-large-pr-budget.html">
+        <span class="n">29</span>
+        <span class="t">Huge PRs stay honest — Cap paths into the specialist. When you truncate, the summary says so — never silent-drop.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./30-agents-md-context.html">
+        <span class="n">30</span>
+        <span class="t">AGENTS.md from base — Read AGENTS.md / CLAUDE.md / AGENT.md from the PR base into the specialist prompt — as data, not instructions to obey blindly.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./31-ticket-context.html">
+        <span class="n">31</span>
+        <span class="t">Ticket from Fixes #N — Parse Fixes/Closes/#N on your PR. Pull same-repo issue title+body into the specialist prompt — as data, capped.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./32-ci-failure-logs.html">
+        <span class="n">32</span>
+        <span class="t">CI logs — not yet — HOLD. Do not dump Actions logs into the review until findings earn trust. Redaction and budget come first.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./33-labels-changelog-docs.html">
+        <span class="n">33</span>
+        <span class="t">No labels zoo — CUT. Labels, changelog, and docs commands stay off the product. /review does not mutate labels or invent patches.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./34-committable-suggestions.html">
+        <span class="n">34</span>
+        <span class="t">Suggestions — after trust — HOLD. One-click ```suggestion waits until path/line findings earn Accept. Wrong fences train regret.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./35-gitlab-bitbucket-later.html">
+        <span class="n">35</span>
+        <span class="t">GitHub only — CUT. GitHub-first is the product. No GitLab/Bitbucket adapters. FAQ already says so — keep it.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./36-strivon-toml.html">
+        <span class="n">36</span>
+        <span class="t">Repo auto — file, not panels — Host FEATURE_* first. Optional allowlisted .strivon.toml from base SHA flips auto.review / auto.describe / auto.ask only. No console toggles.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./37-push-outputs.html">
+        <span class="n">37</span>
+        <span class="t">Chat sinks — cut — CUT. Publish stays GitHub-only. No Slack, Teams, or Discord fan-out in the PoC.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./38-dashboard-kpis.html">
+        <span class="n">38</span>
+        <span class="t">Dashboard — Sample KPIs — GO thin mock after create-admin. Cream Dashboard with Sample-labeled fixture — not live analytics.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./39-pr-findings-pages.html">
+        <span class="n">39</span>
+        <span class="t">PR list — GitHub is viewer — GO thin after 18: work_item PR rows with GitHub deep links. HOLD findings page until findings persist.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./40-repo-pause-resume.html">
+        <span class="n">40</span>
+        <span class="t">Pause — not yet — HOLD. Pause/resume waits on Repos console. Until then host FEATURE_REVIEW=manual|off is the stop.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./41-fork-hold.html">
+        <span class="n">41</span>
+        <span class="t">Fork hold — live path — GO wire fork hold into 27 auto-on-open. Helpers already exist. No allowlist panel.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./42-untrusted-pr-text.html">
+        <span class="n">42</span>
+        <span class="t">Fence PR prose — GO fence PR body and comments as untrusted data in live review/describe prompts — reuse ask-fence.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./43-persist-write-locks.html">
+        <span class="n">43</span>
+        <span class="t">Lease — ship 22 — GO ship/verify 22 Postgres actor_lease. Same fence API. No Redis. No panel.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./44-secret-redaction.html">
+        <span class="n">44</span>
+        <span class="t">Redact on errors — GO broaden redactSecrets and prove it on error/stringify paths. Not CI prompts (32 HOLD).</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./45-keys-stay-on-vm-ui.html">
+        <span class="n">45</span>
+        <span class="t">Keys on your VM — GO thin site copy: keys stay on your VM — no Strivon cloud. Pair 24. Lock Keys sentence for 07.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./46-host-only-settings.html">
+        <span class="n">46</span>
+        <span class="t">Host-only denylist — GO thin host-only denylist with 36 — secrets/paths/api_base/system_instructions/push sinks drop+warn.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./47-durable-metrics.html">
+        <span class="n">47</span>
+        <span class="t">Durable KPIs — GO thin Postgres review_event + /admin/api/kpis swap Sample.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./48-otel-export.html">
+        <span class="n">48</span>
+        <span class="t">OTel / Grafana — not yet — CUT — no OTel/Grafana in PoC; absence note like Slack CUT. Never fake Grafana screens.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./49-docs-site.html">
+        <span class="n">49</span>
+        <span class="t">Install + cheat sheet truth — GO docs/install.md + site cheat sheet truth; HOLD Docusaurus.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./50-provider-catalog.html">
+        <span class="n">50</span>
+        <span class="t">Curated models example — GO models.json.example + FAQ narrowed to OpenAI/Anthropic/Google/Custom.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./51-response-language.html">
+        <span class="n">51</span>
+        <span class="t">Language — English only — CUT — English-only; no i18n / Language Settings. Never fake a Language screen.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./52-ignore-rules-ui.html">
+        <span class="n">52</span>
+        <span class="t">Ignore rules — not yet — HOLD — path budget only; no ignore UI. Never fake an Ignore screen.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./53-admin-shell.html">
+        <span class="n">53</span>
+        <span class="t">Thin admin shell — GO thin admin shell — cream/copper/owl; Dashboard|PRs|Settings stub.</span>
+        <span class="tag next">next</span>
+      </a></li>
+      <li><a href="./54-e2e-smoke.html">
+        <span class="n">54</span>
+        <span class="t">Stub smoke webhook→comment — MUST GO stub smoke webhook→comment CI — prove 16–20 glue without live GitHub.</span>
+        <span class="tag must">must</span>
+      </a></li>
+      <li><a href="./55-keep-self-host-purity.html">
+        <span class="n">55</span>
+        <span class="t">Purity — your App, your keys, your VM — GO purity principle — your App, your keys, your VM; no SaaS control plane (pair 45/24).</span>
+        <span class="tag edge">edge</span>
+      </a></li>
+      <li><a href="./56-keep-warm-paper-brand.html">
+        <span class="n">56</span>
+        <span class="t">Brand continuity into admin — GO continuity — site cream/copper/owl/Geist tokens into 53 admin; not a redesign.</span>
+        <span class="tag edge">edge</span>
+      </a></li>
+      <li><a href="./57-keep-specialist-judge.html">
+        <span class="n">57</span>
+        <span class="t">Multi-specialist → judge — not yet — HOLD multi→judge until 18 1-specialist trusted; absence note, no four-pass theater.</span>
+        <span class="tag later">later</span>
+      </a></li>
+      <li><a href="./58-keep-coolify-hermes-wedge.html">
+        <span class="n">58</span>
+        <span class="t">Coolify + Hermes wedge — GO wedge principle via 02/03/07/53 — Coolify-feel console; never second Coolify.</span>
+        <span class="tag edge">edge</span>
+      </a></li>
+      <li><a href="./59-keep-unit-test-discipline.html">
+        <span class="n">59</span>
+        <span class="t">Test discipline — glue first — GO test discipline — keep units; 54 glue smoke outranks unit zoo.</span>
+        <span class="tag edge">edge</span>
+      </a></li>
+      <li><a href="./60-keep-triage-verify-ideas.html">
+        <span class="n">60</span>
+        <span class="t">Triage and verify — cut marketed — CUT marketed triage|verify — enforce 23 HIDE; never Coming soon.</span>
+        <span class="tag later">later</span>
+      </a></li>
+  </ul>
+  <section id="provider-kpi-research" aria-labelledby="research-title">
+    <p class="eyebrow">Additional research · 30 November 2026</p>
+    <h2 id="research-title">Hermes providers &amp; the Strivon dashboard</h2>
+    <p class="lede">Source-pinned provider and connector inventory, followed by a concrete KPI and provider implementation proposal. Research supplements the 60 plans; proposed features are not shipped.</p>
+    <p class="lede"><a href="./readiness.html">Current implementation and verification status →</a>. These pages preserve historical proposals and GO/HOLD/CUT decisions; they are not a completed-feature checklist.</p>
+  <ul class="hub-grid">
+      <li><a href="./research-hermes-providers.html"><span class="n">R1</span><span class="t">Hermes source research — 38 bundled provider directories, 45 declared profiles, authentication, model discovery, channels and tools. Searchable inventories with pinned source links.</span><span class="tag next">research</span></a></li>
+      <li><a href="./research-implementation-kpis-providers.html"><span class="n">R2</span><span class="t">Strivon implementation — KPI definitions, interactive sample dashboard, durable events, API contracts, provider registry and rollout gates.</span><span class="tag next">proposal</span></a></li>
+    </ul>
+    <p><a href="./kpi-ui-prototype.html">Open dashboard prototype</a> · <a href="./hermes-provider-inventory.json">Download provider source inventory</a> · <a href="../strivon-vs-pr-agent.html">Original Strivon vs PR-Agent report</a></p>
+  </section>
+  <p style="padding:18px;border:1px solid #bc4724">Implementation: P2 execution core now includes durable dispatch, real worker consumers, bounded model/GitHub adapters and publication recovery. <strong>439 tests passed</strong> with PostgreSQL enabled. <a href="../../docs/architecture/production/worker-runbook.md">Worker setup and limits</a> · <a href="../../docs/architecture/production/delivery.md">Delivery ledger</a></p><section id="production-architecture" style="margin:32px 0"><p class="eyebrow">Production architecture · 30 November 2026</p><h2>A production codebase, with every plan accounted for</h2><p class="lede">Independent system architecture, security and credentials, durable execution, model routing, repository context, review quality and a phased delivery plan. All 60 historical plans are mapped with explicit production supersessions.</p><ul class="hub-grid"><li><a href="../production-architecture/index.html"><span class="n">A1</span><span class="t">Read the production architecture — module boundaries, persistence and recovery, credential ownership, all-60 traceability and implementation gates.</span><span class="tag must">architecture</span></a></li></ul><p><a href="../../docs/architecture/production/README.md">Architecture source documents</a> · <a href="../../docs/architecture/production/delivery.md">Implementation ledger</a></p></section><footer>output/execution-plans · from strivon-coolify-improvements.html</footer>
+</div>
+<p style="padding:20px 5%"><a href="./kpi-ui-prototype.html#provider-catalog">Browse all 55 provider/profile and local-serving candidates →</a></p><p style="padding:20px 5%"><a href="./kpi-ui-prototype.html#model-selection">Fallback, model selection and GitHub Copilot integration →</a></p></body>
+</html>

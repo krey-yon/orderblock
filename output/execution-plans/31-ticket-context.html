@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>31 · Ticket from Fixes #N — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./30-agents-md-context.html">← prev</a>
+      ·
+      <a href="./32-ci-failure-logs.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 31</p>
+  <h1>Ticket from Fixes #N</h1>
+  <p class="lede">Parse Fixes/Closes/#N on your PR. Pull same-repo issue title+body into the specialist prompt — as data, capped.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>PR title/state/sha only — no body, closing-keyword parse, or issue fetch. Upstream has ticket_pr_compliance_check with Fixes/Closes + multi-tracker.</p>
+    <ul><li>src/github/surface/pr-read-surface.ts</li><li>src/review/orchestrator-prompt.ts</li><li>src/review/review-budget.ts</li></ul>
+    <p><strong>Prior art:</strong> pr-agent extract_ticket_links + require_ticket_analysis_review</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin GitHub-only ticket context — no Jira/Linear. Extend PullRequestSnapshot to carry body (from pulls.get). Parse closing keywords Fixes/Closes/Resolves (+ optional colon) and bare #N from PR body+title with a tight regex; keep only same-repo numeric issue refs (ignore external URLs and non-GitHub trackers). Cap linked issues (e.g. max 3). Fetch each via issues.get (title+body only); truncate bodies hard under review-budget alongside 29 path budget + 30 AGENTS.md. Inject a fenced Ticket context block into the single specialist prompt (18) as data, not instructions. Missing/closed/404 issues → skip that link, review still runs. Do not add ticket_compliance scoring, require_ticket gates, or multi-tracker parsers from upstream.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Cheap high-signal: most PRs already say Fixes #N</li><li>Uses existing Octokit/App auth — one new issues.get surface</li><li>Pairs with 18 so specialist sees why the change exists</li><li>GitHub-first honesty — no half-built Jira/Linear vapor</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>PR body bloat / injection risk — must fence + size-cap</li><li>Cross-repo or external ticket links silently dropped</li><li>Competes with 29/30 for prompt budget</li><li>Bare #N false positives if not keyword-anchored carefully</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/github/surface/pr-read-surface.ts</li><li>src/github/surface/issue-read-surface.ts</li><li>src/review/ticket-links.ts</li><li>src/review/orchestrator-prompt.ts</li><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>src/github/surface/fake-pr-surface.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Fixes/Closes/#N is how real GitHub PRs declare intent — injecting same-repo issue title+body into the 18 specialist prompt is high-signal context, not a second product. Thin GitHub-only (issues.get, cap 3, hard truncate) beats fake Jira/Linear breadth and stays Coolify/App-honest.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin: PR body+title closing-keyword parse (Fixes/Closes/Resolves + #N) → same-repo issues only → issues.get title+truncated body → fenced Ticket context in 18 specialist prompt under review-budget with 29/30. Missing/404/closed → skip link, review continues. No ticket_compliance scoring, require_ticket gates, or multi-tracker parsers.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Prompt injection via issue/PR bodies — must fence as data + size-cap</li><li>Competes with 29 path budget + 30 AGENTS.md for tokens</li><li>Bare #N false positives if regex not keyword-anchored</li><li>Cross-repo/external tickets silently dropped — do not fake support</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Context</p>
+    <p><strong>Headline:</strong> Your ticket enters the review.</p>
+    <p><strong>Support:</strong> We read Fixes/Closes/Resolves and #N from the PR. Same-repo issues only. Missing or 404? Review still runs. No Jira. No Linear.</p>
+    <p><strong>CTA:</strong> Wire ticket context</p>
+    <p><strong>Visual:</strong> Prompt-truth on cream — parallel to 30 AGENTS.md, not a Tickets product. Geist Mono for Fixes #12 → issues.get + Ticket context; white fenced data strip with #e3dbce rule labeled as data; copper muted on From same repo; owl optional in docs chrome; NEVER Jira/Linear logos, compliance score cards, require-ticket gates, multi-tracker pickers, or Settings → Tickets. Brand thin GitHub issue context you own.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+PR body · your App
+──────────────────
+Fixes #12  (Closes / Resolves / #N)
+
+same-repo only → issues.get
+  title + truncated body
+  cap 3 · hard size under review-budget
+
+fenced Ticket context → 18 specialist
+  (data, not instructions)
+
+404 / no keyword → skip, review continues
+Jira URL ignored. No compliance score.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> PR body 'Fixes #12' → specialist prompt includes fenced issue #12 title+truncated body; no keyword → no ticket block; 404 → review continues; external tracker URLs ignored.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Carry PR body on snapshot; parse Fixes/Closes/Resolves + keyword-anchored #N — same-repo numeric only</p></li><li><span class="n">02</span><p>issues.get title+body; cap links (e.g. 3); hard-truncate under review-budget with 29/30</p></li><li><span class="n">03</span><p>Inject fenced Ticket context into 18 specialist prompt as data; 404/missing → skip, review continues</p></li><li><span class="n">04</span><p>Brand thin GitHub ticket context — scrub Jira/Linear, compliance scoring, require_ticket gates</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You write Fixes #N and the review prompt sees that issue. No keyword or bad link? Review still posts. Site never claims Jira.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

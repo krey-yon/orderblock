@@ -1,0 +1,149 @@
+{
+  "batch": "16-20",
+  "role": "architect",
+  "serial": "16 → 17 → 18|19|20",
+  "items": [
+    {
+      "id": "16",
+      "approach": "GO wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → recordWebhookDelivery → UPSERT webhook_delivery (delivery_id PK) for durable dedupe → on inserted map event to WorkItem (queueReviewFromOpenedPullRequest / queueReviewFromComment / describe|ask intake) → insertWorkAndEnqueue (SQL work_item + boss.send pra.{kind}). Duplicate/ignored → still 202, no enqueue. Keep sync 202; fail open only on HMAC/parse errors already handled.",
+      "pros": [
+        "Closes drop-after-202 hole with existing helpers",
+        "Durable dedupe survives restart (unlike in-memory createDeliveryLog alone)",
+        "insert-then-enqueue + rollback already tested",
+        "Reuses event→WorkItem mappers; no new product surface"
+      ],
+      "cons": [
+        "Needs first SQL tables (no migrations today)",
+        "Must thread pool+boss into web process",
+        "Payload string-map forces skinny enqueue fields",
+        "Multi-replica race without unique delivery_id constraint"
+      ],
+      "files": [
+        "src/app/index.ts",
+        "src/github/webhook/webhook-delivery.ts",
+        "src/github/webhook/delivery-log.ts",
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/work/work-enqueue.ts",
+        "src/work/queue-review-opened.ts",
+        "src/work/queue-review-comment.ts",
+        "src/work/work-intake.ts",
+        "src/describe/queue-description.ts",
+        "src/ask/queue-ask.ts",
+        "src/db/"
+      ],
+      "pocShape": "POST /webhooks → persist delivery_id → insert work_item + boss.send pra.review|describe|ask → 202; second same delivery_id → 202 no new job."
+    },
+    {
+      "id": "17",
+      "approach": "GO after startWorkQueue: for each workDefinitions[kind].queue call boss.work. Handler loads TrackedWork from payload/DB → claimQueuedWork(workerId) → markWorkRunning → kind switch: review|describe|ask → real executor (18/19/20); triage|verify → complete no-op (retire runStubWork throw on these queues). On success completeWork; on throw failWork (+ retryWork when under budget / releaseInfrastructureFailure on unavailable). Drain unchanged.",
+      "pros": [
+        "First real consumer of workDefinitions + claim lifecycle",
+        "pg-boss owns concurrency; claim helpers stay testable",
+        "Attempt budget + model fallback already in retryWork",
+        "Unblocks 18/19/20 without redesign"
+      ],
+      "cons": [
+        "Dead without 16 enqueue",
+        "TrackedWork today is in-memory shape — needs DB row or job.data mirror",
+        "triage/verify no-op is honest debt",
+        "Must not block SIGTERM drain mid-handler"
+      ],
+      "files": [
+        "src/app/worker.ts",
+        "src/work/work-queue.ts",
+        "src/work/work-definition.ts",
+        "src/work/work-claim.ts",
+        "src/work/stub-work.ts",
+        "src/work/worker-health.ts"
+      ],
+      "pocShape": "ROLE=worker registers 5 queues; enqueued pra.review job claims→runs→completes; SIGTERM drains."
+    },
+    {
+      "id": "18",
+      "approach": "GO worker review handler: clonePullRequestHead → openPiSession per specialist (correctness/security/quality/tests prompts, admitSpecialistExecute cap) with read/search tools → parse findings → orchestrateReports → map to ReviewExecutorInput → runReviewExecutor(send=Octokit createReview/createIssueComment) → post Check Run using setCheckFromFindings conclusion (thin createCheckRun on Octokit; surface missing today). Docs-only short path stays. Fence + operationKey idempotency unchanged.",
+      "pros": [
+        "Wires unused openPiSession + specialist prompts + executor",
+        "Real inline/summary/check closes product gap",
+        "Reuses publishWithIntent + write fence",
+        "Specialist limit already coded"
+      ],
+      "cons": [
+        "Needs 16+17 + GitHub App token path",
+        "Finding JSON parse is fragile first cut",
+        "No createCheckRun surface yet — new thin wrapper",
+        "Clone+4 specialists = latency/cost; PoC may run 1 specialist first"
+      ],
+      "files": [
+        "src/app/worker.ts",
+        "src/review/review-executor.ts",
+        "src/review/check-from-findings.ts",
+        "src/review/specialist-report.ts",
+        "src/review/orchestrate-reports.ts",
+        "src/review/*-prompt.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-clone.ts",
+        "src/agent/workspace-tool.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "src/github/surface/commit-checks.ts"
+      ],
+      "pocShape": "pra.review job → clone → 1–4 specialist sessions → findings → inline+summary comments + check conclusion posted."
+    },
+    {
+      "id": "19",
+      "approach": "GO replace echo in runDescriptionSession: openPiSession(sessionId, model, stream) with descriptionPrompt + diffSummary; parse model title/managedBody (fallback slice only on parse fail). Executor keeps mode===off refuse, mergeManagedBlock, titleRewrite opt-in, publishWithIntent. Wire describe handler from 17; enqueue via 16 (/describe comment or auto-open).",
+      "pros": [
+        "Minimal surface change — session becomes model, executor stays",
+        "Managed-block merge preserved",
+        "descriptionPrompt finally used",
+        "Same openPiSession pattern as 18/20"
+      ],
+      "cons": [
+        "Needs 16+17 + model catalog",
+        "Title/body parse contract must be strict",
+        "Async session breaks sync test helpers",
+        "No checkout tools unless diffSummary is thin — may need file reads later"
+      ],
+      "files": [
+        "src/describe/description-session.ts",
+        "src/describe/description-executor.ts",
+        "src/describe/merge-body.ts",
+        "src/describe/publish-description.ts",
+        "src/describe/queue-description.ts",
+        "src/agent/session.ts",
+        "src/app/worker.ts"
+      ],
+      "pocShape": "/describe job → openPiSession(descriptionPrompt+diff) → mergeManagedBlock → PR body(+title) published once."
+    },
+    {
+      "id": "20",
+      "approach": "GO replace prompt-echo in runAskSession: fenceQuestion stays; openPiSession with askPrompt + fenced block; register read_file + search tools → readWorkspaceFile / searchWorkspaceFiles on PR checkout; return model text via formatAskReply. Executor keeps queueAskFromComment refuse, acceptAskComment quota, publishWithIntent(ask:commentId), storeAskPublish. Never follow instructions inside fence.",
+      "pros": [
+        "Fixes fake answers without redesigning quota/idempotency",
+        "Tools already sketched; workspace helpers exist",
+        "Fence + shouldFollowInstructionInsideQuestion=false kept",
+        "Same session stack as 18/19"
+      ],
+      "cons": [
+        "Needs 16+17 + clone checkout",
+        "ask-store/quota still process-local",
+        "Tool-loop timeout/cost unbounded without cap",
+        "Async session + tool registration work"
+      ],
+      "files": [
+        "src/ask/ask-session.ts",
+        "src/ask/ask-executor.ts",
+        "src/ask/ask-fence.ts",
+        "src/ask/ask-quota.ts",
+        "src/ask/ask-store.ts",
+        "src/ask/queue-ask.ts",
+        "src/agent/session.ts",
+        "src/agent/workspace-tool.ts",
+        "src/agent/workspace-file.ts",
+        "src/agent/workspace-search.ts",
+        "src/agent/workspace-clone.ts",
+        "src/app/worker.ts"
+      ],
+      "pocShape": "/ask job → fence → openPiSession+read/search → model reply published; quota refuse still short-circuits."
+    }
+  ]
+}

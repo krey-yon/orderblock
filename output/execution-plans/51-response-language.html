@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>51 · Language — English only — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./50-provider-catalog.html">← prev</a>
+      ·
+      <a href="./52-ignore-rules-ui.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 51</p>
+  <h1>Language — English only</h1>
+  <p class="lede">CUT — English-only; no i18n / Language Settings. Never fake a Language screen.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">ops</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Zero i18n/response_language in src. English-only prompts/comments. PR-Agent has response_language + i18n catalogs.</p>
+    <ul><li>src/review/publish-summary.ts</li><li>src/review/correctness-prompt.ts</li><li>src/commands/help-answer.ts</li></ul>
+    <p><strong>Prior art:</strong> PR-Agent response_language + i18n TOML; English fallback</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD/CUT for PoC — English-only forever until real demand. Do not port PR-Agent response_language, do not ship i18n TOML catalogs, do not add admin Language picker under Settings. All review/describe/ask/help prompts and published comments stay English. If demand appears after 16–20 are live: one thin optional response_language string (host env or Settings stub) injected as a single prompt directive ('Respond in {lang}') — never a catalog zoo of fixed UI strings. Site/FAQ silent or 'English only for now' (24). UI waits on 53 anyway; do not invent locale chrome before shell exists.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Zero PoC surface — protects 16–20 latency</li><li>Avoids PR-Agent i18n catalog maintenance tax</li><li>Clear re-entry: one prompt directive, not a product</li><li>Matches Coolify wedge: ship reviews before localization</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Non-English teams get English comments day one</li><li>Competitor checklists advertise response_language</li><li>Later directive still needs careful fence with code tokens</li><li>Temptation to 'just add' catalogs when one locale request arrives</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/correctness-prompt.ts</li><li>src/review/publish-summary.ts</li><li>src/commands/help-answer.ts</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Language options are competitor-checklist theater before reviews even work. English-only comments are the PoC product; i18n catalogs + Language Settings are a second localization product we refuse. Coolify wedge ships reviews, not locale chrome.
+    </div>
+    <p><strong>PoC scope:</strong> CUT from PoC: no response_language config, no i18n TOML catalogs, no admin Language picker, no port of PR-Agent locale packs. All review/describe/ask/help prompts and published comments stay English. Site/FAQ silent or one honest 'English only for now' line with 24 — never a language product page. Re-enter later only as a new thin item after 16–20 live + real demand: one optional prompt directive string ('Respond in {lang}') via host env — never a catalog zoo, never Settings theater before that demand.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Non-English teams get English comments day one — accept</li><li>Parity FOMO vs response_language checklists</li><li>Later directive still needs code-token fencing</li><li>Temptation to 'just add' catalogs when one locale request arrives</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> English only for now.</p>
+    <p><strong>Support:</strong> Review, describe, ask, and help speak English. We will not ship locale catalogs or a Language picker under Settings. FAQ silent or one honest line — never a language product page.</p>
+    <p><strong>CTA:</strong> Brand the absence</p>
+    <p><strong>Visual:</strong> Honest CUT absence like 37 Slack / 48 Grafana — cream paper design note, #e3dbce rule, muted copper on Cut / English only; Geist Mono response_language · i18n · Language Settings struck; white strip = English comments only; owl docs-optional; NEVER fake Language Settings screens, locale dropdown mockups, PR-Agent catalog grids, Coming soon locale teasers, or Settings chrome for languages before 53. Brand clear not yet — never fake Language screens. Light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · localization
+──────────────────────────
+Status: CUT
+
+  Not shipping:
+    response_language config
+    i18n TOML catalogs
+    admin Language picker
+
+  Product:
+    English prompts + comments
+    /review · /describe · /ask · /help
+
+  FAQ: silent or ‘English only for now’
+  Later (different item, real demand):
+  one thin ‘Respond in {lang}’ directive
+  — never catalog zoo. Not now.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Zero Language/i18n product paths in PoC; comments English-only; site/FAQ silent or honest English-only; zero fake Language Settings visuals in docs or site.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm CUT — no response_language, no i18n catalogs, no Language Settings UI, no PR-Agent locale port</p></li><li><span class="n">02</span><p>Keep prompts/comments English; site/FAQ silent or one honest ‘English only for now’ line with 24</p></li><li><span class="n">03</span><p>Do not invent locale chrome before 53 shell; do not tease Coming soon Language screens</p></li><li><span class="n">04</span><p>Brand the absence like 37/48 — scrub fake Language Settings shots, locale dropdown mocks, catalog zoo chrome</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Roadmap says English only — and no Language Settings screenshot or locale picker confuses the PoC.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>30 · AGENTS.md from base — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./29-large-pr-budget.html">← prev</a>
+      ·
+      <a href="./31-ticket-context.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 30</p>
+  <h1>AGENTS.md from base</h1>
+  <p class="lede">Read AGENTS.md / CLAUDE.md / AGENT.md from the PR base into the specialist prompt — as data, not instructions to obey blindly.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>loadTrustedAgentInstructions allowlists AGENTS.md|CLAUDE.md|AGENT.md. readRepoPolicyRules for .pr-agent/. No fetch/inject into prompts. Test-only callers.</p>
+    <ul><li>src/review/agent-instructions.ts</li><li>src/review/policy-snapshot.ts</li><li>src/review/orchestrator-prompt.ts</li><li>src/agent/workspace-clone.ts</li></ul>
+    <p><strong>Prior art:</strong> Trusted-name allowlist; pr-agent repo_context_files default AGENTS.md.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO fetch trusted instruction files from the PR base (default branch / baseRef), not untrusted head alone: prefer GitHub Contents API on baseSha/baseRef for AGENTS.md|CLAUDE.md|AGENT.md, fallback to reading those paths after a base checkout or alongside clonePullRequestHead if already cloning. Pass bodies through loadTrustedAgentInstructions → inject into specialist/orchestrator prompt as data (fenced/untrusted framing). Cap size (max chars/lines). Reuse allowlist; do not expand to arbitrary repo_context_files. Pair with 18 so prompts finally see project rules.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>loadTrusted* already correct allowlist — just unused</li><li>Base-branch read avoids head planting instructions</li><li>Matches operator expectation (AGENTS.md honored)</li><li>Minimal: Contents or clone read + string inject</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Contents API 404/empty is common — must no-op cleanly</li><li>Large AGENTS.md needs truncate</li><li>Bodies-as-data discipline required (prompt injection)</li><li>Depends on 18 prompt assembly landing</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/review/agent-instructions.ts</li><li>src/review/orchestrator-prompt.ts</li><li>src/review/correctness-prompt.ts</li><li>src/review/security-prompt.ts</li><li>src/agent/workspace-clone.ts</li><li>src/github/surface/pr-read-surface.ts</li><li>src/app/worker.ts</li><li>src/review/policy-snapshot.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Operators expect AGENTS.md honored; loadTrusted* already exists unused. Fetch from base (not head alone) keeps prompt injection honest. Pair with 18 so project rules are real data, not marketed vapor.
+    </div>
+    <p><strong>PoC scope:</strong> Fetch AGENTS.md|CLAUDE.md|AGENT.md from PR base (baseSha/baseRef) via Contents API or base checkout; pass through loadTrustedAgentInstructions → inject into specialist/orchestrator prompt as fenced data. Cap size. Reuse allowlist only — no arbitrary repo_context_files expansion. Missing files → no-op, review still runs. Ignore head-only planted instruction files not on base.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Contents 404/empty must no-op cleanly</li><li>Large AGENTS.md needs truncate</li><li>Bodies-as-data discipline (prompt injection)</li><li>Depends on 18 prompt assembly landing</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Context</p>
+    <p><strong>Headline:</strong> Your repo rules enter the review.</p>
+    <p><strong>Support:</strong> We fetch trusted names from the base branch. Missing files? Review still runs. Head-only planted rules stay out.</p>
+    <p><strong>CTA:</strong> Load the rules</p>
+    <p><strong>Visual:</strong> Prompt-truth on cream — not a Rules admin. Geist Mono for AGENTS.md|CLAUDE.md|AGENT.md + baseRef/baseSha; white fenced data strip with #e3dbce rule labeled as data; copper muted on From base; owl optional; never arbitrary repo_context_files pickers, never head-planted instruction theater, never Settings → Project rules dashboard for PoC.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+PR base (baseSha / baseRef)
+───────────────────────────
+Contents API (or base checkout)
+  AGENTS.md | CLAUDE.md | AGENT.md
+
+loadTrustedAgentInstructions
+  → fenced bodies as data
+  → specialist / orchestrator prompt
+
+missing → no-op, review continues
+head-only plant not on base → ignored
+cap size. allowlist stays tight.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Repo with base AGENTS.md → specialist prompt includes trusted bodies via loadTrustedAgentInstructions; missing files → review still runs; head-only planted AGENTS.md ignored if not on base.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Fetch allowlisted files from PR base (Contents API or base checkout) — not head alone</p></li><li><span class="n">02</span><p>Pass through loadTrustedAgentInstructions → inject into 18 specialist/orchestrator prompts as fenced data</p></li><li><span class="n">03</span><p>Cap chars/lines; 404/empty no-ops; do not expand allowlist</p></li><li><span class="n">04</span><p>Brand base-branch trust — scrub any copy that implies head rules are honored</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You put AGENTS.md on the default branch and the review prompt sees it. Head-only plants do not.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

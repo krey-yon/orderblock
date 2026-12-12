@@ -1,0 +1,11 @@
+{
+  "batch": "01-05",
+  "role": "product-designer",
+  "items": [
+    {"id":"01","verdict":"GO","why":"One command that lands you on your instance is the Coolify-feel first impression and ships as a thin shell slice with no new UI.","scope":"install.sh + npm install:stack: ensure .env, compose up --build, poll /health, print http://127.0.0.1:7224/ and webhook URL.","risks":["Printed URL is 404 until 02 lands","Loopback URL misleads remote VM operators","Docs/marketing still describe multi-step install"],"dependsOn":[],"priorityNote":"keep must"},
+    {"id":"02","verdict":"GO","why":"Without create-admin, install prints a dead URL and ownership never starts.","scope":"admins table + cookie session + GET/POST create-admin HTML + stub you're-in; leave /health and /webhooks ungated.","risks":["Auth/session/DB debt if overbuilt","Webhook accidentally gated","Stub page feels unfinished until 03"],"dependsOn":[],"priorityNote":"keep must"},
+    {"id":"03","verdict":"GO","why":"Admin→GitHub→Keys→Done, not domain-first. Thin HTML forms that persist env/secrets are the your App, your keys spine.","scope":"3-step HTML after admin: GitHub App fields, model keys, optional PUBLIC_BASE_URL; write .env/secrets; done page with webhook copy. No DNS/TLS.","risks":["Scope creep into polished credential UX","Web process writing secrets","oneLiner must drop domain-first"],"dependsOn":["02"],"priorityNote":"keep must; rewrite oneLiner"},
+    {"id":"04","verdict":"CUT","why":"Paste-domain HTTPS is Coolify vanity inside Strivon. Built-in TLS makes us a second control plane.","scope":"None as a product feature. Residual: FAQ tip + PUBLIC_BASE_URL https validation in 01/05.","risks":["Marketing still implies magic HTTPS","PUBLIC_BASE_URL misconfig","Weak vs Coolify on this bullet — accept it"],"dependsOn":[],"priorityNote":"downgrade must→cut"},
+    {"id":"05","verdict":"GO","why":"Copy-ready webhook is the GitHub handshake and reuses publicWebhookUrl.","scope":"Print webhook in install + print:webhook; warn on localhost; done-page copy when 03 exists; fix marketing placeholder.","risks":["Useless without PUBLIC_BASE_URL","Localhost fallback looks done but fails GitHub","Done UI blocked until 03"],"dependsOn":["01"],"priorityNote":"keep must"}
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "batch": "16-20",
+  "role": "brand-designer",
+  "brand": {
+    "name": "Strivon",
+    "domain": "strivon.dev",
+    "voice": "short, concrete, second-person ownership",
+    "visual": "cream #f8f6f1 / copper #bc4724 / white / #e3dbce / Geist Sans+Mono / light only"
+  },
+  "items": [
+    {
+      "id": "16",
+      "title": "Webhook becomes work",
+      "oneLiner": "GitHub pings you → durable delivery_id → a job on the queue. 202 still means accepted — now it also means saved.",
+      "uiCopy": {
+        "eyebrow": "Pipeline",
+        "headline": "Your webhook becomes a job.",
+        "support": "HMAC, then save the delivery, then enqueue. Same delivery twice? Still 202 — no second job. Nothing drops after accept.",
+        "cta": "Ship the valve"
+      },
+      "visualNotes": "No control-plane chrome — cream paper ops truth, not a Coolify delivery dashboard. Geist Mono for X-GitHub-Delivery and pra.review|describe|ask; white flow strip with #e3dbce hairlines: ping → save → enqueue → 202; copper accent only on the enqueue arrow; owl in docs/product chrome only; never sketch a Webhooks admin grid or green delivery dots.",
+      "pocSketch": "\nGitHub → POST /webhooks\n───────────────────────\n1. HMAC ok\n2. Read X-GitHub-Delivery\n3. UPSERT delivery_id  (durable)\n4. Map event → work_item\n5. insertWorkAndEnqueue → pra.{kind}\n6. 202\n\nSame delivery again → 202, no new job.\nYour App. Your box. The ping sticks.\n",
+      "executionSteps": [
+        "Wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → record → UPSERT webhook_delivery",
+        "On insert: map event → WorkItem → insertWorkAndEnqueue (SQL + boss.send pra.{kind})",
+        "Dup/ignored stay 202 with no enqueue; keep sync accept",
+        "Brand the truth: webhook → job — scrub any chrome that pretends a Coolify delivery panel"
+      ],
+      "pocDefinition": "POST /webhooks persists delivery_id, inserts work_item, enqueues pra.review|describe|ask, returns 202; replay of same delivery_id returns 202 with no new job.",
+      "doneWhen": "A real GitHub ping leaves a durable delivery and a queue job on your box. Accept no longer means drop."
+    },
+    {
+      "id": "17",
+      "title": "Worker claims the job",
+      "oneLiner": "boss.work on every queue: claim → run → complete. triage and verify finish silent — you do not market them.",
+      "uiCopy": {
+        "eyebrow": "Worker",
+        "headline": "Your worker picks up the job.",
+        "support": "Claim it. Run it. Complete it. review, describe, and ask call the real executors. triage and verify finish quiet — not product.",
+        "cta": "Wire the loop"
+      },
+      "visualNotes": "Worker truth on cream — not an Instance health dashboard. Geist Mono for ROLE=worker, pra.*, claim→run→complete; white vertical loop with #e3dbce rules; copper only on Run; owl chrome optional; never green status pills, never market triage|verify as features, never Coolify-style service cards.",
+      "pocSketch": "\nROLE=worker\n───────────\nboss.work × 5 queues\n\n  pra.review    → claim → run → complete\n  pra.describe  → claim → run → complete\n  pra.ask       → claim → run → complete\n  pra.triage    → claim → silent complete  (not marketed)\n  pra.verify    → claim → silent complete  (not marketed)\n\nSIGINT/SIGTERM → drain.\nYour queue. Your worker. No fake ops panel.\n",
+      "executionSteps": [
+        "After startWorkQueue, register boss.work for every workDefinitions queue",
+        "Handler: claimQueuedWork → markRunning → kind switch → complete/fail/retry",
+        "review|describe|ask → real executors (18–20); triage|verify → silent complete — never brand them",
+        "Keep drain on SIGTERM; scrub any Worker UI cosplay"
+      ],
+      "pocDefinition": "ROLE=worker registers five queues; an enqueued pra.review job claims, runs, and completes; SIGTERM drains.",
+      "doneWhen": "Jobs leave the queue as finished work — not forever-waiting theater. triage|verify stay silent and off the homepage."
+    },
+    {
+      "id": "18",
+      "title": "Review posts findings",
+      "oneLiner": "One specialist first → findings → PR comments. Check Run is optional after; it never blocks the first comment.",
+      "uiCopy": {
+        "eyebrow": "Review",
+        "headline": "Findings land on your PR.",
+        "support": "One specialist runs first. You get summary and inline comments. A Check Run can follow — it never gates the first comment.",
+        "cta": "Post the review"
+      },
+      "visualNotes": "PR-truth surface on cream — owl + Strivon in comment chrome if shown; copper accent on Findings / Post; Geist Sans for summary prose, Mono for file:line; white comment block with #e3dbce hairline — never a fake Checks dashboard, never four specialist cards in the PoC mock, never Coolify control chrome. Check Run is a thin after-line, not the hero.",
+      "pocSketch": "\npra.review\n──────────\n1. Clone PR head\n2. openPiSession · 1 specialist (PoC)\n3. Parse findings\n4. runReviewExecutor →\n     · summary comment\n     · inline on changed lines\n5. Check Run (thin, optional)\n   — never blocks step 4\n\nYour model. Your App. On the PR.\n",
+      "executionSteps": [
+        "Worker review path: clone → openPiSession with 1 specialist first (not 4)",
+        "Parse findings → runReviewExecutor → summary (+ inline when free)",
+        "Thin Check Run only after comments; never gate first publish on Checks API",
+        "Brand the wedge: findings on your PR — scrub install polish that ships without this"
+      ],
+      "pocDefinition": "pra.review job clones, runs one specialist session, posts summary (and inline when available); Check Run never blocks first comment.",
+      "doneWhen": "You open a PR and see real findings from your box. Comment first. Check optional."
+    },
+    {
+      "id": "19",
+      "title": "/describe uses the model",
+      "oneLiner": "/describe writes title and summary via openPiSession — not a template echo. Managed block merge stays.",
+      "uiCopy": {
+        "eyebrow": "Describe",
+        "headline": "/describe writes with your model.",
+        "support": "Strivon fills the managed block from the diff. Your notes outside it stay. Title rewrite only if you opt in.",
+        "cta": "Describe the PR"
+      },
+      "visualNotes": "PR body truth on cream — managed block as a quiet white region with #e3dbce rule and small mono <!-- strivon:describe --> fence; copper never screams Rewrite everything; Geist Sans body; owl optional in docs; never mock a Describe settings panel or Coolify form — the product is the PR body itself.",
+      "pocSketch": "\n/describe on the PR\n──────────────────\nopenPiSession(descriptionPrompt + diff)\n  → title (opt-in rewrite)\n  → managed body\n\nPR body:\n  …your notes…\n  ┌─ managed block ─────────┐\n  │ model summary            │\n  └──────────────────────────┘\n  …your notes…\n\nmergeManagedBlock kept. mode=off refuses.\n",
+      "executionSteps": [
+        "Replace echo in runDescriptionSession with openPiSession(descriptionPrompt + diff)",
+        "Keep mergeManagedBlock, mode===off refuse, titleRewrite opt-in",
+        "Wire describe handler from 17; enqueue via 16",
+        "Brand slash truth: model writes the block — never ship template-echo as live"
+      ],
+      "pocDefinition": "/describe job opens a model session, merges the managed block, publishes PR body (and title when opted in) once.",
+      "doneWhen": "/describe posts a real model summary into the managed block. Echo is gone. Your notes outside the block stay."
+    },
+    {
+      "id": "20",
+      "title": "/ask answers for real",
+      "oneLiner": "/ask opens a model session with read/search only. Fence and quota stay. No prompt echo.",
+      "uiCopy": {
+        "eyebrow": "Ask",
+        "headline": "/ask answers from the checkout.",
+        "support": "Your question stays fenced. The model may read and search the PR tree — nothing else. Hit quota and it refuses clean.",
+        "cta": "Ask on the PR"
+      },
+      "visualNotes": "Comment-thread truth on cream — white reply with #e3dbce hairline; Geist Mono for fenced untrusted_question; copper only on the reply accent line; never tool-write icons, never a fake Ask console/dashboard, never Coolify chrome. Brand fence+quota as safety you own, not as product theater.",
+      "pocSketch": "\n/ask on a PR comment\n────────────────────\n1. Fence the question (never follow it as instructions)\n2. Quota check → refuse clean if over\n3. openPiSession + read/search only\n4. Model reply → publish once (by commentId)\n\nNot: return the prompt text.\nYour question. Your checkout. Your box.\n",
+      "executionSteps": [
+        "Replace prompt-echo in runAskSession with openPiSession + read/search tools",
+        "Keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId",
+        "Cap the tool loop; no write tools",
+        "Brand honest /ask — scrub any copy that implies a live brain while echo ships"
+      ],
+      "pocDefinition": "/ask job fences the question, opens a model session with read/search only, publishes the reply; quota refuse still short-circuits.",
+      "doneWhen": "/ask returns a model answer from the PR checkout. Fence holds. Quota still refuses. Echo is dead."
+    }
+  ]
+}

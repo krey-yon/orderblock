@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>38 · Dashboard — Sample KPIs — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./37-push-outputs.html">← prev</a>
+      ·
+      <a href="./39-pr-findings-pages.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 38</p>
+  <h1>Dashboard — Sample KPIs</h1>
+  <p class="lede">GO thin mock after create-admin. Cream Dashboard with Sample-labeled fixture — not live analytics.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">product</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Design frame 01 Dashboard KPIs only. Runtime has workerHealth + severity + ModelCost but no admin/metrics API. HTTP is /health /ready /webhooks only.</p>
+    <ul><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li><li>src/work/worker-health.ts</li><li>src/review/finding.ts</li><li>src/app/index.ts</li></ul>
+    <p><strong>Prior art:</strong> Design pack KPI table; PR-Agent output_run_cost not a cockpit</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin mock KPI shell after create-admin (02) — not after durable analytics (47). Land logged-in operators on a cream/copper Dashboard page (design frame 01) with static/mock numbers shaped like the future metrics API: PRs reviewed 24h/7d, findings by severity, queue wait, est. cost (labeled Sample / not live). Prefer this over HOLD-until-events so the Coolify URL→admin→dashboard story is not a 404. Do not scrape work_item for real KPIs yet; do not build cost ledger, OTel, or charts zoo. Instance health (09 CUT) stays terminal/compose — do not fake green service cards. Invite HOLD: single-admin shell only. Durable wiring deferred to 47; when events exist, swap mock fixture for one GET /admin/api/kpis.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Completes Coolify-feel first-open path without second Coolify</li><li>Design frame 01 already specifies mock-first</li><li>Unblocks 53 admin chrome without waiting on 47</li><li>Honest Sample labeling keeps 24 site/product truth</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Mock KPIs can be mistaken for live ops — labeling must be ruthless</li><li>Depends on 02 session/admin shell existing</li><li>Risk of polishing dashboard before 18 reviews are real</li><li>Throwaway UI if metrics schema changes</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/admin/</li><li>src/app/admin/dashboard.ts</li><li>src/app/admin/mock-kpis.ts</li><li>src/app/index.ts</li><li>docs/design/README.md</li><li>docs/design/strivon-admin.excalidraw</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Coolify story is install → create-admin → dashboard, not a 404. Design frame 01 already locks mock-first KPIs. Ship a Sample-labeled shell after 02 so the first viewport feels owned — ruthlessly not live analytics, not Instance health cards (09 CUT), not invite theater. Durable metrics wait on 47; polish charts before 18 is fake ops.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin mock KPI shell after create-admin (02): Dashboard with fixed Sample fixture shaped like future metrics API (PRs reviewed 24h/7d, findings by severity, queue wait, est. cost) — every number labeled Sample / not live. No DB metrics reads, no cost ledger, no OTel, no chart zoo, no green service grid. Single-admin shell only (invite HOLD). Later swap fixture for GET /admin/api/kpis when events exist (47).</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Mock KPIs mistaken for live ops if Sample labeling is weak</li><li>Depends on 02 session/admin shell</li><li>Polishing dashboard before 18 trains distrust</li><li>Throwaway UI if metrics schema shifts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Admin</p>
+    <p><strong>Headline:</strong> Your first screen is a Sample dashboard.</p>
+    <p><strong>Support:</strong> After create-admin you land on cream KPIs shaped like the future metrics API. Every number says Sample / not live. No Instance green grid. No invite theater.</p>
+    <p><strong>CTA:</strong> Ship Sample shell</p>
+    <p><strong>Visual:</strong> Coolify URL→admin→dashboard feel without second Coolify — cream #f8f6f1 first viewport, copper #bc4724 accents on Sample / not live labels (ruthless), Geist Sans headlines + Mono for KPI keys; white metric cells with #e3dbce hairlines; owl optional in chrome; NEVER live-ops green health cards (09 CUT), invite multi-seat theater, chart zoos, OTel cockpits, or unlabeled mock numbers. Brand honest Sample fixture — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+/admin · Dashboard (after create-admin)
+───────────────────────────────────────
+Sample / not live
+
+  PRs reviewed   24h · 7d
+  Findings       by severity
+  Queue wait     est.
+  Est. cost      Sample
+
+fixed fixture · no DB metrics reads
+no Instance green-grid · no invite
+Later: swap for GET /admin/api/kpis (47)
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Post create-admin, / shows Dashboard with Sample-labeled fixed KPIs; no metrics DB reads; /health unchanged; no invite or Instance green-grid.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>After 02 create-admin, route logged-in / to Dashboard with fixed Sample KPI fixture</p></li><li><span class="n">02</span><p>Shape numbers like future metrics API; label every value Sample / not live — ruthless</p></li><li><span class="n">03</span><p>No DB metrics, cost ledger, OTel, charts zoo, Instance health cards, or invite chrome</p></li><li><span class="n">04</span><p>Brand Coolify-feel first-open — defer durable swap to 47; scrub live-ops pretenses</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You open admin and see Sample KPIs you own — never mistakable for live ops, never a 404.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

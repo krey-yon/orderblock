@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>04 · HTTPS stays with your proxy — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./03-setup-wizard.html">← prev</a>
+      ·
+      <a href="./05-copy-webhook-url.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 04</p>
+  <h1>HTTPS stays with your proxy</h1>
+  <p class="lede">No TLS inside Strivon. Point Coolify, Dokploy, or Caddy at your box; set PUBLIC_BASE_URL.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">coolify</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>No proxy/ACME in compose. FAQ defers domain+cert to Dokploy/Coolify. PUBLIC_BASE_URL for webhook composition only. Loopback 7224.</p>
+    <ul><li>docker-compose.yml</li><li>site/src/lib/content.ts</li><li>src/config/webhook-url.ts</li></ul>
+    <p><strong>Prior art:</strong> Coolify/Dokploy TLS via Traefik/Caddy + Let's Encrypt.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>DEFER built-in TLS. Document Coolify/Dokploy/Caddy for domain+cert; set PUBLIC_BASE_URL; keep 127.0.0.1:7224. Validate https:// warning only.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Honors FAQ</li><li>Avoids second Coolify</li><li>Thin compose</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No paste-domain magic inside Strivon</li><li>PUBLIC_BASE_URL misconfig risk</li><li>Weaker on this bullet vs Coolify</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/lib/content.ts</li><li>src/config/webhook-url.ts</li><li>.env.example</li><li>scripts/install.sh</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Paste-domain HTTPS is Coolify vanity inside Strivon. Built-in TLS makes us a second control plane.
+    </div>
+    <p><strong>PoC scope:</strong> None as a product feature. Residual: FAQ tip + PUBLIC_BASE_URL https validation in 01/05.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Marketing still implies magic HTTPS</li><li>PUBLIC_BASE_URL misconfig</li><li>Weak vs Coolify on this bullet — accept it</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Docs tip</p>
+    <p><strong>Headline:</strong> HTTPS lives on your proxy.</p>
+    <p><strong>Support:</strong> Strivon listens on your VM. Terminate TLS with Coolify, Dokploy, or Caddy. Then set PUBLIC_BASE_URL to that https URL.</p>
+    <p><strong>CTA:</strong> Read the tip</p>
+    <p><strong>Visual:</strong> FAQ/docs only — not an in-product feature page. Cream docs surface, white tip callout with #e3dbce border (no copper hero CTA pretending this is a product screen); mono for PUBLIC_BASE_URL=https://…; owl only in docs chrome; never a Domain + Get certificate wizard mock.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+FAQ · Domain &amp; HTTPS
+────────────────────
+Strivon does not issue certificates.
+
+1. Put Coolify, Dokploy, or Caddy in front
+2. Terminate TLS there
+3. Set in .env:
+
+   PUBLIC_BASE_URL=https://agent.example.com
+
+GitHub needs that public https URL for webhooks.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Docs tip exists; product has zero TLS/ACME UI; PUBLIC_BASE_URL https guidance is clear.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>CUT any in-product domain/TLS UI or paste-domain HTTPS promise</p></li><li><span class="n">02</span><p>Brand an honest FAQ tip: Coolify / Dokploy / Caddy + PUBLIC_BASE_URL</p></li><li><span class="n">03</span><p>Validate/warn when PUBLIC_BASE_URL is not https in install/webhook helpers</p></li><li><span class="n">04</span><p>Scrub marketing that implies magic HTTPS inside Strivon</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Operators know HTTPS is their proxy's job, and Strivon never pretends otherwise.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

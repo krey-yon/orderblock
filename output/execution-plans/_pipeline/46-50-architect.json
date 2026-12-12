@@ -1,0 +1,152 @@
+{
+  "batch": "46-50",
+  "role": "architect",
+  "serial": "46 GO thin denylist paired with 36 → 47 GO thin review_event + GET /admin/api/kpis (swap 38) → 48 HOLD/CUT until 47 (OTLP later, default off) → 49 GO docs/install.md + site cheat sheet (15+23+24; HOLD Docusaurus) → 50 GO models.json.example + FAQ/providers → 07 curated + Custom",
+  "priorLocks": {
+    "36": "GO thin .strivon.toml allowlist auto.review|describe|ask only",
+    "38": "Sample KPI fixture first; durable swap waits on 47",
+    "07": "curated OpenAI/Anthropic/Google + Custom OpenAI-compatible",
+    "08": "primary model from 07 set",
+    "15": "Coolify install.md + TBD screenshot slots",
+    "23": "hide triage|verify from every public surface",
+    "24": "site truth — no overclaim",
+    "37": "CUT Slack / push sinks",
+    "45": "keys stay on VM",
+    "cut": ["TLS", "health", "restart"]
+  },
+  "items": [
+    {
+      "id": "46",
+      "decision": "GO_THIN",
+      "approach": "GO thin host-only denylist paired with 36's allowlist — not a Dynaconf zoo. After parsing .strivon.toml, keep only auto.review|auto.describe|auto.ask; anything else is drop+warn once per key (log, never throw). Explicit denylist names the security classes operators must never put in-repo: secrets (api_key|token|password|*_secret|GITHUB_*|OPENAI_*|ANTHROPIC_*|GOOGLE_*), paths (paths|extra_config_url|structural_reach_input_file|any host filesystem pointer), api_base / base_url / endpoint (model routing stays host/env — pairs 07/45), system_instructions / prompt_fragments (operator policy must not be replaced by a fork), push sinks (push_outputs|webhook_url|slack|teams|discord — 37 CUT). Denylist is belt-and-suspenders on top of allowlist: unknown keys already drop; denylist keys get a louder warn so a malicious 'openai.api_base=evil' cannot look like a silent ignore. Wire in strivon-toml merge before review-admission; snapshot host-vs-repo authority in policy-snapshot (record which keys were dropped). Do not port REPO_HOST_ONLY_KEYS_BY_SECTION sprawl, connection-suffix auto-host-only, or comment-arg filters. FEATURE_TRIAGE|VERIFICATION remain config-internal/unmarketed (23) — never add them to allowlist or denylist docs as product knobs.",
+      "pros": [
+        "Closes the trust hole 36 opened (repo file near host secrets)",
+        "Allowlist+denylist is two small sets — readable in one file",
+        "drop+warn matches PR-Agent idea without Dynaconf surface",
+        "Locks 37 CUT: push sinks cannot sneak in via TOML"
+      ],
+      "cons": [
+        "Denylist will go stale if new secret-shaped keys appear",
+        "Warn-only means a misconfigured repo looks 'ignored' until ops read logs",
+        "Temptation to grow into full config_security.py",
+        "policy-snapshot must not echo dropped secret values into logs"
+      ],
+      "files": [
+        "src/review/strivon-toml.ts",
+        "src/review/host-only-keys.ts",
+        "src/review/policy-snapshot.ts",
+        "src/review/review-admission.ts",
+        "src/config/config.ts",
+        ".strivon.toml.example",
+        "src/review/strivon-toml.test.ts"
+      ],
+      "pocShape": "Repo .strivon.toml with auto.review=false + openai.api_base=http://evil + system_instructions=… + push_outputs.url=… → only auto.review applies; other keys drop+warn once; no secret/path/base/sink/system override; admission uses host FEATURE_* for everything else."
+    },
+    {
+      "id": "47",
+      "decision": "GO_THIN",
+      "approach": "GO thin durable metrics after 18 completes real reviews and 38 Sample shell exists. Add Postgres review_event (append-only: id, work_item_id, kind=review|describe|ask, outcome=ok|fail, started_at, finished_at, finding_counts jsonb nullable, est_cost_micros nullable) written once on executor finish — not scraped from work_item state churn. Optional thin aggregates view or nightly rollup table for 24h/7d counts; PoC can compute windows with WHERE finished_at >= now()-interval. Ship GET /admin/api/kpis (session-auth like other admin routes) returning the exact shape 38 mock uses: prsReviewed24h/7d, findingsBySeverity, queueWaitMs (from work_item queued→running if cheap, else null), estCost — remove Sample badge when live. Swap mock-kpis.ts fixture for this fetch in dashboard. No OTel, no Prometheus /metrics, no chart library, no Instance health cards (09 CUT). Command-mix KPI must omit triage|verify (23). Do not build cost ledger product — est_cost from catalog ModelCost * tokens if already counted, else omit/null honestly.",
+      "pros": [
+        "One swap kills Sample lies without redesigning Dashboard",
+        "Append-only events survive restart (38 mock does not)",
+        "Decouples 48 — dashboard never needs OTel",
+        "Reuses admin session + design frame 01 fields"
+      ],
+      "cons": [
+        "Blocked on 16 pool/migrations + 18 finish hook + 38 shell",
+        "Finding severity counts need publish-time persistence or stay zero",
+        "est_cost null looks broken if UI expects numbers",
+        "Queue wait from work_item may disagree with event latency"
+      ],
+      "files": [
+        "src/db/migrations/",
+        "src/metrics/review-event.ts",
+        "src/metrics/kpis.ts",
+        "src/app/admin/api-kpis.ts",
+        "src/app/admin/dashboard.ts",
+        "src/app/admin/mock-kpis.ts",
+        "src/review/review-executor.ts",
+        "src/describe/description-session.ts",
+        "src/ask/ask-session.ts"
+      ],
+      "pocShape": "After N real reviews, GET /admin/api/kpis returns live 24h/7d counts; Dashboard drops Sample label; restart preserves numbers; no OTel deps; triage|verify absent from any mix."
+    },
+    {
+      "id": "48",
+      "decision": "HOLD_CUT",
+      "approach": "HOLD/CUT until 47 ships and operators ask for Grafana. Do not wire @opentelemetry/api, do not add SDK/OTLP exporter, do not scrape KPIs from spans. When re-entered later: opt-in env only (OTEL_EXPORTER_OTLP_ENDPOINT unset = off), export spans/metrics for review jobs as a side channel — dashboard keeps reading Postgres /admin/api/kpis from 47. No in-app Grafana, no /metrics Prometheus zoo in PoC, no coupling of 38/47 UI to telemetry. Leave the unused api dep or remove it in a tidy PR — do not expand it. Site/FAQ silent or 'not yet' (24).",
+      "pros": [
+        "Protects 47 from becoming an observability rewrite",
+        "Default-off matches self-host simplicity",
+        "Clear re-entry: OTLP endpoint env only",
+        "Avoids shipping half-configured exporters that spam errors"
+      ],
+      "cons": [
+        "Ops with existing Grafana get nothing day one",
+        "Unused @opentelemetry/api confuses contributors",
+        "Later dual path (DB KPIs + OTel) needs discipline",
+        "Competitor checklists advertise Prometheus"
+      ],
+      "files": [
+        "package.json",
+        "src/log/log.ts",
+        "site/src/lib/content.ts"
+      ],
+      "pocShape": "No OTEL SDK/exporter in src/; Dashboard still works via 47 Postgres; OTEL_* unset does nothing. Re-enter only after 47 green + explicit demand."
+    },
+    {
+      "id": "49",
+      "decision": "GO_THIN_HOLD_DOCUSAURUS",
+      "approach": "GO as docs/install.md + site cheat-sheet truth — land 15 + 23 + 24 in one pass. Write docs/install.md Coolify-energy: one command → printed URL → create admin → paste GitHub App → keys on this VM (45) → copy webhook → comment /help. Honest TBD screenshot slots (dashed placeholders, never fake wizard shots). TLS = one tip (proxy + PUBLIC_BASE_URL), not ACME product (04 CUT). Site: rewrite QUICKSTART + SLASH_COMMANDS + FEATURES/examples/FAQ so public commands are /review /describe /ask /help only; strip /triage|/verify (23); kill overclaim (24). Cheat sheet = SLASH_COMMANDS strip on quickstart + help-answer.ts aligned. HOLD full Docusaurus / docs portal until this content exists and screenshots are real — do not scaffold docs/ package or port PR-Agent sidebars. Read site/AGENTS.md before any site/Next edits. Restart/health stay out of install chrome (09/10 CUT).",
+      "pros": [
+        "Content before tooling — avoids empty Docusaurus",
+        "One pass closes 15 narrative + 23/24 honesty debt",
+        "TBD slots keep Coolify energy without lying",
+        "install.md is durable even if site quickstart drifts"
+      ],
+      "cons": [
+        "Describes wizard screens that may still be shipping (01–03/07)",
+        "Two surfaces (site + docs/install.md) can diverge",
+        "No search/nav until Docusaurus later",
+        "Screenshot debt accumulates if TBD left forever"
+      ],
+      "files": [
+        "docs/install.md",
+        "site/AGENTS.md",
+        "site/src/lib/content.ts",
+        "site/src/components/quickstart.tsx",
+        "site/src/components/examples.tsx",
+        "site/src/components/features.tsx",
+        "src/commands/help-answer.ts",
+        "src/commands/slash-command.ts"
+      ],
+      "pocShape": "docs/install.md walks URL→admin→keys with TBD slots; site slash list + /help = review|describe|ask|help; no triage|verify; no Docusaurus scaffold; TLS tip only."
+    },
+    {
+      "id": "50",
+      "decision": "GO_THIN",
+      "approach": "GO align example catalog + marketing to 07 curated spine — prefer narrowing FAQ over inventing six adapters. Rewrite models.json.example with four provider stubs shaped like catalog.ts: openai, anthropic, google, custom (OpenAI-compatible — covers Ollama at 127.0.0.1). Placeholder apiKey env-ish strings (not real secrets); one sample model id each matching 08 primary picker. Narrow site FAQ 'Which models…' and providers.tsx list to OpenAI, Anthropic, Google, + Custom (OpenAI-compatible) — drop DeepSeek/OpenRouter/Groq/'and more' until real adapters exist (24 honesty). Do not ship Hermes catalog loader, Test-ping (belongs to 07), or selectPrimary wiring (08). Custom entry documents baseUrl override; keys-on-VM copy stays (45). No runtime behavior change required beyond example+copy — catalog helpers already parse the shape.",
+      "pros": [
+        "Example finally matches 07 wizard set",
+        "Narrow FAQ prevents false-breadth provider zoo",
+        "Custom covers Ollama without a fifth first-class brand",
+        "Zero new adapters — copy + example only"
+      ],
+      "cons": [
+        "FAQ looks smaller than competitors",
+        "Operators hunting Groq/OpenRouter feel abandoned until Custom docs are clear",
+        "Example model ids will stale",
+        "providers.tsx + FAQ + ENV_SNIPPET must stay in sync with 07"
+      ],
+      "files": [
+        "models.json.example",
+        "src/agent/catalog.ts",
+        "site/src/lib/content.ts",
+        "site/src/components/providers.tsx",
+        ".env.example",
+        "docs/install.md"
+      ],
+      "pocShape": "models.json.example lists openai|anthropic|google|custom; FAQ/providers name only those four; no DeepSeek/OpenRouter/Groq marketed; Custom note covers local OpenAI-compatible; no new provider SDKs."
+    }
+  ]
+}

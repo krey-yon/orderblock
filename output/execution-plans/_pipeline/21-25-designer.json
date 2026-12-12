@@ -1,0 +1,73 @@
+{
+  "batch": "21-25",
+  "role": "product-designer",
+  "northStar": "Coolify-feel without second Coolify. Honesty > fake breadth.",
+  "items": [
+    {
+      "id": "21",
+      "verdict": "GO",
+      "why": "Marketing a /cancel users cannot invoke is a trust break. Delete the lie; do not ship a thin fake slash that only mutates in-memory queue state.",
+      "scope": "Remove /cancel from SLASH_COMMANDS, quickstart, examples, and any docs lists. Leave internal ReviewCommand cancel alone. No public slash until durable work_item cancel exists.",
+      "risks": [
+        "Users who saw /cancel lose a promised escape hatch",
+        "help-answer and site lists can drift and reintroduce cancel",
+        "Running reviews still have no user stop"
+      ],
+      "dependsOn": [],
+      "priorityNote": "must cleanup; ship with 23+24 as one copy-truth pass — REMOVE = GO on honesty"
+    },
+    {
+      "id": "22",
+      "verdict": "GO",
+      "why": "Process Maps for leases and ask quota make multi-worker and restart demos lie about fairness. Same Postgres as work_item keeps Coolify ops to one store — no Redis second brain.",
+      "scope": "Thin actor_lease + ask_quota(+receipt) tables; keep actor-lease/ask-quota APIs; swap Map for SQL. Optional publish_intent only if same migration is cheap. No Redis. No new panel.",
+      "risks": [
+        "Blocked until 16 lands pool/migrations",
+        "Lease epoch races under multi-worker",
+        "Deferred publish_intent leaves dual-store risk",
+        "Tests need DB fixtures"
+      ],
+      "dependsOn": ["16"],
+      "priorityNote": "next after 16–20 path works; trust/correctness for ask+fence, not a feature surface"
+    },
+    {
+      "id": "23",
+      "verdict": "GO",
+      "why": "Stub triage/verify marketed as product is fake breadth. Hide them; silent queues may stay unmarketed — never brand unfinished commands.",
+      "scope": "Strip triage|verify from SLASH_COMMANDS, FEATURES, examples, help. Prefer drop from SlashCommandName + /help. Keep worker silent-complete queues if already wired. Do not implement real triage/verify now.",
+      "risks": [
+        "Breaking for anyone already typing /triage|/verify",
+        "SlashCommandName vs WorkKind drift",
+        "examples.tsx triage scenes must die with 24"
+      ],
+      "dependsOn": [],
+      "priorityNote": "must cleanup; parallel with 21+24 — HIDE = GO on surface honesty"
+    },
+    {
+      "id": "24",
+      "verdict": "GO",
+      "why": "Hero that claims every-PR, multi-specialist, security pass, /cancel, triage/verify while PoC is review+describe+ask+help is product fraud. Honesty beats competitor-shaped copy.",
+      "scope": "Rewrite content.ts + hero/features/examples/quickstart + help-answer to PoC truth only: App→webhook→queue→1-specialist review + /describe + /ask + /help. Kill Action install until 25. One source of truth.",
+      "risks": [
+        "Site feels smaller than PR-Agent marketing",
+        "Hardcoded examples scenes miss the sweep",
+        "docs/design still overclaims if not included"
+      ],
+      "dependsOn": ["21", "23"],
+      "priorityNote": "must; umbrella copy pass that lands 21+23 removals — do before demos"
+    },
+    {
+      "id": "25",
+      "verdict": "HOLD",
+      "why": "Action before App+webhook+worker works forks a second runtime with no lease/quota/delivery. That is second Coolify energy — cut breadth, prove one install path first.",
+      "scope": "No action.yml. No Action install in site/docs. Quickstart stays Compose+App only. Re-enter later as thin CLI/review wrapper after 16–20 (+22) land.",
+      "risks": [
+        "No zero-VM trial path vs PR-Agent",
+        "Later Action may need skinny non-Postgres mode",
+        "Gap remains until re-entry"
+      ],
+      "dependsOn": ["16", "17", "18", "19", "20"],
+      "priorityNote": "HOLD until 16–20 proven; do not market; thin wrapper only after core executors exist"
+    }
+  ]
+}

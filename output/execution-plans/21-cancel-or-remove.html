@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>21 · Drop the /cancel lie — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./20-real-ask.html">← prev</a>
+      ·
+      <a href="./22-persist-leases-quota.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 21</p>
+  <h1>Drop the /cancel lie</h1>
+  <p class="lede">Honesty cleanup — pull /cancel off every public list. You never could slash it; we stop pretending.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>SLASH_COMMANDS lists /cancel; SlashCommandName is only review|describe|ask|triage|verify|help — parseSlashCommand(/cancel) returns null. help-answer omits /cancel. Internal ReviewCommand cancel exists (queued→cancelled), not a slash path.</p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/quickstart.tsx</li><li>src/commands/slash-command.ts</li><li>src/commands/help-answer.ts</li><li>src/review/review-commands.ts</li></ul>
+    <p><strong>Prior art:</strong> Internal applyReviewCommand(cancel) only; no user-facing slash.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>REMOVE /cancel from all public surfaces until a real slash exists. Delete from site SLASH_COMMANDS and any docs/quickstart that list it. Do not add SlashCommandName.cancel. Leave internal ReviewCommand cancel + applyReviewCommand alone (worker/queue lifecycle only). Shipping a thin slash→cancel-queued-work is deferred: it needs durable work_item identity from 16–17, comment ACL, and clear UX for running vs queued — not cheap enough for PoC vs deleting a marketing lie.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Ends marketed command that parseSlashCommand cannot resolve</li><li>Zero runtime risk; copy-only + list sync</li><li>Avoids fake slash that only mutates in-memory ReviewCommand state</li><li>Keeps internal cancel semantics for later real wiring</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Users who saw /cancel on the site lose a promised escape hatch</li><li>Running reviews still cannot be user-stopped until a later slash</li><li>Must keep help-answer and site lists in lockstep so cancel does not reappear</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>site/src/lib/content.ts</li><li>site/src/components/examples.tsx</li><li>site/src/components/quickstart.tsx</li><li>src/commands/help-answer.ts</li><li>src/commands/slash-command.ts</li><li>src/review/review-commands.ts</li><li>docs/design/README.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Marketing a /cancel users cannot invoke is a trust break. Delete the lie; do not ship a thin fake slash that only mutates in-memory queue state.
+    </div>
+    <p><strong>PoC scope:</strong> Remove /cancel from SLASH_COMMANDS, quickstart, examples, and any docs lists. Leave internal ReviewCommand cancel alone. No public slash until durable work_item cancel exists.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Users who saw /cancel lose a promised escape hatch</li><li>help-answer and site lists can drift and reintroduce cancel</li><li>Running reviews still have no user stop</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> /cancel is off the list.</p>
+    <p><strong>Support:</strong> We marketed a slash you cannot run. Gone from the site, quickstart, and /help. Internal queue cancel stays — not a product command.</p>
+    <p><strong>CTA:</strong> Clean the list</p>
+    <p><strong>Visual:</strong> Honesty pass, not a launch — cream paper with a struck /cancel in Geist Mono (#e3dbce rule through the word); copper only on the honesty accent, never a Ship /cancel button; owl in docs chrome; white before/after slash strip showing review|describe|ask|help only; never mock a Cancel control, never confetti, never feature-card chrome for a deletion.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Honesty cleanup · /cancel
+─────────────────────────
+Before (lie):
+  /review  /describe  /ask  /cancel  /help
+
+After (truth):
+  /review  /describe  /ask  /help
+
+parseSlashCommand('/cancel') → null
+applyReviewCommand('cancel') → internal only
+
+Not a feature. You keep trust.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Public slash lists and /help show review|describe|ask|help only; /cancel absent; parseSlashCommand('/cancel') stays null; internal cancel unit tests remain.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Remove /cancel from SLASH_COMMANDS, quickstart, examples, docs lists</p></li><li><span class="n">02</span><p>Keep help-answer + site lists in lockstep — cancel must not reappear</p></li><li><span class="n">03</span><p>Leave ReviewCommand cancel + applyReviewCommand alone (worker lifecycle)</p></li><li><span class="n">04</span><p>Brand as honesty cleanup — scrub any Ship cancel or New command framing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You cannot find /cancel on the site or in /help. Marketing matches what parse can resolve.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "batch": "21-25",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "21",
+      "oneLiner": "Either ship /cancel or remove it from the website — marketing promises a command that does not exist.",
+      "today": "SLASH_COMMANDS lists /cancel; SlashCommandName is only review|describe|ask|triage|verify|help — parseSlashCommand(/cancel) returns null. help-answer omits /cancel. Internal ReviewCommand cancel exists (queued→cancelled), not a slash path.",
+      "gaps": ["No SlashCommandName cancel", "No slash handler/enqueue", "Marketing lists /cancel"],
+      "keyFiles": ["site/src/lib/content.ts", "site/src/components/quickstart.tsx", "src/commands/slash-command.ts", "src/commands/help-answer.ts", "src/review/review-commands.ts"],
+      "priorArt": "Internal applyReviewCommand(cancel) only; no user-facing slash.",
+      "constraints": ["Ship slash /cancel wired to cancel semantics, or delete from SLASH_COMMANDS"]
+    },
+    {
+      "id": "22",
+      "oneLiner": "Stop using throwaway memory for leases and ask limits — they vanish on restart.",
+      "today": "actor-lease, publish-intent, ask-store/ask-quota are process Maps. remaining=10 in memory. No Postgres persistence for leases or ask quota.",
+      "gaps": ["Leases not durable", "Ask quota/receipts not durable", "Publish intents in-memory only"],
+      "keyFiles": ["src/lease/actor-lease.ts", "src/lease/write-fence.ts", "src/lease/publish-intent.ts", "src/ask/ask-store.ts", "src/ask/ask-quota.ts"],
+      "priorArt": "Work items use Postgres/pg-boss; leases/quota do not. Related item 43.",
+      "constraints": ["Need shared durable store for multi-worker + restart"]
+    },
+    {
+      "id": "23",
+      "oneLiner": "Replace stub paths for triage and verify with real behavior or hide them until ready.",
+      "today": "Slash + queues include triage|verify. runStubWork throws. verify posts stub text; refuseTriagePush always refuse. Site markets triage/verify. 16–20: silent complete, unmarketed.",
+      "gaps": ["No real triage", "Verify is stub string", "Still marketed despite PoC hide intent"],
+      "keyFiles": ["src/work/stub-work.ts", "src/work/work-definition.ts", "src/verify/verification-executor.ts", "src/commands/help-answer.ts", "site/src/lib/content.ts", "site/src/components/examples.tsx"],
+      "priorArt": "16–20: triage|verify → silent complete, never brand.",
+      "constraints": ["Implement real behavior or remove from SLASH_COMMANDS, examples, FEATURES, help"]
+    },
+    {
+      "id": "24",
+      "oneLiner": "Align the website with what the code can do today — works on every PR is not true yet.",
+      "today": "Hero claims every-PR reviewer; markets security pass, /cancel, /triage, /verify, four-pass review. Code: no /cancel; triage/verify not ready; PoC is 1-specialist + describe/ask.",
+      "gaps": ["Every-PR / multi-specialist / triage /cancel overclaim", "Install ignores missing Action", "/help and site disagree with PoC freeze"],
+      "keyFiles": ["site/src/lib/content.ts", "site/src/components/hero.tsx", "site/src/components/features.tsx", "site/src/components/examples.tsx", "src/commands/slash-command.ts"],
+      "priorArt": "16–20 GO: webhook→queue→worker→1-specialist→real describe/ask; hide triage|verify.",
+      "constraints": ["Rewrite copy to shipped commands only; fence unshipped claims"]
+    },
+    {
+      "id": "25",
+      "oneLiner": "GitHub Action install for people who do not want a full VM yet.",
+      "today": "No product action.yml. Only ci.yml. Site quickstart is Docker Compose + App webhook. PR-Agent upstream has action.yaml reference.",
+      "gaps": ["No Strivon Action package", "No Action install docs", "No consumer workflow template"],
+      "keyFiles": ["package.json", ".github/workflows/ci.yml", "site/src/lib/content.ts", "output/pr-agent-upstream/action.yaml"],
+      "priorArt": "PR-Agent action.yaml + github_action install docs.",
+      "constraints": ["Alternate deploy to VM/Compose; do not pretend App+webhook covers Action users"]
+    }
+  ]
+}

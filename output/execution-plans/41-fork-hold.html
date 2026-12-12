@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>41 · Fork hold — live path — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./40-repo-pause-resume.html">← prev</a>
+      ·
+      <a href="./42-untrusted-pr-text.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 41</p>
+  <h1>Fork hold — live path</h1>
+  <p class="lede">GO wire fork hold into 27 auto-on-open. Helpers already exist. No allowlist panel.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">trust</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Helpers + unit tests only. shouldStartReviewOnOpen holds untrusted forks without approved; admitFork gates on workflowStarted; recordMaintainerApproval exists. Live open path queueReviewFromOpenedPullRequest enqueues on action=opened with no fork/approval check. PullRequestPayload does not parse fork/head_repo.</p>
+    <ul><li>src/review/review-admission.ts</li><li>src/review/fork-admission.ts</li><li>src/review/maintainer-approval.ts</li><li>src/work/queue-review-opened.ts</li><li>src/github/parse/parse-pull-request.ts</li></ul>
+    <p><strong>Prior art:</strong> Unit tests; vs-pr-agent notes helpers not live; PR-Agent fork docs reference</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO wire existing helpers into the live 27 open path — do not invent a second admission system. (1) Extend parsePullRequestPayload with fork boolean + head.repo full_name/id (and optional base.repo) so opened events can classify same-repo vs fork. (2) Derive ForkTrust: head.repo id/full_name equals repository → trusted; else untrusted. (3) In queueReviewFromOpenedPullRequest (and the 27 sync sibling if it auto-enqueues), call shouldStartReviewOnOpen({ mode from FEATURE_REVIEW, fork, approved }) before createWorkItem: start→enqueue; hold→ack webhook / no work_item (optionally persist held marker later); skip→no enqueue. (4) Team allow: wire pull_request_review approved via recordMaintainerApproval into an approved lookup keyed by PR (thin in-memory OK until 22 Postgres, or reuse a tiny approval row if 16 migrations exist) so a later opened/sync or re-check can flip hold→start. Do not treat admitFork(workflowStarted) as the team-allow gate — that stub is Actions-workflow semantics; keep it unused or rename later. Manual /review slash still bypasses fork hold (operator intent). Pair tightly with 27 — same opened helper, not a parallel path.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>shouldStartReviewOnOpen already encodes hold/skip/start — pure wiring</li><li>Stops auto-review of random forks on day-one 27 auto-on-open</li><li>Parse-once fork fields unblock admission without second webhook shape</li><li>Manual slash keep-working matches operator override expectation</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Approval store still Map until 22 — restart re-holds forks</li><li>admitFork stub vs team-allow naming confuses contributors</li><li>Missing fork fields on older fixtures will throw invalid_payload — update tests</li><li>Sync path must call same gate or every_push re-opens the hole</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/github/parse/parse-pull-request.ts</li><li>src/work/queue-review-opened.ts</li><li>src/review/review-admission.ts</li><li>src/review/maintainer-approval.ts</li><li>src/review/fork-admission.ts</li><li>src/github/webhook/dispatch-webhook.ts</li><li>src/work/queue-review-opened.test.ts</li><li>src/review/review-admission.test.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Auto-on-open (27) without fork hold is a live-path lie: random forks burn App/model trust the day FEATURE_REVIEW=auto ships. Helpers already encode hold/skip/start — wiring them is security, not a settings panel. Maintainer approve-then-start is Coolify-ops honesty; slash /review stays the operator override.
+    </div>
+    <p><strong>PoC scope:</strong> GO wire into live 27 opened (+ sync sibling): parse fork + head.repo; ForkTrust same-repo vs untrusted; shouldStartReviewOnOpen before createWorkItem; hold→ack/no work_item; team allow via pull_request_review approved → recordMaintainerApproval lookup. Do not use admitFork(workflowStarted) as the gate. Manual /review bypasses hold. No second admission system, no console allowlist UI.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>In-memory approval Map until 22 — restart re-holds forks</li><li>Sync/every_push path skipping the gate re-opens the hole</li><li>Missing fork fields break older fixtures — update tests</li><li>admitFork stub naming confuses contributors into wrong gate</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Trust</p>
+    <p><strong>Headline:</strong> Random forks do not auto-review.</p>
+    <p><strong>Support:</strong> When FEATURE_REVIEW=auto, same-repo opens enqueue. Untrusted forks hold until someone on your team approves. Your /review slash still runs. No console allowlist.</p>
+    <p><strong>CTA:</strong> Wire the hold</p>
+    <p><strong>Visual:</strong> Coolify-feel ops honesty without a second Coolify — cream paper + Geist Mono FEATURE_REVIEW=auto · fork=hold; copper muted on Hold / Team allow; white strip with #e3dbce rule: same-repo → enqueue | fork → ack/no work_item | /review → bypass; owl optional in docs chrome; NEVER Fork Trust settings panels, allowlist admin grids, admitFork workflow checkboxes, or multi-SCM chrome. Brand silent safety latch — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Auto-on-open · fork hold (with 27)
+─────────────────────────────────
+FEATURE_REVIEW=auto
+
+  same-repo opened  → enqueue pra.review
+  fork opened       → hold · ack webhook
+                      (no work_item)
+  team approve      → later open/sync → start
+  /review on fork   → still runs
+
+Helpers live. No allowlist panel.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Fork PR + FEATURE_REVIEW=auto → no pra.review enqueue; same-repo opened → enqueue; maintainer approved then sync → enqueue; /review on held fork still runs; zero allowlist admin chrome.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Parse fork + head.repo on PullRequestPayload; derive same-repo vs untrusted</p></li><li><span class="n">02</span><p>Call shouldStartReviewOnOpen on 27 opened (+ sync sibling) before createWorkItem</p></li><li><span class="n">03</span><p>Wire pull_request_review approved → recordMaintainerApproval lookup; hold→start on re-check</p></li><li><span class="n">04</span><p>Brand silent latch — scrub Fork Trust panels, allowlist UIs, admitFork-as-gate marketing</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You open a fork with auto on and nothing burns. Same-repo still auto-reviews. Site never sells a Fork allowlist panel.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

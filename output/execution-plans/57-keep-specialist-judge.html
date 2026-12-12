@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>57 · Multi-specialist → judge — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./56-keep-warm-paper-brand.html">← prev</a>
+      ·
+      <a href="./58-keep-coolify-hermes-wedge.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 57</p>
+  <h1>Multi-specialist → judge — not yet</h1>
+  <p class="lede">HOLD multi→judge until 18 1-specialist trusted; absence note, no four-pass theater.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">keep</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Prompts + orchestrateReports + admitSpecialistExecute exist. openPiSession unused outside tests. Executor takes pre-baked findings.</p>
+    <ul><li>src/review/correctness-prompt.ts</li><li>src/review/judge-prompt.ts</li><li>src/review/orchestrate-reports.ts</li><li>src/agent/session.ts</li><li>src/agent/specialist-limit.ts</li></ul>
+    <p><strong>Prior art:</strong> 18 GO 1-specialist first; vs-pr-agent Edge; PR-Agent single reviewer</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>HOLD multi-specialist→judge for PoC until 18 ships 1-specialist that posts trusted findings (inline+summary+check via publishWithIntent). Do not wire correctness/security/quality/tests in parallel, do not call judge-prompt, do not severity-rank orchestrateReports yet. Keep admitSpecialistExecute as the hard cap gate (today limit=2) — never remove it. After 18 findings are trusted in stub smoke (54) + real App demos: GO expand to 2–4 specialists then judge merge; raise the admit cap only as needed for that fan-out, still through admitSpecialistExecute. Check conclusions never gate merge. Reuse openPiSession + existing prompts; parse findings once before orchestrateReports grows severity-aware.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Protects 18 latency/cost — one specialist proves the seam first</li><li>Differentiator stays real later without fake four-pass marketing now</li><li>admitSpecialistExecute prevents runaway specialist fan-out</li><li>54 smoke can assert 1-specialist path without judge complexity</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Prompts/judge/orchestrate stay half-dormant until expand</li><li>Competitors claim multi-pass earlier — resist checklist FOMO</li><li>Cap bump at expand must not silently become unlimited</li><li>Finding JSON parse fragility multiplies with N specialists</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/agent/specialist-limit.ts</li><li>src/agent/session.ts</li><li>src/review/correctness-prompt.ts</li><li>src/review/judge-prompt.ts</li><li>src/review/orchestrate-reports.ts</li><li>src/review/specialist-report.ts</li><li>src/app/worker.ts</li><li>src/review/review-executor.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — Multi-specialist→judge is a real differentiator only after one specialist posts trusted findings. Shipping four-pass theater before 18 works is fake breadth — Coolify users need one honest review, not a dormant judge loop. Expand later under admitSpecialistExecute, never as marketing now.
+    </div>
+    <p><strong>PoC scope:</strong> HOLD multi-specialist→judge for PoC until 18 ships 1-specialist that posts trusted findings (inline+summary+check via publishWithIntent) proven in 54 stub smoke + real App demos. Do not wire correctness/security/quality/tests in parallel; do not call judge-prompt; do not severity-rank orchestrateReports yet. Keep admitSpecialistExecute as the hard cap gate (today limit=2) — never remove it. After trust: GO expand to 2–4 specialists then judge merge; raise admit cap only as needed for that fan-out, still through admitSpecialistExecute. Check conclusions never gate merge. Reuse openPiSession + existing prompts; parse findings once before orchestrateReports grows severity-aware. Site/help never claim multi-pass until expand ships (24).</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Competitors claim multi-pass earlier — resist checklist FOMO</li><li>Prompts/judge/orchestrate stay half-dormant until expand</li><li>Cap bump at expand must not silently become unlimited</li><li>Finding JSON parse fragility multiplies with N specialists</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> One specialist first. Judge later.</p>
+    <p><strong>Support:</strong> Multi-pass is real only after one specialist posts trusted findings. We will not market four specialists, a judge loop, or severity theater before 18 sticks. FAQ silent or honest not yet.</p>
+    <p><strong>CTA:</strong> Brand the absence</p>
+    <p><strong>Visual:</strong> Honest HOLD absence like 25 Action / 52 Ignore — cream paper design note, #e3dbce rule, muted copper on Hold / One specialist first; Geist Mono correctness · security · quality · tests · judge struck; white strip = 18 one specialist → publishWithIntent; owl docs-optional; NEVER fake four-pass review grids, judge merge dashboards, severity heatmaps, multi-agent choreography screenshots, or Coming soon multi-pass cards. Site/help never claim multi-pass until expand ships (24). Brand clear not yet — never fake multi-pass screens. Light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · multi-specialist→judge
+────────────────────────────────────
+Status: HOLD
+
+  Not shipping now:
+    4 specialists in parallel
+    judge-prompt merge loop
+    severity-ranked orchestrate
+    multi-pass marketing
+
+  PoC path (18 + 54):
+    1 specialist under admitSpecialistExecute
+    inline + summary + check
+    publishWithIntent
+
+  FAQ: silent or ‘not yet’
+  After trust: 2–4 + judge,
+  still gated by admitSpecialistExecute.
+  Checks never gate merge.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> PoC runs exactly 1 specialist under admitSpecialistExecute; no judge loop; site/FAQ silent or honest not yet; zero fake four-pass or judge-merge visuals in docs or site.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Confirm HOLD — no parallel correctness/security/quality/tests wiring, no judge-prompt, no severity-aware orchestrateReports until 18 trusted</p></li><li><span class="n">02</span><p>Keep admitSpecialistExecute hard cap; PoC = exactly 1 specialist via publishWithIntent; prove in 54 + real App demos before expand</p></li><li><span class="n">03</span><p>Keep site/help silent or honest not yet on multi-pass; pair 24 — never claim four-pass before expand</p></li><li><span class="n">04</span><p>Brand the absence — scrub fake multi-pass grids, judge dashboards, Coming soon multi-agent theater</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Operators hear one specialist reviews — never a four-pass grid or judge theater before 18 is trusted.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

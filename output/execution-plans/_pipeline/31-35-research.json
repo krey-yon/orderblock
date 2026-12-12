@@ -1,0 +1,51 @@
+{
+  "batch": "31-35",
+  "role": "researcher",
+  "items": [
+    {
+      "id": "31",
+      "oneLiner": "Ticket / issue context (link the PR to the ticket it claims to fix).",
+      "today": "PR title/state/sha only — no body, closing-keyword parse, or issue fetch. Upstream has ticket_pr_compliance_check with Fixes/Closes + multi-tracker.",
+      "gaps": ["no closes/fixes parse", "PR body not on snapshot", "no issues.get", "no ticket section", "no Jira/Linear"],
+      "keyFiles": ["src/github/surface/pr-read-surface.ts", "src/review/orchestrator-prompt.ts", "src/review/review-budget.ts"],
+      "priorArt": "pr-agent extract_ticket_links + require_ticket_analysis_review",
+      "constraints": ["29 path budget", "30 AGENTS.md", "GitHub-first", "18 1-specialist"]
+    },
+    {
+      "id": "32",
+      "oneLiner": "Pull CI failure logs into the review so the agent sees red builds.",
+      "today": "parse check_run/workflow_run + readActionsLog 100KB exist but unused by review prompt. Upstream mostly publishes its own checks.",
+      "gaps": ["no jobs/logs download into review", "check_run not enqueued", "no failure→prompt", "no secret redaction"],
+      "keyFiles": ["src/github/surface/actions-log.ts", "src/github/surface/commit-checks.ts", "src/github/parse/parse-check-payload.ts", "src/github/webhook/dispatch-webhook.ts"],
+      "priorArt": "upstream check_run stub; artifacts ci.log in prompts",
+      "constraints": ["later", "29 budget", "28 thin last-sha", "Actions first"]
+    },
+    {
+      "id": "33",
+      "oneLiner": "Suggest labels, changelog notes, and optional doc comments.",
+      "today": "No label/changelog/docs commands. Upstream ships separate /generate_labels /update_changelog /add_docs.",
+      "gaps": ["no labels mutation", "no changelog", "no add_docs", "no suggest-vs-apply policy"],
+      "keyFiles": ["src/review/review-commands.ts", "src/github/surface/pr-mutation-surface.ts"],
+      "priorArt": "pr-agent command_registry labels/changelog/docs",
+      "constraints": ["later", "23 hide triage", "24 site truth", "keep out of GO MVP"]
+    },
+    {
+      "id": "34",
+      "oneLiner": "Committable code suggestions people can accept in one click.",
+      "today": "ReviewFinding has path/line/body only. Inline publisher no commit_id or ```suggestion fence. Upstream validates hunk + suggestion fences.",
+      "gaps": ["no suggestion fence", "no commit_id", "no existing/improved fields", "no createReviewComment", "no apply validation"],
+      "keyFiles": ["src/review/finding.ts", "src/review/inline-comment.ts", "src/github/surface/pr-mutation-surface.ts"],
+      "priorArt": "pr-agent ```suggestion + validate_suggestion; GitHub create_review with commit_id",
+      "constraints": ["later after findings quality", "match file at head SHA", "GitHub-first"]
+    },
+    {
+      "id": "35",
+      "oneLiner": "Optional GitLab / Bitbucket later — GitHub-first is fine if self-host UX wins first.",
+      "today": "GitHub-only surfaces. FAQ says GitLab/Bitbucket not supported. Upstream multi-provider is reference only.",
+      "gaps": ["no provider interface", "no GitLab/Bitbucket adapters", "no forge abstraction"],
+      "keyFiles": ["site/src/lib/content.ts", "src/github/"],
+      "priorArt": "pr-agent GitProvider + supported_platforms matrix",
+      "constraints": ["explicit later", "GitHub-first self-host wedge", "24 site truth"]
+    }
+  ]
+}

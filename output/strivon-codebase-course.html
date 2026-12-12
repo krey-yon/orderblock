@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strivon (pra) — Interactive Codebase & Architecture Course</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-bg: #FAF7F2;
+      --color-bg-warm: #F5F0E8;
+      --color-bg-code: #1E1E2E;
+      --color-text: #2C2A28;
+      --color-text-secondary: #6B6560;
+      --color-text-muted: #9E9790;
+      --color-border: #E5DFD6;
+      --color-border-light: #EEEBE5;
+      --color-surface: #FFFFFF;
+      --color-surface-warm: #FDF9F3;
+
+      --color-accent: #D94F30;
+      --color-accent-hover: #C4432A;
+      --color-accent-light: #FDEEE9;
+      --color-accent-muted: #E8836C;
+
+      --color-success: #2D8B55;
+      --color-success-light: #E8F5EE;
+      --color-error: #C93B3B;
+      --color-error-light: #FDE8E8;
+      --color-info: #2A7B9B;
+      --color-info-light: #E4F2F7;
+
+      --color-actor-1: #D94F30;
+      --color-actor-2: #2A7B9B;
+      --color-actor-3: #7B6DAA;
+      --color-actor-4: #D4A843;
+      --color-actor-5: #2D8B55;
+
+      --font-display: 'Bricolage Grotesque', Georgia, serif;
+      --font-body: 'DM Sans', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+      --text-xs: 0.75rem;
+      --text-sm: 0.875rem;
+      --text-base: 1rem;
+      --text-lg: 1.125rem;
+      --text-xl: 1.25rem;
+      --text-2xl: 1.5rem;
+      --text-3xl: 1.875rem;
+      --text-4xl: 2.25rem;
+      --text-5xl: 3rem;
+      --text-6xl: 3.75rem;
+
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.25rem;
+      --space-6: 1.5rem;
+      --space-8: 2rem;
+      --space-10: 2.5rem;
+      --space-12: 3rem;
+      --space-16: 4rem;
+
+      --content-width: 820px;
+      --content-width-wide: 1020px;
+      --nav-height: 54px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 2px rgba(44, 42, 40, 0.05);
+      --shadow-md: 0 4px 14px rgba(44, 42, 40, 0.08);
+      --shadow-lg: 0 12px 30px rgba(44, 42, 40, 0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-snap-type: y proximity;
+      font-size: 16px;
+    }
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Nav */
+    .top-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--nav-height);
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--color-border);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-6);
+      gap: var(--space-4);
+    }
+    .nav-brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: var(--text-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      white-space: nowrap;
+    }
+    .nav-brand-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--color-accent);
+      display: inline-block;
+    }
+    .nav-pills {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-pills::-webkit-scrollbar { display: none; }
+    .nav-pill {
+      border: 1px solid var(--color-border);
+      background: var(--color-surface);
+      color: var(--color-text-secondary);
+      border-radius: var(--radius-full);
+      padding: 4px 12px;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-pill:hover { border-color: var(--color-accent); color: var(--color-text); }
+    .nav-pill.active {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: #fff;
+    }
+    .progress-track {
+      position: fixed;
+      top: var(--nav-height);
+      left: 0; right: 0;
+      height: 3px;
+      background: var(--color-border-light);
+      z-index: 99;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--color-accent);
+      transition: width 0.1s linear;
+    }
+
+    /* Modules */
+    .module {
+      min-height: 100vh;
+      min-height: 100dvh;
+      scroll-snap-align: start;
+      padding: calc(var(--nav-height) + var(--space-12)) var(--space-6) var(--space-16);
+      background: var(--color-bg);
+    }
+    .module:nth-of-type(even) { background: var(--color-bg-warm); }
+    .container { max-width: var(--content-width); margin: 0 auto; }
+    .container-wide { max-width: var(--content-width-wide); margin: 0 auto; }
+
+    .module-header { margin-bottom: var(--space-10); }
+    .module-num {
+      font-family: var(--font-display);
+      font-size: var(--text-6xl);
+      font-weight: 800;
+      line-height: 1;
+      color: rgba(217, 79, 48, 0.18);
+      margin-bottom: var(--space-2);
+    }
+    .module-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-accent);
+      background: var(--color-accent-light);
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      margin-bottom: var(--space-3);
+    }
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      line-height: 1.15;
+      margin: 0 0 var(--space-3);
+    }
+    h1 { font-size: clamp(2.1rem, 4.5vw, 3.2rem); font-weight: 800; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 700; }
+    h3 { font-size: var(--text-xl); font-weight: 700; margin-top: var(--space-8); }
+    .lead {
+      font-size: var(--text-lg);
+      color: var(--color-text-secondary);
+      max-width: 68ch;
+      margin: 0 0 var(--space-6);
+    }
+    p { margin: 0 0 var(--space-4); max-width: 68ch; }
+
+    /* Hero Strip */
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-4);
+      margin: var(--space-8) 0;
+    }
+    .stat-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: var(--text-2xl);
+      font-weight: 800;
+      color: var(--color-accent);
+    }
+    .stat-label {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      margin-top: var(--space-1);
+    }
+
+    /* Callouts & Metaphor Cards */
+    .metaphor-box {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-left: 4px solid var(--color-info);
+      border-radius: var(--radius-md);
+      padding: var(--space-5) var(--space-6);
+      margin: var(--space-6) 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .metaphor-title {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-info);
+      margin-bottom: var(--space-2);
+      font-weight: 600;
+    }
+    .aha-box {
+      background: var(--color-accent-light);
+      border: 1px solid rgba(217, 79, 48, 0.25);
+      border-radius: var(--radius-md);
+      padding: var(--space-5) var(--space-6);
+      margin: var(--space-6) 0;
+    }
+    .aha-title {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-accent);
+      font-weight: 700;
+      margin-bottom: var(--space-2);
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--space-4);
+      margin: var(--space-6) 0;
+    }
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .card-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      margin-bottom: var(--space-2);
+      font-weight: 600;
+    }
+    .card h4 {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      margin: 0 0 var(--space-2);
+    }
+    .card p { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
+
+    /* Interactive File Explorer */
+    .file-explorer {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      box-shadow: var(--shadow-md);
+      margin: var(--space-6) 0;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+    }
+    .filter-btn {
+      border: 1px solid var(--color-border);
+      background: var(--color-surface-warm);
+      color: var(--color-text-secondary);
+      border-radius: var(--radius-full);
+      padding: 5px 12px;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--color-text);
+      color: #fff;
+      border-color: var(--color-text);
+    }
+    .file-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: var(--space-3);
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: var(--space-2);
+    }
+    .file-item {
+      border: 1px solid var(--color-border-light);
+      background: var(--color-surface-warm);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+    }
+    .file-path {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-accent);
+      word-break: break-all;
+    }
+    .file-role {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Code <-> English Translation Block */
+    .translation-block {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      margin: var(--space-6) 0;
+      border: 1px solid var(--color-border);
+    }
+    .translation-code {
+      background: var(--color-bg-code);
+      color: #CDD6F4;
+      padding: var(--space-6) var(--space-5) var(--space-5);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      line-height: 1.65;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .translation-code pre,
+    .translation-code code {
+      margin: 0;
+      font-family: inherit;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .translation-english {
+      background: var(--color-surface);
+      padding: var(--space-6) var(--space-5) var(--space-5);
+      font-size: var(--text-sm);
+      line-height: 1.65;
+      border-left: 3px solid var(--color-accent);
+      position: relative;
+    }
+    .translation-label {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      opacity: 0.55;
+    }
+    .tl {
+      padding: 4px 8px;
+      margin: 0 0 6px;
+      border-radius: 6px;
+      background: var(--color-surface-warm);
+      border: 1px solid var(--color-border-light);
+    }
+    .kw { color: #CBA6F7; }
+    .fn { color: #89B4FA; }
+    .str { color: #A6E3A1; }
+    .num { color: #FAB387; }
+    .cm { color: #6C7086; }
+    @media (max-width: 768px) {
+      .translation-block { grid-template-columns: 1fr; }
+      .translation-english { border-left: none; border-top: 3px solid var(--color-accent); }
+    }
+
+    /* Group Chat Animation */
+    .chat-box {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      box-shadow: var(--shadow-md);
+      margin: var(--space-6) 0;
+    }
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--color-border-light);
+      margin-bottom: var(--space-4);
+    }
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .chat-msg {
+      display: flex;
+      gap: var(--space-3);
+      align-items: flex-start;
+      opacity: 0.25;
+      transform: translateY(6px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .chat-msg.visible { opacity: 1; transform: translateY(0); }
+    .chat-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chat-bubble {
+      background: var(--color-surface-warm);
+      border: 1px solid var(--color-border-light);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--text-sm);
+      max-width: 90%;
+    }
+    .chat-sender {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .btn-primary {
+      background: var(--color-accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--color-accent-hover); }
+    .btn-secondary {
+      background: var(--color-surface-warm);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+
+    /* Data Flow Animator */
+    .flow-box {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      box-shadow: var(--shadow-md);
+      margin: var(--space-6) 0;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--space-3);
+      margin: var(--space-4) 0;
+    }
+    .flow-node {
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      text-align: center;
+      background: var(--color-surface-warm);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+    .flow-node.active {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+      transform: translateY(-3px);
+    }
+    .flow-node-title {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+    }
+    .flow-node-sub {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+    .flow-detail {
+      background: var(--color-bg-code);
+      color: #CDD6F4;
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+      font-size: var(--text-sm);
+      min-height: 74px;
+    }
+
+    /* Side-by-side comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+      margin: var(--space-6) 0;
+    }
+    @media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
+
+    /* Quizzes */
+    .quiz-container {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+      margin: var(--space-8) 0 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .quiz-badge {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      color: var(--color-accent);
+      letter-spacing: 0.08em;
+      margin-bottom: var(--space-2);
+    }
+    .quiz-question-block { margin-bottom: var(--space-6); }
+    .quiz-question {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      margin: 0 0 var(--space-3);
+    }
+    .quiz-options { display: flex; flex-direction: column; gap: var(--space-2); }
+    .quiz-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      text-align: left;
+      width: 100%;
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-warm);
+      color: var(--color-text);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+    .quiz-option.selected {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+    }
+    .quiz-option.correct {
+      border-color: var(--color-success);
+      background: var(--color-success-light);
+    }
+    .quiz-option.wrong {
+      border-color: var(--color-error);
+      background: var(--color-error-light);
+    }
+    .quiz-feedback {
+      font-size: var(--text-sm);
+      margin-top: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok { background: var(--color-success-light); color: var(--color-success); }
+    .quiz-feedback.no { background: var(--color-error-light); color: var(--color-error); }
+
+    /* Glossary Tooltips (fixed on document.body so never clipped) */
+    .term {
+      border-bottom: 1.5px dashed var(--color-accent);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    #floating-tooltip {
+      position: fixed;
+      z-index: 9999;
+      max-width: 300px;
+      background: var(--color-bg-code);
+      color: #F5F0E8;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-xs);
+      line-height: 1.5;
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #floating-tooltip.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      padding: var(--space-10) var(--space-6);
+      text-align: center;
+      color: var(--color-text-secondary);
+      font-size: var(--text-sm);
+      border-top: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: rgba(44, 42, 40, 0.07);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav" aria-label="Course navigation">
+    <div class="nav-brand"><span class="nav-brand-dot"></span> Strivon Architecture Course</div>
+    <div class="nav-pills" id="nav-pills">
+      <button class="nav-pill active" data-target="m1">01 Big Picture</button>
+      <button class="nav-pill" data-target="m2">02 Every File</button>
+      <button class="nav-pill" data-target="m3">03 Request Flow</button>
+      <button class="nav-pill" data-target="m4">04 Reliability</button>
+      <button class="nav-pill" data-target="m5">05 AI &amp; Merge Signal</button>
+      <button class="nav-pill" data-target="m6">06 Console &amp; Crypto</button>
+    </div>
+  </nav>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <!-- MODULE 1 -->
+  <section class="module" id="m1">
+    <div class="container">
+      <div class="module-header">
+        <div class="module-num">01</div>
+        <span class="module-tag">Welcome &amp; Big Picture</span>
+        <h1>What Strivon Does &amp; How It’s Built</h1>
+        <p class="lead">
+          Strivon (<code class="inline">pra</code>) is a self-hosted AI pull-request reviewer for GitHub. You connect your GitHub App and AI API key in a web console, and every time someone opens a PR or comments <code class="inline">/review</code>, <code class="inline">/describe</code>, <code class="inline">/ask</code>, or <code class="inline">/diagram</code>, Strivon inspects the code and posts grounded feedback back to GitHub.
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Airport Customs &amp; Inspection</div>
+        <p>Think of Strivon like an international airport checkpoint. A <span class="term" data-def="A webhook is an automatic HTTP message GitHub sends to your server the instant an event happens (like opening a PR or posting a comment).">webhook</span> from GitHub is a plane landing at the gate; the <span class="term" data-def="Postgres is a relational database where Strivon saves jobs, settings, memory, and review history so nothing is lost on restart.">PostgreSQL</span> database is the customs manifest logging every arrival; and the background worker is the specialist team that inspects the luggage (code diff) before stamping a final <strong>Merge Signal</strong> grade.</p>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-value">Node 24+</div>
+          <div class="stat-label">Runs TypeScript natively without a server compile step</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">PostgreSQL</div>
+          <div class="stat-label">Single source of truth + <span class="term" data-def="pg-boss is a background job queue built directly on top of PostgreSQL tables — no Redis required.">pg-boss</span> durable queue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">AES-256-GCM</div>
+          <div class="stat-label">Encrypts GitHub &amp; LLM keys at rest inside your DB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">Astryx + React</div>
+          <div class="stat-label">Self-hosted Admin Console bundled via Vite</div>
+        </div>
+      </div>
+
+      <h3>The 3 Running Modes (<code class="inline">ROLE</code>)</h3>
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-accent-light);color:var(--color-accent)">ROLE=all</span>
+          <h4>All-in-One Container</h4>
+          <p>Default for Coolify / Docker Compose. Runs the HTTP server (webhooks + console UI) and background review worker in one process.</p>
+        </div>
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-info-light);color:var(--color-info)">ROLE=web</span>
+          <h4>HTTP Gatekeeper Only</h4>
+          <p>Accepts GitHub webhooks, verifies HMAC signatures, writes jobs to Postgres, and serves the React Admin Console.</p>
+        </div>
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-success-light);color:var(--color-success)">ROLE=worker</span>
+          <h4>Background Reviewer Only</h4>
+          <p>Claims queued jobs from <code class="inline">pg-boss</code>, runs the AI agent loop with tools, and publishes comments back to GitHub.</p>
+        </div>
+      </div>
+
+      <div class="aha-box">
+        <div class="aha-title">Aha! Why This Matters When Steering AI</div>
+        <p>Strivon separates <strong>receiving</strong> a webhook from <strong>running</strong> the AI review. If you ask an AI coding assistant to add a new <code class="inline">/command</code>, you never make the HTTP handler wait 30 seconds for an LLM — you enqueue it into the durable worker pipeline.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2 -->
+  <section class="module" id="m2">
+    <div class="container-wide">
+      <div class="module-header">
+        <div class="module-num">02</div>
+        <span class="module-tag">Complete File Map</span>
+        <h1>Meet Every Folder &amp; File in the Repo</h1>
+        <p class="lead">
+          Knowing where each responsibility lives lets you tell an AI assistant <em>"put this in <code class="inline">src/runtime/</code>, not <code class="inline">src/console/</code>"</em>. Filter below to explore what every file does.
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Film Production Crew</div>
+        <p>A movie set doesn't let the camera operator handle catering or payroll. In Strivon, <code class="inline">src/app/</code> is the Stage Manager, <code class="inline">src/github/</code> is the Translator, <code class="inline">src/execution/</code> is the Producer keeping everyone on schedule, and <code class="inline">src/runtime/</code> is the AI Director reading the script.</p>
+      </div>
+
+      <div class="file-explorer">
+        <div class="filter-bar" id="file-filters">
+          <button class="filter-btn active" data-group="all">All Layers</button>
+          <button class="filter-btn" data-group="app">src/app &amp; config</button>
+          <button class="filter-btn" data-group="db">src/db &amp; migrations</button>
+          <button class="filter-btn" data-group="github">src/github</button>
+          <button class="filter-btn" data-group="execution">src/execution &amp; work</button>
+          <button class="filter-btn" data-group="runtime">src/runtime (AI)</button>
+          <button class="filter-btn" data-group="console">src/console (UI &amp; API)</button>
+          <button class="filter-btn" data-group="infra">eval, scripts &amp; site</button>
+        </div>
+        <div class="file-list" id="file-list"></div>
+      </div>
+
+      <div class="quiz-container" id="quiz-m2">
+        <div class="quiz-badge">Module 2 Check · Architecture Routing</div>
+        <div class="quiz-question-block" data-correct="b">
+          <div class="quiz-question">You want to change how Strivon formats its PR summary comment (like adding a new badge or section on GitHub). Which folder should you open?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-value="a"><span>A) <code>src/console/ui/</code> — because it renders UI components</span></button>
+            <button class="quiz-option" data-value="b"><span>B) <code>src/runtime/comment-renderer.ts</code> &amp; <code>src/github/surface/</code> — because GitHub PR comments are rendered in runtime and published via GitHub surfaces</span></button>
+            <button class="quiz-option" data-value="c"><span>C) <code>src/db/webhook-inbox.ts</code> — because webhooks arrive there</span></button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+        <button class="btn-primary quiz-check">Check Answer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 3 -->
+  <section class="module" id="m3">
+    <div class="container">
+      <div class="module-header">
+        <div class="module-num">03</div>
+        <span class="module-tag">End-to-End Request Flow</span>
+        <h1>What Happens When You Comment <code class="inline">/review</code></h1>
+        <p class="lead">
+          Let's trace a single <code class="inline">/review</code> comment on a GitHub Pull Request from the millisecond GitHub sends the webhook until the review comment appears.
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Registered Mail with Tracking Receipts</div>
+        <p>When you mail a passport, the post office stamps a tracking receipt <em>before</em> putting the envelope on a truck. Strivon does the same: it verifies GitHub's <span class="term" data-def="HMAC-SHA256 is a cryptographic signature computed with your shared webhook secret so your server knows the request truly came from GitHub.">HMAC signature</span>, saves the delivery in Postgres, and returns <code class="inline">202 Accepted</code> immediately.</p>
+      </div>
+
+      <div class="flow-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <strong>Interactive Packet Flow — Click any stage or Animate</strong>
+          <button class="btn-primary" id="play-flow-btn">Animate Flow ▶</button>
+        </div>
+        <div class="flow-steps" id="flow-steps">
+          <div class="flow-node active" data-step="0"><div class="flow-node-title">1. HTTP Gate</div><div class="flow-node-sub">src/app/index.ts</div></div>
+          <div class="flow-node" data-step="1"><div class="flow-node-title">2. Verify &amp; Parse</div><div class="flow-node-sub">dispatch-webhook.ts</div></div>
+          <div class="flow-node" data-step="2"><div class="flow-node-title">3. Inbox &amp; Queue</div><div class="flow-node-sub">webhook-inbox.ts</div></div>
+          <div class="flow-node" data-step="3"><div class="flow-node-title">4. Admission</div><div class="flow-node-sub">admission.ts</div></div>
+          <div class="flow-node" data-step="4"><div class="flow-node-title">5. AI Loop</div><div class="flow-node-sub">agent-loop.ts</div></div>
+          <div class="flow-node" data-step="5"><div class="flow-node-title">6. Publish Gate</div><div class="flow-node-sub">orchestrator.ts</div></div>
+        </div>
+        <div class="flow-detail" id="flow-detail">
+          <strong>1. HTTP Gate (src/app/index.ts):</strong> Receives <code>POST /webhooks</code>, reads the raw request body, and fetches the encrypted GitHub webhook secret from <code>ConsoleServer</code>.
+        </div>
+      </div>
+
+      <h3>Actors Talking Behind the Scenes</h3>
+      <div class="chat-box">
+        <div class="chat-header">
+          <strong>Component Group Chat — PR #30 "/review"</strong>
+          <button class="btn-secondary" id="replay-chat-btn">Replay Chat ↻</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg visible">
+            <div class="chat-avatar" style="background:var(--color-actor-2)">GH</div>
+            <div class="chat-bubble"><div class="chat-sender" style="color:var(--color-actor-2)">GitHub Webhook</div>Hey Strivon! Someone just commented <code>/review</code> on PR #30. Here's my X-Hub-Signature-256 header.</div>
+          </div>
+          <div class="chat-msg visible">
+            <div class="chat-avatar" style="background:var(--color-actor-1)">HTTP</div>
+            <div class="chat-bubble"><div class="chat-sender" style="color:var(--color-actor-1)">src/app/index.ts</div>Signature matches! Saving to <code>strivon.webhook_delivery</code> + <code>outbox_message</code> in one Postgres transaction. Returning <code>202 Accepted</code> now!</div>
+          </div>
+          <div class="chat-msg visible">
+            <div class="chat-avatar" style="background:var(--color-actor-3)">ADM</div>
+            <div class="chat-bubble"><div class="chat-sender" style="color:var(--color-actor-3)">execution/admission.ts</div>I don't trust the comment payload blindly—Worker will re-fetch the PR and check if the commenter actually has write permission.</div>
+          </div>
+          <div class="chat-msg visible">
+            <div class="chat-avatar" style="background:var(--color-actor-5)">AI</div>
+            <div class="chat-bubble"><div class="chat-sender" style="color:var(--color-actor-5)">runtime/agent-loop.ts</div>Claimed lease! Fetching diff hunks, repo memory, and calling the active LLM with tool schemas.</div>
+          </div>
+          <div class="chat-msg visible">
+            <div class="chat-avatar" style="background:var(--color-actor-4)">PUB</div>
+            <div class="chat-bubble"><div class="chat-sender" style="color:var(--color-actor-4)">execution/store.ts</div>Lease still valid! Recording <code>publication_intent</code> and posting inline comments + Merge Signal grade to GitHub.</div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Real Code ↔ Plain English (<code class="inline">src/github/webhook/dispatch-webhook.ts</code>)</h3>
+      <div class="translation-block">
+        <div class="translation-code">
+          <span class="translation-label">CODE</span>
+          <pre><code><span class="kw">export function</span> <span class="fn">dispatchWebhook</span>(input: {
+  event: <span class="kw">string</span> | <span class="kw">undefined</span>;
+  signatureHeader: <span class="kw">string</span> | <span class="kw">undefined</span>;
+  rawBody: Buffer;
+  secret: <span class="kw">string</span>;
+}): WebhookDispatch {
+  <span class="kw">if</span> (
+    input.signatureHeader === <span class="kw">undefined</span> ||
+    !<span class="fn">webhookSignatureMatches</span>(input.rawBody, input.signatureHeader, input.secret)
+  )</code></pre>
+        </div>
+        <div class="translation-english">
+          <span class="translation-label">PLAIN ENGLISH</span>
+          <div class="tl">1. Define a function that inspects an incoming GitHub webhook.</div>
+          <div class="tl">2. It receives the event name, signature header, exact raw bytes, and our webhook secret.</div>
+          <div class="tl">3. Before parsing any JSON, check if the signature header is missing or fails cryptographic verification.</div>
+          <div class="tl">4. If it doesn't match, reject it immediately — never trust unverified internet traffic.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 4 -->
+  <section class="module" id="m4">
+    <div class="container">
+      <div class="module-header">
+        <div class="module-num">04</div>
+        <span class="module-tag">Production Reliability Patterns</span>
+        <h1>How Strivon Survives Crashes Without Duplicate Comments</h1>
+        <p class="lead">
+          What happens if Coolify restarts your container right in the middle of a 30-second AI review? Strivon uses three battle-tested distributed systems patterns inside PostgreSQL.
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Relay Race Baton &amp; Vault Double-Lock</div>
+        <p>Only the runner holding the physical baton (<span class="term" data-def="Lease fencing gives a worker a time-limited token (lease) and epoch number. If the worker stalls and another worker takes over, the old worker's stale writes are rejected by the database.">lease fencing</span>) is allowed to cross the finish line and publish a comment. Even if a slow worker wakes up late, Postgres rejects its stale baton.</p>
+      </div>
+
+      <div class="cards-grid">
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-info-light);color:var(--color-info)">Pattern 1</span>
+          <h4>Transactional Outbox</h4>
+          <p><code class="inline">strivon.webhook_delivery</code> and <code class="inline">outbox_message</code> are written in the exact same SQL transaction. A webhook can never be accepted without its job being queued.</p>
+        </div>
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-accent-light);color:var(--color-accent)">Pattern 2</span>
+          <h4>Lease Fencing</h4>
+          <p><code class="inline">src/execution/store.ts</code> attaches a lease token + expiry to every claimed <code class="inline">review_run</code>. If a worker crashes, another worker reclaims the run after expiry.</p>
+        </div>
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-success-light);color:var(--color-success)">Pattern 3</span>
+          <h4>Publication Gates</h4>
+          <p><code class="inline">publication_intent</code> &amp; <code class="inline">publication_gate</code> ensure Strivon checks whether a newer commit superseded the PR or <code class="inline">/cancel</code> was posted before writing to GitHub.</p>
+        </div>
+      </div>
+
+      <h3>Real Code ↔ Plain English (<code class="inline">src/execution/admission.ts</code>)</h3>
+      <div class="translation-block">
+        <div class="translation-code">
+          <span class="translation-label">CODE</span>
+          <pre><code><span class="cm">/** Admission never grants trust; worker re-fetches PR and effective actor permissions. */</span>
+<span class="kw">export function</span> <span class="fn">planRuns</span>(sourceHost: <span class="kw">string</span>, value: <span class="kw">unknown</span>, policy: Config): RunInput[] {
+  <span class="kw">const</span> dispatch = <span class="fn">record</span>(value),
+    p = <span class="fn">record</span>(dispatch?.payload);
+  <span class="kw">if</span> (!dispatch || !p || !<span class="fn">positive</span>(p.installationId)) <span class="kw">return</span> [];</code></pre>
+        </div>
+        <div class="translation-english">
+          <span class="translation-label">PLAIN ENGLISH</span>
+          <div class="tl">1. Security rule: planning a run doesn't mean the user is authorized; the worker double-checks live GitHub permissions later.</div>
+          <div class="tl">2. Convert the raw webhook into structured objects safely.</div>
+          <div class="tl">3. If the installation ID isn't a valid positive integer, drop it silently with an empty list.</div>
+        </div>
+      </div>
+
+      <div class="quiz-container" id="quiz-m4">
+        <div class="quiz-badge">Module 4 Check · Debugging Reliability</div>
+        <div class="quiz-question-block" data-correct="a">
+          <div class="quiz-question">A user pushes Commit B 3 seconds after Commit A while Commit A's review is still running. Why doesn't Strivon spam outdated comments from Commit A?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-value="a"><span>A) Publication gates and run state mark older runs as superseded before publishing to GitHub</span></button>
+            <button class="quiz-option" data-value="b"><span>B) GitHub deletes Commit A automatically</span></button>
+            <button class="quiz-option" data-value="c"><span>C) The browser Admin Console cancels it manually</span></button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+        <button class="btn-primary quiz-check">Check Answer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 5 -->
+  <section class="module" id="m5">
+    <div class="container">
+      <div class="module-header">
+        <div class="module-num">05</div>
+        <span class="module-tag">The AI Brain</span>
+        <h1>Agentic Loop, Tools, Providers &amp; Merge Signal</h1>
+        <p class="lead">
+          Inside <code class="inline">src/runtime/</code>, Strivon doesn't just dump a whole repo into a prompt. It packs diffs cleanly, lets the AI inspect files on demand using tools, verifies line numbers, and computes a deterministic <strong>Merge Signal</strong> grade (<code class="inline">A+</code> to <code class="inline">F</code>).
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Investigative Journalist with a Fact-Checker</div>
+        <p>Instead of guessing from headlines, the journalist (<code class="inline">agent-loop.ts</code>) calls tools to read exact files and symbols, while the fact-checker (<code class="inline">line-anchor.ts</code> &amp; <code class="inline">verifier.ts</code>) guarantees every inline comment points to a real line in the GitHub diff.</p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-accent-light);color:var(--color-accent)">/review &amp; /ask (tools=true)</span>
+          <h4>Multi-Turn Agentic Mode</h4>
+          <p>Sends system prompt + PR diff + <strong>tool schemas</strong> so the model can fetch files, check symbol impact, and anchor findings. Uses much higher <span class="term" data-def="TPM = Tokens Per Minute. Free tiers like Groq cap a single request + tool schemas around 6K–8K TPM, causing 413 rate_limit errors on /review.">TPM</span> per request.</p>
+        </div>
+        <div class="card">
+          <span class="card-badge" style="background:var(--color-success-light);color:var(--color-success)">/describe &amp; /diagram</span>
+          <h4>Single-Turn Summary Mode</h4>
+          <p>Sends a compact prompt without <code class="inline">tools=true</code> to summarize PR changes or generate Mermaid diagrams. Much smaller token payload!</p>
+        </div>
+      </div>
+
+      <h3>Real Code ↔ Plain English (<code class="inline">src/runtime/merge-signal.ts</code>)</h3>
+      <div class="translation-block">
+        <div class="translation-code">
+          <span class="translation-label">CODE</span>
+          <pre><code><span class="kw">export type</span> MergeSignal = {
+  score: <span class="kw">number</span>;
+  grade: GradeLetter;
+  verdict: <span class="str">"ready"</span> | <span class="str">"review_advised"</span> | <span class="str">"changes_requested"</span>;
+  riskTags: <span class="kw">string</span>[];
+  fileGrades: FileGrade[];
+};</code></pre>
+        </div>
+        <div class="translation-english">
+          <span class="translation-label">PLAIN ENGLISH</span>
+          <div class="tl">1. Merge Signal is a structured scorecard attached to every PR review.</div>
+          <div class="tl">2. It calculates a numeric score and letter grade (A+ down to F) based on finding severities and test coverage.</div>
+          <div class="tl">3. It outputs one of three clear verdicts plus per-file grades and risk tags (auth, database, infra, etc.).</div>
+        </div>
+      </div>
+
+      <div class="quiz-container" id="quiz-m5">
+        <div class="quiz-badge">Module 5 Check · Provider &amp; Token Intuition</div>
+        <div class="quiz-question-block" data-correct="c">
+          <div class="quiz-question">In your Coolify logs, <code>/describe</code> succeeded on Groq, while <code>/review</code> and <code>/ask</code> failed at <code>turn=0:tools=true</code> with <code>status=413,rate_limit</code>. Why?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-value="a"><span>A) Groq blocks POST requests from Coolify</span></button>
+            <button class="quiz-option" data-value="b"><span>B) GitHub revoked the webhook secret</span></button>
+            <button class="quiz-option" data-value="c"><span>C) <code>/review</code> and <code>/ask</code> include tool schemas + diff context, exceeding Groq's free-tier per-request TPM limit</span></button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+        <button class="btn-primary quiz-check">Check Answer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 6 -->
+  <section class="module" id="m6">
+    <div class="container">
+      <div class="module-header">
+        <div class="module-num">06</div>
+        <span class="module-tag">Admin Console, Security &amp; UI</span>
+        <h1>How the Web Console &amp; Encryption Work</h1>
+        <p class="lead">
+          Your self-hosted Admin Console (<code class="inline">src/console/</code>) handles owner authentication, live provider testing, encrypted API key storage, and real-time dashboards built with React and the <strong>Astryx</strong> design system.
+        </p>
+      </div>
+
+      <div class="metaphor-box">
+        <div class="metaphor-title">Everyday Metaphor · Bank Safe Deposit Box</div>
+        <p>Even if someone reads your PostgreSQL database dump, your GitHub Private Key and LLM API Keys are unreadable without the host's master key (<code class="inline">host-secret.ts</code>). Every secret is sealed inside an authenticated <span class="term" data-def="AES-256-GCM is authenticated encryption: it scrambles the secret AND adds a tamper-proof tag bound to the organization ID.">AES-256-GCM</span> envelope.</p>
+      </div>
+
+      <h3>Real Code ↔ Plain English (<code class="inline">src/console/crypto.ts</code>)</h3>
+      <div class="translation-block">
+        <div class="translation-code">
+          <span class="translation-label">CODE</span>
+          <pre><code><span class="kw">export function</span> <span class="fn">encryptValue</span>(key: Buffer, orgId: <span class="kw">string</span>, slot: <span class="kw">string</span>, value: <span class="kw">unknown</span>): <span class="kw">string</span> {
+  <span class="kw">const</span> nonce = <span class="fn">randomBytes</span>(<span class="num">12</span>);
+  <span class="kw">const</span> cipher = <span class="fn">createCipheriv</span>(<span class="str">"aes-256-gcm"</span>, key, nonce);
+  cipher.<span class="fn">setAAD</span>(Buffer.<span class="fn">from</span>(<span class="str">`strivon:v1:${orgId}:${slot}`</span>));</code></pre>
+        </div>
+        <div class="translation-english">
+          <span class="translation-label">PLAIN ENGLISH</span>
+          <div class="tl">1. Encrypt any sensitive config (GitHub key or LLM API key) before saving to Postgres.</div>
+          <div class="tl">2. Generate a fresh 12-byte random number (nonce) so identical keys never produce identical ciphertext.</div>
+          <div class="tl">3. Use AES-256-GCM authenticated encryption.</div>
+          <div class="tl">4. Bind the ciphertext to the exact orgId and slot name so encrypted blobs cannot be swapped between rows.</div>
+        </div>
+      </div>
+
+      <div class="aha-box">
+        <div class="aha-title">Aha! Console UI Architecture (<code class="inline">src/console/ui/</code>)</div>
+        <p>The frontend is a React 19 SPA compiled by Vite into <code class="inline">src/console/assets/console.js</code> &amp; <code class="inline">console.css</code>. It uses <strong>Astryx</strong> (<code class="inline">@astryxdesign/core</code>) primitives (<code class="inline">AppShell</code>, <code class="inline">SideNav</code>, <code class="inline">Table</code>, <code class="inline">Dialog</code>, <code class="inline">StatusToken</code>) with zero raw <code class="inline">&lt;div&gt;</code> tags, verified via <code class="inline">astryx doctor --built src/console/assets</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Built directly from <strong>krey-yon/pra (Strivon)</strong> · Arrow keys <code class="inline">←</code> <code class="inline">→</code> or top pills jump between modules.
+  </footer>
+
+  <div id="floating-tooltip" role="tooltip"></div>
+
+  <script>
+  (function () {
+    const FILES = [
+      { g: "app", p: "src/app/index.ts", r: "HTTP server entry point: routes /webhooks, /healthz, and delegates Admin Console requests." },
+      { g: "app", p: "src/app/worker.ts", r: "Starts the pg-boss worker process, registers job handlers, and manages graceful shutdown." },
+      { g: "app", p: "src/config/config.ts", r: "Parses and validates environment variables (PORT, ROLE, DATABASE_URL, review cadence)." },
+      { g: "app", p: "src/config/host-secret.ts", r: "Loads or derives the master encryption key from host secrets / environment." },
+      { g: "app", p: "src/config/local-app-key.ts", r: "Handles local GitHub App key fallback and resolution." },
+      { g: "app", p: "src/config/webhook-url.ts", r: "Computes public HTTPS / webhook URLs from network config." },
+      { g: "app", p: "src/errors/app-error.ts", r: "Typed AppError class with stable error codes across HTTP and worker layers." },
+      { g: "app", p: "src/log/log.ts & redact.ts", r: "Structured logging with automatic API key and private key redaction." },
+
+      { g: "db", p: "src/db/database.ts", r: "Creates and health-checks the PostgreSQL connection pool." },
+      { g: "db", p: "src/db/migrations.ts", r: "Applies and verifies sequential SQL migrations in migrations/." },
+      { g: "db", p: "src/db/transaction.ts", r: "Runs atomic SQL transactions with automatic rollback on failure." },
+      { g: "db", p: "src/db/webhook-inbox.ts", r: "Saves webhook_delivery + outbox_message atomically in one transaction." },
+      { g: "db", p: "migrations/0001_durable_webhook_intake.sql", r: "Tables: strivon.webhook_delivery, strivon.outbox_message." },
+      { g: "db", p: "migrations/0002_durable_execution.sql", r: "Tables: review_run, outbox_run, run_event, publication_intent, publication_gate." },
+      { g: "db", p: "migrations/0003_console.sql", r: "Tables: organization, console_user, console_session, app_configuration, console_repository." },
+      { g: "db", p: "migrations/0004_instance_settings.sql", r: "Tables: instance_network, model_connection (multi-provider connections)." },
+      { g: "db", p: "migrations/0005_agent_memory.sql", r: "Tables: pr_finding_memory, repo_memory for learning across reviews." },
+      { g: "db", p: "migrations/0006_diagram_command.sql", r: "Adds /diagram command support to review_run constraints." },
+
+      { g: "github", p: "src/github/webhook/dispatch-webhook.ts", r: "Verifies HMAC signature and routes GitHub events to typed payload parsers." },
+      { g: "github", p: "src/github/webhook/webhook-signature.ts", r: "Timing-safe X-Hub-Signature-256 HMAC verification." },
+      { g: "github", p: "src/github/parse/*.ts", r: "Strict parsers for pull_request, issue_comment, check_run, workflow_run." },
+      { g: "github", p: "src/github/auth/installation-token.ts", r: "Generates GitHub App JWTs and exchanges them for installation tokens." },
+      { g: "github", p: "src/github/surface/pr-read-surface.ts", r: "Reads PR metadata, diffs, files, and repository trees via Octokit." },
+      { g: "github", p: "src/github/surface/pr-mutation-surface.ts", r: "Posts PR comments, inline review comments, and Check Runs." },
+
+      { g: "execution", p: "src/execution/admission.ts", r: "Decides which commands (/review, /describe) to schedule from a webhook." },
+      { g: "execution", p: "src/execution/orchestrator.ts", r: "End-to-end run coordinator: loads credentials, memory, runs AI, gates publication." },
+      { g: "execution", p: "src/execution/store.ts", r: "Lease-fenced Postgres persistence for review_run, events, and publication intents." },
+      { g: "execution", p: "src/execution/worker.ts", r: "Executes claimed review jobs and handles retries / backoff." },
+      { g: "execution", p: "src/work/work-queue.ts", r: "pg-boss queue wrapper for enqueueing and consuming background jobs." },
+
+      { g: "runtime", p: "src/runtime/agent-loop.ts", r: "Multi-turn AI agent loop (@earendil-works/pi-agent-core) with tool calling." },
+      { g: "runtime", p: "src/runtime/generation.ts", r: "Calls provider APIs (@earendil-works/pi-ai), tracks tokens, and handles errors." },
+      { g: "runtime", p: "src/runtime/provider-catalog.ts", r: "Built-in provider definitions (OpenAI, Anthropic, Google, Groq, OpenRouter, Custom)." },
+      { g: "runtime", p: "src/runtime/prompts.ts", r: "System and user prompts for /review, /describe, /ask, and /diagram." },
+      { g: "runtime", p: "src/runtime/diff-context.ts", r: "Chunks and budgets PR diffs so large PRs fit within model context windows." },
+      { g: "runtime", p: "src/runtime/symbol-impact.ts", r: "Analyzes changed symbols and cross-file impact." },
+      { g: "runtime", p: "src/runtime/line-anchor.ts & verifier.ts", r: "Verifies that AI-generated line numbers exist in the actual diff hunk." },
+      { g: "runtime", p: "src/runtime/merge-signal.ts", r: "Computes deterministic PR score, A+..F letter grade, and verdict." },
+      { g: "runtime", p: "src/runtime/comment-renderer.ts", r: "Renders unified GitHub Markdown comments with Merge Signal & findings." },
+      { g: "runtime", p: "src/runtime/memory.ts", r: "Loads and stores repo/PR memory (/remember) across review runs." },
+
+      { g: "console", p: "src/console/server.ts", r: "Console HTTP API: auth, setup wizard, provider test, repositories, dashboard KPIs." },
+      { g: "console", p: "src/console/auth.ts", r: "Owner account bootstrap, scrypt password hashing, session cookies, CSRF tokens." },
+      { g: "console", p: "src/console/crypto.ts", r: "AES-256-GCM authenticated encryption for GitHub & LLM credentials." },
+      { g: "console", p: "src/console/connections.ts", r: "Multi-provider connection CRUD, activation, and live connection probing." },
+      { g: "console", p: "src/console/queries.ts", r: "SQL queries powering Dashboard KPIs, Charts, Reviews, Findings, and Activity." },
+      { g: "console", p: "src/console/ui/App.tsx", r: "React root with Astryx AppShell, collapsible SideNav, routing, and onboarding." },
+      { g: "console", p: "src/console/ui/screens/*.tsx", r: "AuthScreen, OnboardingScreen, DashboardScreen, OperationsScreens, SettingsScreen." },
+      { g: "console", p: "src/console/ui/components/*.tsx", r: "Shared Astryx ConsoleLayout, ReviewRunWidgets, ProviderForm, GithubForm, Charts." },
+
+      { g: "infra", p: "eval/run-eval.ts & scorer.ts", r: "Benchmark suite scoring review quality and Merge Signal across 20 scenarios." },
+      { g: "infra", p: "scripts/try-strivon.sh & install.sh", r: "Zero-dependency installer and local Docker trial scripts." },
+      { g: "infra", p: "docker-compose.yml & docker-compose.paas.yml", r: "Production compose stacks (bundled Caddy vs Coolify/PaaS reverse proxy)." },
+      { g: "infra", p: "site/", r: "Standalone Next.js documentation & marketing site." }
+    ];
+
+    const listEl = document.getElementById("file-list");
+    function renderFiles(group) {
+      const items = group === "all" ? FILES : FILES.filter(f => f.g === group);
+      listEl.innerHTML = items.map(f =>
+        `<div class="file-item"><div class="file-path">${f.p}</div><div class="file-role">${f.r}</div></div>`
+      ).join("");
+    }
+    renderFiles("all");
+
+    document.getElementById("file-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderFiles(btn.dataset.group);
+    });
+
+    // Flow Animator
+    const FLOW_TEXT = [
+      "<strong>1. HTTP Gate (src/app/index.ts):</strong> Receives <code>POST /webhooks</code>, reads the raw request body, and fetches the encrypted GitHub webhook secret from <code>ConsoleServer</code>.",
+      "<strong>2. Verify &amp; Parse (dispatch-webhook.ts):</strong> Checks <code>X-Hub-Signature-256</code> using timing-safe HMAC-SHA256, then parses the event payload into typed structures.",
+      "<strong>3. Inbox &amp; Queue (webhook-inbox.ts):</strong> Atomically inserts into <code>webhook_delivery</code> and <code>outbox_message</code> inside one Postgres transaction and returns <code>202 Accepted</code>.",
+      "<strong>4. Admission (admission.ts):</strong> Plans which commands (<code>/review</code>, <code>/describe</code>) apply based on repository policy and PR state.",
+      "<strong>5. AI Loop (agent-loop.ts):</strong> Worker claims the run with a lease, loads repo memory &amp; diff hunks, and runs multi-turn tool calls against your active LLM provider.",
+      "<strong>6. Publish Gate (orchestrator.ts):</strong> Confirms the lease is still valid and PR hasn't been superseded, then posts inline comments + Merge Signal grade to GitHub."
+    ];
+    const flowNodes = Array.from(document.querySelectorAll(".flow-node"));
+    const flowDetail = document.getElementById("flow-detail");
+    let flowTimer = null;
+    function setFlowStep(idx) {
+      flowNodes.forEach((n, i) => n.classList.toggle("active", i === idx));
+      flowDetail.innerHTML = FLOW_TEXT[idx];
+    }
+    flowNodes.forEach(n => n.addEventListener("click", () => {
+      if (flowTimer) { clearInterval(flowTimer); flowTimer = null; }
+      setFlowStep(Number(n.dataset.step));
+    }));
+    document.getElementById("play-flow-btn").addEventListener("click", () => {
+      if (flowTimer) clearInterval(flowTimer);
+      let step = 0;
+      setFlowStep(0);
+      flowTimer = setInterval(() => {
+        step++;
+        if (step >= FLOW_TEXT.length) { clearInterval(flowTimer); flowTimer = null; return; }
+        setFlowStep(step);
+      }, 1300);
+    });
+
+    // Chat Replay
+    document.getElementById("replay-chat-btn").addEventListener("click", () => {
+      const msgs = Array.from(document.querySelectorAll("#chat-messages .chat-msg"));
+      msgs.forEach(m => m.classList.remove("visible"));
+      msgs.forEach((m, i) => setTimeout(() => m.classList.add("visible"), 220 * (i + 1)));
+    });
+
+    // Quizzes
+    document.querySelectorAll(".quiz-container").forEach(container => {
+      const blocks = container.querySelectorAll(".quiz-question-block");
+      blocks.forEach(block => {
+        block.querySelectorAll(".quiz-option").forEach(opt => {
+          opt.addEventListener("click", () => {
+            block.querySelectorAll(".quiz-option").forEach(o => o.classList.remove("selected", "correct", "wrong"));
+            opt.classList.add("selected");
+          });
+        });
+      });
+      container.querySelector(".quiz-check").addEventListener("click", () => {
+        blocks.forEach(block => {
+          const correct = block.dataset.correct;
+          const sel = block.querySelector(".quiz-option.selected");
+          const fb = block.querySelector(".quiz-feedback");
+          if (!sel) {
+            fb.textContent = "Pick an option first to test your intuition.";
+            fb.className = "quiz-feedback show no";
+            return;
+          }
+          if (sel.dataset.value === correct) {
+            sel.classList.add("correct");
+            fb.textContent = "Exactly right! You traced the architecture cleanly.";
+            fb.className = "quiz-feedback show ok";
+          } else {
+            sel.classList.add("wrong");
+            fb.textContent = "Not quite — check the highlighted responsibility layer above and try another option.";
+            fb.className = "quiz-feedback show no";
+          }
+        });
+      });
+    });
+
+    // Glossary Tooltips (fixed on body)
+    const tip = document.getElementById("floating-tooltip");
+    function showTip(el) {
+      const rect = el.getBoundingClientRect();
+      tip.textContent = el.dataset.def;
+      tip.style.left = Math.min(window.innerWidth - 316, Math.max(12, rect.left)) + "px";
+      tip.style.top = (rect.bottom + 8 > window.innerHeight - 80 ? rect.top - 72 : rect.bottom + 8) + "px";
+      tip.classList.add("show");
+    }
+    function hideTip() { tip.classList.remove("show"); }
+    document.querySelectorAll(".term").forEach(el => {
+      el.addEventListener("mouseenter", () => showTip(el));
+      el.addEventListener("mouseleave", hideTip);
+      el.addEventListener("click", (e) => { e.stopPropagation(); showTip(el); });
+    });
+    document.addEventListener("click", hideTip);
+
+    // Nav Pills & Scroll Progress
+    const pills = Array.from(document.querySelectorAll(".nav-pill"));
+    const modules = Array.from(document.querySelectorAll(".module"));
+    pills.forEach(p => p.addEventListener("click", () => {
+      document.getElementById(p.dataset.target)?.scrollIntoView({ behavior: "smooth" });
+    }));
+    let rafPending = false;
+    function updateScroll() {
+      rafPending = false;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+      document.getElementById("progress-fill").style.width = pct + "%";
+      let current = modules[0].id;
+      for (const m of modules) {
+        if (m.getBoundingClientRect().top <= 160) current = m.id;
+      }
+      pills.forEach(p => p.classList.toggle("active", p.dataset.target === current));
+    }
+    window.addEventListener("scroll", () => {
+      if (!rafPending) { rafPending = true; requestAnimationFrame(updateScroll); }
+    }, { passive: true });
+    updateScroll();
+  })();
+  </script>
+</body>
+</html>

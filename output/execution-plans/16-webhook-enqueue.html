@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>16 · Webhook becomes work — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./15-coolify-install-docs.html">← prev</a>
+      ·
+      <a href="./17-worker-claim-jobs.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 16</p>
+  <h1>Webhook becomes work</h1>
+  <p class="lede">GitHub pings you → durable delivery_id → a job on the queue. 202 still means accepted — now it also means saved.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>POST /webhooks HMAC-validates, dispatchWebhook, 202 accepted; payload never persisted; no enqueue. x-github-delivery unread. createDeliveryLog/recordWebhookDelivery/insertWorkAndEnqueue unused by HTTP path.</p>
+    <ul><li>src/app/index.ts</li><li>src/github/webhook/dispatch-webhook.ts</li><li>src/github/webhook/delivery-log.ts</li><li>src/work/work-enqueue.ts</li><li>src/work/queue-review-opened.ts</li><li>src/work/work-intake.ts</li></ul>
+    <p><strong>Prior art:</strong> delivery-work.test.ts intended flow; insertWorkAndEnqueue transactional API; workDefinitions → pra.{review,describe,ask,triage,verify}</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → recordWebhookDelivery → UPSERT webhook_delivery (delivery_id PK) for durable dedupe → on inserted map event to WorkItem (queueReviewFromOpenedPullRequest / queueReviewFromComment / describe|ask intake) → insertWorkAndEnqueue (SQL work_item + boss.send pra.{kind}). Duplicate/ignored → still 202, no enqueue. Keep sync 202; fail open only on HMAC/parse errors already handled.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Closes drop-after-202 hole with existing helpers</li><li>Durable dedupe survives restart (unlike in-memory createDeliveryLog alone)</li><li>insert-then-enqueue + rollback already tested</li><li>Reuses event→WorkItem mappers; no new product surface</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs first SQL tables (no migrations today)</li><li>Must thread pool+boss into web process</li><li>Payload string-map forces skinny enqueue fields</li><li>Multi-replica race without unique delivery_id constraint</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/app/index.ts</li><li>src/github/webhook/webhook-delivery.ts</li><li>src/github/webhook/delivery-log.ts</li><li>src/github/webhook/dispatch-webhook.ts</li><li>src/work/work-enqueue.ts</li><li>src/work/queue-review-opened.ts</li><li>src/work/queue-review-comment.ts</li><li>src/work/work-intake.ts</li><li>src/describe/queue-description.ts</li><li>src/ask/queue-ask.ts</li><li>src/db/</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Webhook 202-and-drop is a dead product. Durable delivery_id → enqueue is the only entry valve; Coolify install is theater without it.
+    </div>
+    <p><strong>PoC scope:</strong> acceptWebhook → X-GitHub-Delivery UPSERT → map event → insertWorkAndEnqueue(pra.{kind}); keep sync 202; dup/ignored = 202 no job. No new UI.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>First real SQL tables (migration debt)</li><li>Web process needs pool+boss</li><li>Multi-replica race without unique delivery_id</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Pipeline</p>
+    <p><strong>Headline:</strong> Your webhook becomes a job.</p>
+    <p><strong>Support:</strong> HMAC, then save the delivery, then enqueue. Same delivery twice? Still 202 — no second job. Nothing drops after accept.</p>
+    <p><strong>CTA:</strong> Ship the valve</p>
+    <p><strong>Visual:</strong> No control-plane chrome — cream paper ops truth, not a Coolify delivery dashboard. Geist Mono for X-GitHub-Delivery and pra.review|describe|ask; white flow strip with #e3dbce hairlines: ping → save → enqueue → 202; copper accent only on the enqueue arrow; owl in docs/product chrome only; never sketch a Webhooks admin grid or green delivery dots.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+GitHub → POST /webhooks
+───────────────────────
+1. HMAC ok
+2. Read X-GitHub-Delivery
+3. UPSERT delivery_id  (durable)
+4. Map event → work_item
+5. insertWorkAndEnqueue → pra.{kind}
+6. 202
+
+Same delivery again → 202, no new job.
+Your App. Your box. The ping sticks.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> POST /webhooks persists delivery_id, inserts work_item, enqueues pra.review|describe|ask, returns 202; replay of same delivery_id returns 202 with no new job.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → record → UPSERT webhook_delivery</p></li><li><span class="n">02</span><p>On insert: map event → WorkItem → insertWorkAndEnqueue (SQL + boss.send pra.{kind})</p></li><li><span class="n">03</span><p>Dup/ignored stay 202 with no enqueue; keep sync accept</p></li><li><span class="n">04</span><p>Brand the truth: webhook → job — scrub any chrome that pretends a Coolify delivery panel</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> A real GitHub ping leaves a durable delivery and a queue job on your box. Accept no longer means drop.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

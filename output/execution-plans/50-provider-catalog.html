@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>50 · Curated models example — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./49-docs-site.html">← prev</a>
+      ·
+      <a href="./51-response-language.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 50</p>
+  <h1>Curated models example</h1>
+  <p class="lede">GO models.json.example + FAQ narrowed to OpenAI/Anthropic/Google/Custom.</p>
+  <div class="meta">
+    <span class="tag next">next</span>
+    <span class="pill">ops</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>models.json.example is Ollama-only. FAQ lists OpenAI/Anthropic/Google/DeepSeek/OpenRouter/Groq. 07 curated OpenAI/Anthropic/Google + Custom. Catalog helpers unused by runtime.</p>
+    <ul><li>models.json.example</li><li>src/agent/catalog.ts</li><li>site/src/lib/content.ts</li><li>site/src/components/providers.tsx</li></ul>
+    <p><strong>Prior art:</strong> 07 curated + Custom; 08 primary dropdown; Hermes mask+test+custom</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO align example catalog + marketing to 07 curated spine — prefer narrowing FAQ over inventing six adapters. Rewrite models.json.example with four provider stubs shaped like catalog.ts: openai, anthropic, google, custom (OpenAI-compatible — covers Ollama at 127.0.0.1). Placeholder apiKey env-ish strings (not real secrets); one sample model id each matching 08 primary picker. Narrow site FAQ 'Which models…' and providers.tsx list to OpenAI, Anthropic, Google, + Custom (OpenAI-compatible) — drop DeepSeek/OpenRouter/Groq/'and more' until real adapters exist (24 honesty). Do not ship Hermes catalog loader, Test-ping (belongs to 07), or selectPrimary wiring (08). Custom entry documents baseUrl override; keys-on-VM copy stays (45). No runtime behavior change required beyond example+copy — catalog helpers already parse the shape.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Example finally matches 07 wizard set</li><li>Narrow FAQ prevents false-breadth provider zoo</li><li>Custom covers Ollama without a fifth first-class brand</li><li>Zero new adapters — copy + example only</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>FAQ looks smaller than competitors</li><li>Operators hunting Groq/OpenRouter feel abandoned until Custom docs are clear</li><li>Example model ids will stale</li><li>providers.tsx + FAQ + ENV_SNIPPET must stay in sync with 07</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>models.json.example</li><li>src/agent/catalog.ts</li><li>site/src/lib/content.ts</li><li>site/src/components/providers.tsx</li><li>.env.example</li><li>docs/install.md</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — models.json.example Ollama-only vs FAQ listing six brands is a marketed lie. Coolify honesty: show the 07 curated spine + Custom; narrow FAQ instead of inventing adapters. Custom covers Ollama/OpenAI-compatible without a fifth first-class brand.
+    </div>
+    <p><strong>PoC scope:</strong> GO thin example+copy only: rewrite models.json.example with openai|anthropic|google|custom stubs shaped like catalog.ts; placeholder env-ish apiKey strings; one sample model id each for 08. Narrow FAQ 'Which models…' + providers.tsx to those four — drop DeepSeek/OpenRouter/Groq/'and more' until real adapters (24). Custom documents baseUrl (Ollama at 127.0.0.1). No Hermes loader, no Test-ping (07), no selectPrimary wiring (08), no new provider SDKs. Keys-on-VM stays (45). Sync .env.example / install mention if they list providers.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>FAQ looks smaller than competitors — accept</li><li>Groq/OpenRouter hunters bounce unless Custom note is clear</li><li>Example model ids stale</li><li>providers.tsx + FAQ + ENV must stay locked to 07</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Honesty</p>
+    <p><strong>Headline:</strong> Four providers. Your keys. Your VM.</p>
+    <p><strong>Support:</strong> models.json.example shows OpenAI, Anthropic, Google, and Custom — the same spine as the wizard. Custom covers Ollama on your box. FAQ drops brands we do not ship yet.</p>
+    <p><strong>CTA:</strong> Narrow the catalog</p>
+    <p><strong>Visual:</strong> Coolify honesty without second Coolify — cream first, Strivon + owl brand-first; Geist Sans short ownership; Mono openai|anthropic|google|custom + baseUrl 127.0.0.1; copper on one CTA; white FAQ/providers strip with #e3dbce hairlines; NEVER DeepSeek/OpenRouter/Groq zoo logos, 'and more' provider grids, Hermes loader chrome, fake Test-ping UI, or cloud key vault diagrams. Keys stay on VM (45). Brand curated spine — light only.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+models.json.example + FAQ
+─────────────────────────
+Stubs (catalog-shaped):
+  openai | anthropic | google | custom
+  placeholder apiKey · one model id each
+
+Custom:
+  baseUrl → Ollama at 127.0.0.1
+
+FAQ / providers.tsx:
+  those four only
+  drop DeepSeek · OpenRouter · Groq
+
+No new adapters. No Test ping.
+Keys stay on your VM.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> models.json.example lists four curated providers + Custom with Ollama note; FAQ/providers.tsx match; zero DeepSeek/OpenRouter/Groq marketing; no new SDKs or Test-ping UI.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Rewrite models.json.example with openai|anthropic|google|custom stubs shaped like catalog.ts; one sample model id each</p></li><li><span class="n">02</span><p>Narrow FAQ 'Which models…' + providers.tsx to those four; drop DeepSeek/OpenRouter/Groq/'and more'</p></li><li><span class="n">03</span><p>Document Custom baseUrl for Ollama; sync .env.example/install provider mentions if listed</p></li><li><span class="n">04</span><p>Brand curated honesty — scrub provider zoo logos, Hermes chrome, fake Test-ping; keep keys-on-VM</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Example and FAQ name the same four. A stranger never thinks Strivon ships a sixth brand yet.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

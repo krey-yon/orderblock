@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>32 · CI logs — not yet — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./31-ticket-context.html">← prev</a>
+      ·
+      <a href="./33-labels-changelog-docs.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 32</p>
+  <h1>CI logs — not yet</h1>
+  <p class="lede">HOLD. Do not dump Actions logs into the review until findings earn trust. Redaction and budget come first.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">product</span>
+    <span class="tag hold">HOLD</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>parse check_run/workflow_run + readActionsLog 100KB exist but unused by review prompt. Upstream mostly publishes its own checks.</p>
+    <ul><li>src/github/surface/actions-log.ts</li><li>src/github/surface/commit-checks.ts</li><li>src/github/parse/parse-check-payload.ts</li><li>src/github/webhook/dispatch-webhook.ts</li></ul>
+    <p><strong>Prior art:</strong> upstream check_run stub; artifacts ci.log in prompts</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Prefer HOLD until 18 review quality is real. Optional thin GO only after 18: on review start, list failed check_runs for headSha via existing readCheckRuns; for the worst/first N failures download Actions job logs → readActionsLog (100KB hard) → redactSecrets → further truncate into a CI failures prompt section under review-budget. Do not enqueue review from check_run webhooks (parse exists; leave dispatch inert for review). No verify/triage path (23). No full artifact download zoo. If thin GO ships: Actions-only, fail-open (log fetch errors → skip), heavy redaction+size cap mandatory, never dump secrets into prompts.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>readActionsLog + check parse already exist — wire, don't invent</li><li>Agent can explain red builds instead of guessing</li><li>HOLD avoids noisy/secret-leaky context before findings quality</li><li>Keeps 23 triage/verify hidden</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Log download is slow, flaky, permission-sensitive</li><li>Secrets in CI logs — redaction must be ruthless or HOLD wins</li><li>Burns 29 path/token budget fast</li><li>check_run→review enqueue would fight 27/28 cadence</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/github/surface/actions-log.ts</li><li>src/github/surface/commit-checks.ts</li><li>src/log/redact.ts</li><li>src/review/review-budget.ts</li><li>src/review/review-executor.ts</li><li>src/github/parse/parse-check-payload.ts</li><li>src/github/webhook/dispatch-webhook.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: HOLD</strong> — CI log-into-prompt is tempting ops magic but secrets, flaky downloads, and budget burn make it dishonest before 18 findings quality is real. Prefer silence over a half-redacted log dump that trains distrust. Revisit only after reviews people trust — still Actions-only, fail-open, ruthless redaction+cap.
+    </div>
+    <p><strong>PoC scope:</strong> HOLD for PoC. Do not wire check_runs/logs into specialist prompt, do not enqueue review from check_run webhooks, do not touch 23 verify. Optional later thin: failed Actions on headSha → readActionsLog ≤100KB → redactSecrets → capped CI failures section under review-budget; fetch errors skip, review still posts.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Secrets in Actions logs if redaction is weak</li><li>Log download slow/flaky/permission-sensitive</li><li>Burns 29 budget fast vs ticket/AGENTS context</li><li>check_run enqueue would fight 27/28 cadence</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Design note</p>
+    <p><strong>Headline:</strong> CI logs are not yet.</p>
+    <p><strong>Support:</strong> Failed checks stay out of the specialist prompt for now. Prove review quality first. Secrets and flaky downloads are not a feature.</p>
+    <p><strong>CTA:</strong> Hold</p>
+    <p><strong>Visual:</strong> Honest HOLD artifact like 25 Action-not-yet — cream paper design note, #e3dbce rule, muted copper on Not yet; Geist Sans body, Mono for check_run · readActionsLog · redactSecrets; owl docs-optional; NEVER sketch red CI log panes, green check theater, workflow YAML dumps, secret-masked log screenshots as product chrome, or verify/triage chips. Brand the absence. readActionsLog may exist unused — do not market it.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Design note · CI into review
+────────────────────────────
+Status: HOLD
+
+  CI logs are not yet.
+
+  Exists unused: parse check_run, readActionsLog
+  Not wired: specialist prompt, check_run enqueue
+
+  After 18 findings people trust:
+    failed Actions on head → redact + ≤100KB → optional CI block
+    fail-open. No secrets. No verify path.
+
+  Until then: silence over half-redacted dumps.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Written design note states CI logs deferred; review prompt has no CI failures section; no check_run→review enqueue; zero fake red-build product visuals.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Record HOLD in docs/design — CI-into-prompt deferred until 18 quality</p></li><li><span class="n">02</span><p>Leave check_run dispatch inert for review; do not touch 23 verify</p></li><li><span class="n">03</span><p>Do not market log-into-review or sketch failed-CI product screens</p></li><li><span class="n">04</span><p>Optional later thin only after redaction+cap proven: failed Actions → capped redacted snippet, fail-open</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Roadmap says not yet — and no CI-log screenshot or prompt section pretends you already ship it.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

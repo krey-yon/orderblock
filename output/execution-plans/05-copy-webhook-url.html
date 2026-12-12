@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>05 · Copy-ready webhook URL — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./04-custom-domain-https.html">← prev</a>
+      ·
+      <a href="./06-github-credentials-ui.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 05</p>
+  <h1>Copy-ready webhook URL</h1>
+  <p class="lede">Your webhook URL, ready to paste into the GitHub App. No hostname guessing.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>publicWebhookUrl + npm run print:webhook exist. Marketing still shows https://your-host/webhooks. Compose does not set PUBLIC_BASE_URL.</p>
+    <ul><li>src/config/webhook-url.ts</li><li>dev/print-public-webhook-url.ts</li><li>package.json</li></ul>
+    <p><strong>Prior art:</strong> Coolify exposes concrete URL after domain attach.</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>Surface publicWebhookUrl in install stdout, wizard done copy button, print:webhook. Warn if presenting localhost to GitHub. Update marketing placeholder.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Reuses helper</li><li>Closes hostname guess gap</li><li>Works with deferred TLS</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs PUBLIC_BASE_URL</li><li>Needs stub admin/done UI</li><li>Docs drift until updated</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/config/webhook-url.ts</li><li>scripts/install.sh</li><li>src/app/admin/setup/</li><li>site/src/lib/content.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Copy-ready webhook is the GitHub handshake and reuses publicWebhookUrl.
+    </div>
+    <p><strong>PoC scope:</strong> Print webhook in install + print:webhook; warn on localhost; done-page copy when 03 exists; fix marketing placeholder.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Useless without PUBLIC_BASE_URL</li><li>Localhost fallback looks done but fails GitHub</li><li>Done UI blocked until 03</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> GitHub</p>
+    <p><strong>Headline:</strong> Your webhook URL.</p>
+    <p><strong>Support:</strong> Copy it into the GitHub App. Set PUBLIC_BASE_URL if you are not on localhost.</p>
+    <p><strong>CTA:</strong> Copy URL</p>
+    <p><strong>Visual:</strong> White row on cream; Geist Mono URL; copper Copy button; soft warn text (#9a6700) if URL is localhost; owl chrome on done page; never a placeholder your-host string in product or marketing once this ships.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+Done. Your agent is wired.
+
+Webhook URL
+┌──────────────────────────────────────────────┐
+│ https://agent.example.com/webhooks    [Copy] │
+└──────────────────────────────────────────────┘
+  copper CTA → Copy URL
+
+$ npm run install:stack
+  Webhook → https://agent.example.com/webhooks
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Install and Done both show a real webhook URL you can paste into GitHub in one click.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Print concrete webhook from publicWebhookUrl in install stdout</p></li><li><span class="n">02</span><p>Done page (03): mono URL + copper Copy; warn if localhost</p></li><li><span class="n">03</span><p>Keep print:webhook CLI; kill marketing https://your-host/webhooks placeholder</p></li><li><span class="n">04</span><p>Point operators to PUBLIC_BASE_URL tip (04) when URL is still loopback</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You never guess the hostname — the URL is on screen and copyable.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

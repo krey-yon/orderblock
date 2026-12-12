@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>10 · Restart from compose — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./09-instance-health.html">← prev</a>
+      ·
+      <a href="./11-backup-restore.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 10</p>
+  <h1>Restart from compose</h1>
+  <p class="lede">No panel restart. Restart the stack with docker compose — your host, your call.</p>
+  <div class="meta">
+    <span class="tag later">later</span>
+    <span class="pill">coolify</span>
+    <span class="tag cut">CUT</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>Compose runs postgres/web/worker. No docker.sock, restart API, or update controls. Design shows compose output in onboarding copy only.</p>
+    <ul><li>docker-compose.yml</li><li>docs/design/README.md</li><li>src/app/index.ts</li></ul>
+    <p><strong>Prior art:</strong> Coolify restart/redeploy from UI</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>CUT in-app docker.sock. GO thin host script + docs (compose restart). Prefer external orchestrator later, never sock in-app.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>No privilege blast radius</li><li>Enough for PoC</li><li>Keeps product ≠ control plane</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>No one-click from Admin</li><li>Needs shell/host</li><li>Script drift</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>docs/ops/restart.md</li><li>scripts/restart-stack.sh</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: CUT</strong> — Panel restart is Coolify cosplay + docker.sock risk.
+    </div>
+    <p><strong>PoC scope:</strong> No docker.sock/API. Residual: docs tip docker compose restart.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Operators ask anyway</li><li>Script drift</li><li>Weaker vs Coolify—accept</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Docs tip</p>
+    <p><strong>Headline:</strong> Restart on your host.</p>
+    <p><strong>Support:</strong> Strivon does not mount docker.sock. From the project directory: docker compose restart. That is the restart.</p>
+    <p><strong>CTA:</strong> Read the tip</p>
+    <p><strong>Visual:</strong> Ops/FAQ tip only — cream paper, white tip box, mono command; copper never used as a Restart button in-product; owl in docs chrome only; never sketch a one-click Restart control in Admin.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+FAQ · Restart
+─────────────
+No restart button in the panel.
+
+  cd /path/to/strivon
+  docker compose restart
+
+Or restart one service:
+  docker compose restart web worker
+
+Your host. Your compose. No docker.sock in the app.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Docs tip (and optional host script) shows compose restart; product has zero restart control plane.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>CUT in-app restart/update and any docker.sock path</p></li><li><span class="n">02</span><p>Brand honest docs tip: docker compose restart from the project dir</p></li><li><span class="n">03</span><p>Optional host script only if it mirrors the tip — never Admin UI</p></li><li><span class="n">04</span><p>Scrub marketing that promises one-click container control</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> Operators restart from the host. The panel never pretends to be Coolify.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

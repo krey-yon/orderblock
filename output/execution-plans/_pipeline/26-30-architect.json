@@ -1,0 +1,153 @@
+{
+  "batch": "26-30",
+  "role": "architect",
+  "serial": "27 with 16 → 29|30 with 18 → 26 thin after 18 → 28 HOLD incremental (optional thin last-sha with 27)",
+  "priorLocks": {
+    "16-20": "GO webhook→enqueue→worker→1-specialist review→real describe/ask",
+    "21": "GO remove /cancel marketing",
+    "23": "hide triage|verify",
+    "24": "site truth",
+    "25": "HOLD Action",
+    "productFeel": "Coolify-feel without second Coolify; self-host purity"
+  },
+  "items": [
+    {
+      "id": "26",
+      "decision": "GO_AFTER_18",
+      "approach": "Prefer thin CLI after 16–20 (esp. 18) land — not before. Add package.json bin → src/cli/pra.ts: parse github.com/owner/repo/pull/N URL + verb review|describe|ask → call the same library executors the worker uses (runReviewExecutor / description / ask). Auth: reuse the worker's GitHub App installation-token (or one env token already used by Octokit surfaces) — do not invent a second auth story, PAT-only path, or Action-shaped runner. If wiring forces a fork (CLI-only GITHUB_TOKEN path vs App JWT), HOLD and ship webhook/App only. No queue of its own for PoC: sync invoke executors (or enqueue into existing boss queues if already up). Do not market CLI until 18 posts a real review.",
+      "pros": [
+        "Same executors as webhook→worker — one product brain",
+        "Unblocks local/ops replay without GitHub Action (25 stays HOLD)",
+        "Tiny surface: URL parse + argv + shared client factory",
+        "Self-host purity: operators can run one PR without second Coolify"
+      ],
+      "cons": [
+        "Dead or fake until 18 executors are real",
+        "Auth temptation to fork App vs token — refuse that fork",
+        "Sync CLI skips delivery dedupe/lease unless it enqueues",
+        "Marketing risk if bin ships before review works"
+      ],
+      "files": [
+        "package.json",
+        "src/cli/pra.ts",
+        "src/cli/parse-pr-url.ts",
+        "src/review/review-executor.ts",
+        "src/ask/ask-executor.ts",
+        "src/describe/description-session.ts",
+        "src/app/worker.ts",
+        "src/github/surface/pr-mutation-surface.ts"
+      ],
+      "pocShape": "npx pra review https://github.com/o/r/pull/1 uses same executor as pra.review job; no separate auth module; fails clearly if App/token env missing."
+    },
+    {
+      "id": "27",
+      "decision": "GO",
+      "approach": "GO as part of 16 wiring — not a second automation system. acceptWebhook on pull_request:opened → queueReviewFromOpenedPullRequest → insertWorkAndEnqueue (already planned in 16). For synchronize: extend the opened helper (or thin sibling) to return a review WorkItem only when feature review mode is auto AND shouldReviewPush({ cadence, mode, isFirstHead }) is true; default cadence once → sync does nothing after first head; every_push opt-in via existing config cadence — do not reinvent pr_actions lists. Closed/refused stay refuse. Dedupe via delivery_id (16) + headSha once-check (28 thin store if needed). Do not auto-queue triage|verify (23 hide).",
+      "pros": [
+        "Opened helper already exists — wire, don't rewrite",
+        "Cadence module already encodes once vs every_push",
+        "Sync opt-in matches upstream PR-Agent handle_push_trigger feel without copying it",
+        "Keeps App+webhook single path (Coolify/Compose)"
+      ],
+      "cons": [
+        "Blocked on 16 acceptWebhook enqueue",
+        "isFirstHead needs durable head memory (pairs with 28 thin sha) or sync once is wrong after restart",
+        "every_push cost/noise if operators flip cadence carelessly",
+        "Must not accidentally enqueue describe/ask on every push"
+      ],
+      "files": [
+        "src/github/webhook/dispatch-webhook.ts",
+        "src/app/index.ts",
+        "src/work/queue-review-opened.ts",
+        "src/review/pull-request-lifecycle.ts",
+        "src/review/review-cadence.ts",
+        "src/review/review-once.ts",
+        "src/config/config.ts",
+        "src/work/work-enqueue.ts"
+      ],
+      "pocShape": "opened → pra.review enqueued; synchronize with cadence=once → no second job; cadence=every_push+auto → new head enqueues review; closed never enqueues."
+    },
+    {
+      "id": "28",
+      "decision": "HOLD_INCREMENTAL",
+      "approach": "HOLD full incremental (diff-since-last, finding-history resolve, /review -i style) until 27 sync is live and once-per-head is durable. Optional thin GO with 27: replace in-memory reviewOncePerHead Set with Postgres last_reviewed_head (pull_request_key PK, head_sha, reviewed_at) — enough for cadence once + restart-safe skip; not a findings store. Do not build patch-since-sha, finding_history table, or previous-summary product wiring in this batch. Re-enter incremental later: compare last_sha→current via GitHub compare API, scope specialist to changed paths, label summary as incremental — only after sync exists.",
+      "pros": [
+        "Avoids half-baked incremental before sync even fires",
+        "Thin last-sha unblocks 27 cadence honesty across workers",
+        "Same Postgres as 16/22 — no Redis",
+        "Keeps PoC verdict quality full-PR until ready"
+      ],
+      "cons": [
+        "No competitor-style incremental until later",
+        "every_push without incremental = repeated full-cost reviews",
+        "finding-history/previous-summary stay dead code",
+        "Operators may expect sync=cheap delta — must not market that yet"
+      ],
+      "files": [
+        "src/review/review-once.ts",
+        "src/db/",
+        "src/review/finding-history.ts",
+        "src/review/finding-diff.ts",
+        "src/review/previous-summary.ts",
+        "src/review/review-cadence.ts",
+        "src/app/worker.ts"
+      ],
+      "pocShape": "HOLD: no diff-since-last. If thin GO: reviewOncePerHead persists head_sha in Postgres; restart still skips same head; no incremental summary badge."
+    },
+    {
+      "id": "29",
+      "decision": "GO",
+      "approach": "GO wire existing budgetReviewByDiffSize into the 18 review path before specialist/session: take changed paths from PR files list, apply maxPaths (config or constant), pass only coveredPaths into clone tools / prompt context. When partial, append partialCoverageSentence to the published summary (and/or progress comment) — never silent-drop. No path ranking, no vendor-glob engine, no token estimator in PoC. maxTokens stays model output knobs only; this is input path guard.",
+      "pros": [
+        "Helpers already unit-tested — pure wiring",
+        "Prevents huge-PR context blowups on 1-specialist PoC",
+        "Honest partial note matches product truth (24)",
+        "Zero new ranking/product surface"
+      ],
+      "cons": [
+        "slice(0,N) is crude — may miss the risky files",
+        "No byte/token cap yet — huge single files still hurt",
+        "Must thread budget through executor+prompt carefully",
+        "Partial note can look like product failure if over-triggered"
+      ],
+      "files": [
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "src/review/publish-summary.ts",
+        "src/review/summary-comment.ts",
+        "src/review/correctness-prompt.ts",
+        "src/app/worker.ts",
+        "src/config/config.ts"
+      ],
+      "pocShape": "PR with >maxPaths files → specialist sees first N only; summary ends with Partial review. Not covered: …; small PRs unchanged."
+    },
+    {
+      "id": "30",
+      "decision": "GO",
+      "approach": "GO fetch trusted instruction files from the PR base (default branch / baseRef), not untrusted head alone: prefer GitHub Contents API on baseSha/baseRef for AGENTS.md|CLAUDE.md|AGENT.md, fallback to reading those paths after a base checkout or alongside clonePullRequestHead if already cloning. Pass bodies through loadTrustedAgentInstructions → inject into specialist/orchestrator prompt as data (fenced/untrusted framing). Cap size (max chars/lines). Reuse allowlist; do not expand to arbitrary repo_context_files. Pair with 18 so prompts finally see project rules.",
+      "pros": [
+        "loadTrusted* already correct allowlist — just unused",
+        "Base-branch read avoids head planting instructions",
+        "Matches operator expectation (AGENTS.md honored)",
+        "Minimal: Contents or clone read + string inject"
+      ],
+      "cons": [
+        "Contents API 404/empty is common — must no-op cleanly",
+        "Large AGENTS.md needs truncate",
+        "Bodies-as-data discipline required (prompt injection)",
+        "Depends on 18 prompt assembly landing"
+      ],
+      "files": [
+        "src/review/agent-instructions.ts",
+        "src/review/orchestrator-prompt.ts",
+        "src/review/correctness-prompt.ts",
+        "src/review/security-prompt.ts",
+        "src/agent/workspace-clone.ts",
+        "src/github/surface/pr-read-surface.ts",
+        "src/app/worker.ts",
+        "src/review/policy-snapshot.ts"
+      ],
+      "pocShape": "Repo with base AGENTS.md → specialist prompt includes trusted bodies via loadTrustedAgentInstructions; missing files → review still runs; head-only planted AGENTS.md ignored if not on base."
+    }
+  ]
+}

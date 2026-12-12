@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>14 · Ship .env.example — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./13-invite-operator.html">← prev</a>
+      ·
+      <a href="./15-coolify-install-docs.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 14</p>
+  <h1>Ship .env.example</h1>
+  <p class="lede">The site already says cp .env.example .env. Ship the file — empty secrets, PUBLIC_BASE_URL tip.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">coolify</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>.env.example MISSING. .gitignore allows it. Site COMPOSE_SNIPPET says cp .env.example .env. mock.env incomplete. Compose no env_file.</p>
+    <ul><li>.gitignore</li><li>site/src/lib/content.ts</li><li>dev/mock.env</li><li>src/config/config.ts</li><li>docker-compose.yml</li></ul>
+    <p><strong>Prior art:</strong> ENV_SNIPPET; mock.env; mosaico env.example</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO thin .env.example matching site ENV_SNIPPET + compose essentials + commented FEATURE_*.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Fixes broken marketing path</li><li>Near-zero cost</li><li>Unblocks 15</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Drift vs config.ts</li><li>Placeholder discipline</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>.env.example</li><li>site/src/lib/content.ts</li><li>src/config/config.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Site already says cp .env.example .env — must ship file.
+    </div>
+    <p><strong>PoC scope:</strong> .env.example with empty secrets + PUBLIC_BASE_URL tip.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Drift vs config</li><li>Placeholder fails</li><li>env_file later</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Install</p>
+    <p><strong>Headline:</strong> Copy .env.example.</p>
+    <p><strong>Support:</strong> Empty placeholders for secrets. Set PUBLIC_BASE_URL when you are not on localhost. Your keys stay in your file.</p>
+    <p><strong>CTA:</strong> Copy example</p>
+    <p><strong>Visual:</strong> File + docs tone: cream docs if shown; Geist Mono for KEY= and commented FEATURE_* lines; soft copper underline on PUBLIC_BASE_URL tip line in screenshots; no purple env badges; never fill real secrets in the example.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+# .env.example
+
+PUBLIC_BASE_URL=http://127.0.0.1:7224
+# After your proxy: https://agent.example.com
+
+GITHUB_APP_ID=
+GITHUB_APP_PRIVATE_KEY=
+GITHUB_WEBHOOK_SECRET=
+
+OPENAI_API_KEY=
+# ANTHROPIC_API_KEY=
+# GOOGLE_API_KEY=
+
+# FEATURE_* commented — match wizard later
+
+$ cp .env.example .env
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> Repo contains .env.example; cp works; placeholders empty; PUBLIC_BASE_URL documented.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Add checked-in .env.example matching site ENV_SNIPPET + compose essentials</p></li><li><span class="n">02</span><p>Empty secret placeholders; comment FEATURE_*; PUBLIC_BASE_URL tip (not ACME)</p></li><li><span class="n">03</span><p>Align keys with wizard fields (06/07) and config.ts</p></li><li><span class="n">04</span><p>Keep site cp .env.example .env path honest — file must exist</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> You copy the example and fill your secrets. Marketing no longer points at a missing file.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

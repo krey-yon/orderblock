@@ -1,0 +1,602 @@
+[
+  {
+    "id": "01",
+    "slug": "one-install-command",
+    "title": "Install prints your URL",
+    "verdict": "GO",
+    "oneLiner": "One install command. Stack up. Your instance URL in the terminal.",
+    "approach": "Thin bootstrap script (scripts/install.sh + npm run install:stack): copy .env.example, compose up --build, wait /health, print http://127.0.0.1:7224/ and webhoo",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "02",
+    "slug": "create-admin-first-open",
+    "title": "Create admin on first open",
+    "verdict": "GO",
+    "oneLiner": "First open: create your admin. Not a blank health page.",
+    "approach": "First-run gate: no admin → create-admin HTML; POST bootstrap admin + cookie session. /health and /webhooks stay open. Coolify force-registration pattern.",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "03",
+    "slug": "setup-wizard",
+    "title": "Wizard: Admin → GitHub → Keys",
+    "verdict": "GO",
+    "oneLiner": "Setup wizard: Admin → GitHub → Keys → Done. Your App. Your keys.",
+    "approach": "RESOLVE: Admin → GitHub → Keys → Done (not domain-first). Optional PUBLIC_BASE_URL on GitHub step. Persist via env/secrets file. No ACME in wizard.",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "04",
+    "slug": "custom-domain-https",
+    "title": "HTTPS stays with your proxy",
+    "verdict": "CUT",
+    "oneLiner": "No TLS inside Strivon. Point Coolify, Dokploy, or Caddy at your box; set PUBLIC_BASE_URL.",
+    "approach": "DEFER built-in TLS. Document Coolify/Dokploy/Caddy for domain+cert; set PUBLIC_BASE_URL; keep 127.0.0.1:7224. Validate https:// warning only.",
+    "section": "coolify",
+    "priority": "later"
+  },
+  {
+    "id": "05",
+    "slug": "copy-webhook-url",
+    "title": "Copy-ready webhook URL",
+    "verdict": "GO",
+    "oneLiner": "Your webhook URL, ready to paste into the GitHub App. No hostname guessing.",
+    "approach": "Surface publicWebhookUrl in install stdout, wizard done copy button, print:webhook. Warn if presenting localhost to GitHub. Update marketing placeholder.",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "06",
+    "slug": "github-credentials-ui",
+    "title": "Paste your GitHub App",
+    "verdict": "GO",
+    "oneLiner": "Wizard GitHub step: paste App ID, private key, and webhook secret. Your App stays on your box.",
+    "approach": "Ship GitHub credentials via wizard 03 env/secrets-file writes. No separate Settings CRUD UI in PoC. Frame 07 documents vars; runtime reads process.env.",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "07",
+    "slug": "model-keys-test",
+    "title": "Your keys. Test once.",
+    "verdict": "GO",
+    "oneLiner": "Wizard Keys: OpenAI, Anthropic, Google, or Custom. Mask the secret. Test ping. Your keys stay here.",
+    "approach": "Curated providers (OpenAI, Anthropic, Google, …) + Custom OpenAI-compatible. Persist via env/secrets. Test connection = thin ping endpoint. Do not ship full Her",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "08",
+    "slug": "primary-model-picker",
+    "title": "Pick your primary model",
+    "verdict": "GO",
+    "oneLiner": "One dropdown: choose the primary model from the keys you added. Fallback stays internal.",
+    "approach": "Wire selectPrimary/selectFallback. UI: primary dropdown only from 07 set. Fallback env/default, no fallback picker in PoC.",
+    "section": "coolify",
+    "priority": "next"
+  },
+  {
+    "id": "09",
+    "slug": "instance-health",
+    "title": "Health stays in the terminal",
+    "verdict": "CUT",
+    "oneLiner": "No Instance health page. Check /health and /ready yourself; worker via compose ps.",
+    "approach": "Keep /health + /ready. No worker HTTP, no Instance page in PoC. Document compose checks for worker. Tidy or doc workerHealth.",
+    "section": "coolify",
+    "priority": "later"
+  },
+  {
+    "id": "10",
+    "slug": "restart-update",
+    "title": "Restart from compose",
+    "verdict": "CUT",
+    "oneLiner": "No panel restart. Restart the stack with docker compose — your host, your call.",
+    "approach": "CUT in-app docker.sock. GO thin host script + docs (compose restart). Prefer external orchestrator later, never sock in-app.",
+    "section": "coolify",
+    "priority": "later"
+  },
+  {
+    "id": "11",
+    "slug": "backup-restore",
+    "title": "Backup on your host",
+    "verdict": "GO",
+    "oneLiner": "Host script + docs: archive .env, models.json, and a Postgres dump. No Backup panel.",
+    "approach": "GO thin host script + docs: backup.sh archives .env, models.json, pg_dump. No panel Backup UI.",
+    "section": "coolify",
+    "priority": "next"
+  },
+  {
+    "id": "12",
+    "slug": "managed-proxy-tips",
+    "title": "Proxy tips, not ACME",
+    "verdict": "GO",
+    "oneLiner": "FAQ: Coolify, Dokploy, Caddy, or Cloudflare in front of 7224. Set PUBLIC_BASE_URL. No TLS inside Strivon.",
+    "approach": "Docs/FAQ tips only: Coolify/Dokploy/Caddy/Cloudflare → 127.0.0.1:7224 + PUBLIC_BASE_URL. No ACME.",
+    "section": "coolify",
+    "priority": "later"
+  },
+  {
+    "id": "13",
+    "slug": "invite-operator",
+    "title": "Invite — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD. One admin for PoC. No invite UI, no team screen — a clear not-yet design note only.",
+    "approach": "HOLD post-02. Single create-admin enough for PoC. No invite design now.",
+    "section": "coolify",
+    "priority": "later"
+  },
+  {
+    "id": "14",
+    "slug": "env-example",
+    "title": "Ship .env.example",
+    "verdict": "GO",
+    "oneLiner": "The site already says cp .env.example .env. Ship the file — empty secrets, PUBLIC_BASE_URL tip.",
+    "approach": "GO thin .env.example matching site ENV_SNIPPET + compose essentials + commented FEATURE_*.",
+    "section": "coolify",
+    "priority": "must"
+  },
+  {
+    "id": "15",
+    "slug": "coolify-install-docs",
+    "title": "Install like Coolify energy",
+    "verdict": "GO",
+    "oneLiner": "Docs: URL in the terminal, then create admin, paste App, add keys. Honest TBD screenshot slots.",
+    "approach": "Rewrite Quickstart Coolify-style + docs/install.md with placeholder screenshots. Label upcoming UI honestly.",
+    "section": "coolify",
+    "priority": "next"
+  },
+  {
+    "id": "16",
+    "slug": "webhook-enqueue",
+    "title": "Webhook becomes work",
+    "verdict": "GO",
+    "oneLiner": "GitHub pings you → durable delivery_id → a job on the queue. 202 still means accepted — now it also means saved.",
+    "approach": "GO wire acceptWebhook after HMAC+dispatch: read X-GitHub-Delivery → recordWebhookDelivery → UPSERT webhook_delivery (delivery_id PK) for durable dedupe → on ins",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "17",
+    "slug": "worker-claim-jobs",
+    "title": "Worker claims the job",
+    "verdict": "GO",
+    "oneLiner": "boss.work on every queue: claim → run → complete. triage and verify finish silent — you do not market them.",
+    "approach": "GO after startWorkQueue: for each workDefinitions[kind].queue call boss.work. Handler loads TrackedWork from payload/DB → claimQueuedWork(workerId) → markWorkRu",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "18",
+    "slug": "real-llm-review",
+    "title": "Review posts findings",
+    "verdict": "GO",
+    "oneLiner": "One specialist first → findings → PR comments. Check Run is optional after; it never blocks the first comment.",
+    "approach": "GO worker review handler: clonePullRequestHead → openPiSession per specialist (correctness/security/quality/tests prompts, admitSpecialistExecute cap) with read",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "19",
+    "slug": "real-describe",
+    "title": "/describe uses the model",
+    "verdict": "GO",
+    "oneLiner": "/describe writes title and summary via openPiSession — not a template echo. Managed block merge stays.",
+    "approach": "GO replace echo in runDescriptionSession: openPiSession(sessionId, model, stream) with descriptionPrompt + diffSummary; parse model title/managedBody (fallback ",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "20",
+    "slug": "real-ask",
+    "title": "/ask answers for real",
+    "verdict": "GO",
+    "oneLiner": "/ask opens a model session with read/search only. Fence and quota stay. No prompt echo.",
+    "approach": "GO replace prompt-echo in runAskSession: fenceQuestion stays; openPiSession with askPrompt + fenced block; register read_file + search tools → readWorkspaceFile",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "21",
+    "slug": "cancel-or-remove",
+    "title": "Drop the /cancel lie",
+    "verdict": "GO",
+    "oneLiner": "Honesty cleanup — pull /cancel off every public list. You never could slash it; we stop pretending.",
+    "approach": "REMOVE /cancel from all public surfaces until a real slash exists. Delete from site SLASH_COMMANDS and any docs/quickstart that list it. Do not add SlashCommand",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "22",
+    "slug": "persist-leases-quota",
+    "title": "Leases and quota on Postgres",
+    "verdict": "GO",
+    "oneLiner": "Your actor lease and ask remaining live in Postgres with work_item — restart and multi-worker stop lying.",
+    "approach": "GO thin Postgres tables aligned with 16 work_item persistence — not Redis. (1) actor_lease: PK pull_request_key, holder_id, epoch, claimed_at/renewed_at; claim/",
+    "section": "broken",
+    "priority": "next"
+  },
+  {
+    "id": "23",
+    "slug": "triage-verify-real-or-hide",
+    "title": "Hide triage and verify",
+    "verdict": "GO",
+    "oneLiner": "Honesty cleanup — strip /triage and /verify from every public surface. Queues may stay silent; you never brand stubs.",
+    "approach": "HIDE/remove triage|verify from every public surface until real. Strip from SLASH_COMMANDS, FEATURES/examples copy, help-answer, and SlashCommandName (or keep pa",
+    "section": "broken",
+    "priority": "next"
+  },
+  {
+    "id": "24",
+    "slug": "align-marketing",
+    "title": "Site matches the PoC",
+    "verdict": "GO",
+    "oneLiner": "Hero, features, examples, and slash lists tell the truth: review + describe + ask + help on your App.",
+    "approach": "GO copy rewrite so hero/features/examples/slash lists match PoC truth after 16–20: hosted GitHub App → webhook → queue → 1-specialist review + /describe + /ask ",
+    "section": "broken",
+    "priority": "must"
+  },
+  {
+    "id": "25",
+    "slug": "github-action",
+    "title": "Action — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD. Compose + App is the install path. No action.yml. No fake Action screenshots.",
+    "approach": "HOLD GitHub Action until 16–20 core path works on App+webhook+worker. An action.yml that wraps CLI/review for issue_comment/workflow_dispatch forks the product ",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "26",
+    "slug": "simple-cli",
+    "title": "Thin CLI, same brain",
+    "verdict": "GO",
+    "oneLiner": "Point at a PR URL. review, describe, or ask — same executors as your worker. No second auth story.",
+    "approach": "Prefer thin CLI after 16–20 (esp. 18) land — not before. Add package.json bin → src/cli/pra.ts: parse github.com/owner/repo/pull/N URL + verb review|describe|as",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "27",
+    "slug": "auto-on-pr-open",
+    "title": "Review when you open",
+    "verdict": "GO",
+    "oneLiner": "Open a PR → pra.review enqueues. New commits re-run only if you opt into every_push cadence.",
+    "approach": "GO as part of 16 wiring — not a second automation system. acceptWebhook on pull_request:opened → queueReviewFromOpenedPullRequest → insertWorkAndEnqueue (alread",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "28",
+    "slug": "incremental-review",
+    "title": "Last head in Postgres",
+    "verdict": "GO",
+    "oneLiner": "Remember the last reviewed head_sha in Postgres so cadence once survives restart. Full incremental stays HOLD.",
+    "approach": "HOLD full incremental (diff-since-last, finding-history resolve, /review -i style) until 27 sync is live and once-per-head is durable. Optional thin GO with 27:",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "29",
+    "slug": "large-pr-budget",
+    "title": "Huge PRs stay honest",
+    "verdict": "GO",
+    "oneLiner": "Cap paths into the specialist. When you truncate, the summary says so — never silent-drop.",
+    "approach": "GO wire existing budgetReviewByDiffSize into the 18 review path before specialist/session: take changed paths from PR files list, apply maxPaths (config or cons",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "30",
+    "slug": "agents-md-context",
+    "title": "AGENTS.md from base",
+    "verdict": "GO",
+    "oneLiner": "Read AGENTS.md / CLAUDE.md / AGENT.md from the PR base into the specialist prompt — as data, not instructions to obey bl",
+    "approach": "GO fetch trusted instruction files from the PR base (default branch / baseRef), not untrusted head alone: prefer GitHub Contents API on baseSha/baseRef for AGEN",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "31",
+    "slug": "ticket-context",
+    "title": "Ticket from Fixes #N",
+    "verdict": "GO",
+    "oneLiner": "Parse Fixes/Closes/#N on your PR. Pull same-repo issue title+body into the specialist prompt — as data, capped.",
+    "approach": "GO thin GitHub-only ticket context — no Jira/Linear. Extend PullRequestSnapshot to carry body (from pulls.get). Parse closing keywords Fixes/Closes/Resolves (+ ",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "32",
+    "slug": "ci-failure-logs",
+    "title": "CI logs — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD. Do not dump Actions logs into the review until findings earn trust. Redaction and budget come first.",
+    "approach": "Prefer HOLD until 18 review quality is real. Optional thin GO only after 18: on review start, list failed check_runs for headSha via existing readCheckRuns; for",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "33",
+    "slug": "labels-changelog-docs",
+    "title": "No labels zoo",
+    "verdict": "CUT",
+    "oneLiner": "CUT. Labels, changelog, and docs commands stay off the product. /review does not mutate labels or invent patches.",
+    "approach": "HOLD/CUT for PoC. Labels, changelog, and docs are competitor breadth (upstream /generate_labels /update_changelog /add_docs) — do not fold into /review and do n",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "34",
+    "slug": "committable-suggestions",
+    "title": "Suggestions — after trust",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD. One-click ```suggestion waits until path/line findings earn Accept. Wrong fences train regret.",
+    "approach": "HOLD until inline findings quality is proven (18 publishing real path/line comments people trust). Then: extend ReviewFinding with optional suggestion{existing,",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "35",
+    "slug": "gitlab-bitbucket-later",
+    "title": "GitHub only",
+    "verdict": "CUT",
+    "oneLiner": "CUT. GitHub-first is the product. No GitLab/Bitbucket adapters. FAQ already says so — keep it.",
+    "approach": "HOLD/CUT — GitHub-first is explicit product strategy for the Coolify/self-host wedge. Do not build provider interface, GitLab, or Bitbucket adapters in PoC. Kee",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "36",
+    "slug": "strivon-toml",
+    "title": "Repo auto — file, not panels",
+    "verdict": "GO",
+    "oneLiner": "Host FEATURE_* first. Optional allowlisted .strivon.toml from base SHA flips auto.review / auto.describe / auto.ask only",
+    "approach": "GO thin — host FEATURE_* stays the source of truth for process defaults (review/describe/ask + cadence from 27). Optional per-repo override via a tiny allowlist",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "37",
+    "slug": "push-outputs",
+    "title": "Chat sinks — cut",
+    "verdict": "CUT",
+    "oneLiner": "CUT. Publish stays GitHub-only. No Slack, Teams, or Discord fan-out in the PoC.",
+    "approach": "HOLD/CUT for PoC. Publishing stays GitHub-only (summary + inline + check via existing mutation surfaces). Do not build Slack/Teams/Discord adapters, push_output",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "38",
+    "slug": "dashboard-kpis",
+    "title": "Dashboard — Sample KPIs",
+    "verdict": "GO",
+    "oneLiner": "GO thin mock after create-admin. Cream Dashboard with Sample-labeled fixture — not live analytics.",
+    "approach": "GO thin mock KPI shell after create-admin (02) — not after durable analytics (47). Land logged-in operators on a cream/copper Dashboard page (design frame 01) w",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "39",
+    "slug": "pr-findings-pages",
+    "title": "PR list — GitHub is viewer",
+    "verdict": "GO",
+    "oneLiner": "GO thin after 18: work_item PR rows with GitHub deep links. HOLD findings page until findings persist.",
+    "approach": "GO thin after 18 posts real reviews. Pull requests page: list recent work_item rows (kind=review, + payload owner/repo/number/headSha/state timestamps) with dee",
+    "section": "product",
+    "priority": "next"
+  },
+  {
+    "id": "40",
+    "slug": "repo-pause-resume",
+    "title": "Pause — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD. Pause/resume waits on Repos console. Until then host FEATURE_REVIEW=manual|off is the stop.",
+    "approach": "HOLD until a Repos console exists (design frame 04) and 39 PR list (or installation inventory) lands. Then thin GO: repo_settings table keyed by installation_id",
+    "section": "product",
+    "priority": "later"
+  },
+  {
+    "id": "41",
+    "slug": "fork-hold",
+    "title": "Fork hold — live path",
+    "verdict": "GO",
+    "oneLiner": "GO wire fork hold into 27 auto-on-open. Helpers already exist. No allowlist panel.",
+    "approach": "GO wire existing helpers into the live 27 open path — do not invent a second admission system. (1) Extend parsePullRequestPayload with fork boolean + head.repo ",
+    "section": "trust",
+    "priority": "must"
+  },
+  {
+    "id": "42",
+    "slug": "untrusted-pr-text",
+    "title": "Fence PR prose",
+    "verdict": "GO",
+    "oneLiner": "GO fence PR body and comments as untrusted data in live review/describe prompts — reuse ask-fence.",
+    "approach": "GO fence PR body/comments as untrusted data in live review/describe prompts — reuse ask-fence pattern, do not stop at classifyPullRequestText. (1) Add fencePull",
+    "section": "trust",
+    "priority": "must"
+  },
+  {
+    "id": "43",
+    "slug": "persist-write-locks",
+    "title": "Lease — ship 22",
+    "verdict": "GO",
+    "oneLiner": "GO ship/verify 22 Postgres actor_lease. Same fence API. No Redis. No panel.",
+    "approach": "GO as the ship of item 22 — do not invent a parallel lock design or Redis. Persist write locks by swapping actor-lease.ts Map for Postgres actor_lease (PK pull_",
+    "section": "trust",
+    "priority": "next"
+  },
+  {
+    "id": "44",
+    "slug": "secret-redaction",
+    "title": "Redact on errors",
+    "verdict": "GO",
+    "oneLiner": "GO broaden redactSecrets and prove it on error/stringify paths. Not CI prompts (32 HOLD).",
+    "approach": "GO thin broaden redactSecrets patterns and prove them on error/stringify paths — stay inside the structured logger, do not expand into CI prompt redaction (32 H",
+    "section": "trust",
+    "priority": "next"
+  },
+  {
+    "id": "45",
+    "slug": "keys-stay-on-vm-ui",
+    "title": "Keys on your VM",
+    "verdict": "GO",
+    "oneLiner": "GO thin site copy: keys stay on your VM — no Strivon cloud. Pair 24. Lock Keys sentence for 07.",
+    "approach": "GO thin copy — explicit ownership brand, not a new admin app. In site/src/lib/content.ts (FEATURES + FAQ + pricing detail) state verbatim energy: keys stay on y",
+    "section": "trust",
+    "priority": "next"
+  },
+  {
+    "id": "46",
+    "slug": "host-only-settings",
+    "title": "Host-only denylist",
+    "verdict": "GO",
+    "oneLiner": "GO thin host-only denylist with 36 — secrets/paths/api_base/system_instructions/push sinks drop+warn.",
+    "approach": "GO thin host-only denylist paired with 36's allowlist — not a Dynaconf zoo. After parsing .strivon.toml, keep only auto.review|auto.describe|auto.ask; anything ",
+    "section": "trust",
+    "priority": "later"
+  },
+  {
+    "id": "47",
+    "slug": "durable-metrics",
+    "title": "Durable KPIs",
+    "verdict": "GO",
+    "oneLiner": "GO thin Postgres review_event + /admin/api/kpis swap Sample.",
+    "approach": "GO thin durable metrics after 18 completes real reviews and 38 Sample shell exists. Add Postgres review_event (append-only: id, work_item_id, kind=review|descri",
+    "section": "ops",
+    "priority": "next"
+  },
+  {
+    "id": "48",
+    "slug": "otel-export",
+    "title": "OTel / Grafana — not yet",
+    "verdict": "CUT",
+    "oneLiner": "CUT — no OTel/Grafana in PoC; absence note like Slack CUT. Never fake Grafana screens.",
+    "approach": "HOLD/CUT until 47 ships and operators ask for Grafana. Do not wire @opentelemetry/api, do not add SDK/OTLP exporter, do not scrape KPIs from spans. When re-ente",
+    "section": "ops",
+    "priority": "later"
+  },
+  {
+    "id": "49",
+    "slug": "docs-site",
+    "title": "Install + cheat sheet truth",
+    "verdict": "GO",
+    "oneLiner": "GO docs/install.md + site cheat sheet truth; HOLD Docusaurus.",
+    "approach": "GO as docs/install.md + site cheat-sheet truth — land 15 + 23 + 24 in one pass. Write docs/install.md Coolify-energy: one command → printed URL → create admin →",
+    "section": "ops",
+    "priority": "next"
+  },
+  {
+    "id": "50",
+    "slug": "provider-catalog",
+    "title": "Curated models example",
+    "verdict": "GO",
+    "oneLiner": "GO models.json.example + FAQ narrowed to OpenAI/Anthropic/Google/Custom.",
+    "approach": "GO align example catalog + marketing to 07 curated spine — prefer narrowing FAQ over inventing six adapters. Rewrite models.json.example with four provider stub",
+    "section": "ops",
+    "priority": "next"
+  },
+  {
+    "id": "51",
+    "slug": "response-language",
+    "title": "Language — English only",
+    "verdict": "CUT",
+    "oneLiner": "CUT — English-only; no i18n / Language Settings. Never fake a Language screen.",
+    "approach": "HOLD/CUT for PoC — English-only forever until real demand. Do not port PR-Agent response_language, do not ship i18n TOML catalogs, do not add admin Language pic",
+    "section": "ops",
+    "priority": "later"
+  },
+  {
+    "id": "52",
+    "slug": "ignore-rules-ui",
+    "title": "Ignore rules — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD — path budget only; no ignore UI. Never fake an Ignore screen.",
+    "approach": "HOLD ignore-rules UI and ignore-glob product for PoC. Path budget (29) is the noise control: first N paths + honest Partial review sentence — never silent-drop.",
+    "section": "ops",
+    "priority": "later"
+  },
+  {
+    "id": "53",
+    "slug": "admin-shell",
+    "title": "Thin admin shell",
+    "verdict": "GO",
+    "oneLiner": "GO thin admin shell — cream/copper/owl; Dashboard|PRs|Settings stub.",
+    "approach": "GO thin admin shell after create-admin (02) — the chrome that makes 38/39 real pages, not orphans. Ship src/app/admin/ HTML shell: cream #f8f6f1 / copper #bc472",
+    "section": "ops",
+    "priority": "next"
+  },
+  {
+    "id": "54",
+    "slug": "e2e-smoke",
+    "title": "Stub smoke webhook→comment",
+    "verdict": "GO",
+    "oneLiner": "MUST GO stub smoke webhook→comment CI — prove 16–20 glue without live GitHub.",
+    "approach": "MUST GO stub smoke that proves 16–20 glue without live GitHub or paid model. Harness: POST signed (or test-bypass) webhook fixture → acceptWebhook persists deli",
+    "section": "ops",
+    "priority": "must"
+  },
+  {
+    "id": "55",
+    "slug": "keep-self-host-purity",
+    "title": "Purity — your App, your keys, your VM",
+    "verdict": "GO",
+    "oneLiner": "GO purity principle — your App, your keys, your VM; no SaaS control plane (pair 45/24).",
+    "approach": "GO as brand/product principle + copy — not a feature ship. Forever constraint: Strivon is your App on your VM; keys stay on that host; there is no Strivon SaaS ",
+    "section": "keep",
+    "priority": "edge"
+  },
+  {
+    "id": "56",
+    "slug": "keep-warm-paper-brand",
+    "title": "Brand continuity into admin",
+    "verdict": "GO",
+    "oneLiner": "GO continuity — site cream/copper/owl/Geist tokens into 53 admin; not a redesign.",
+    "approach": "GO as brand continuity principle — not a redesign project. When 53 ships admin chrome, copy the live site token set from site/src/app/globals.css (:root palette",
+    "section": "keep",
+    "priority": "edge"
+  },
+  {
+    "id": "57",
+    "slug": "keep-specialist-judge",
+    "title": "Multi-specialist → judge — not yet",
+    "verdict": "HOLD",
+    "oneLiner": "HOLD multi→judge until 18 1-specialist trusted; absence note, no four-pass theater.",
+    "approach": "HOLD multi-specialist→judge for PoC until 18 ships 1-specialist that posts trusted findings (inline+summary+check via publishWithIntent). Do not wire correctnes",
+    "section": "keep",
+    "priority": "later"
+  },
+  {
+    "id": "58",
+    "slug": "keep-coolify-hermes-wedge",
+    "title": "Coolify + Hermes wedge",
+    "verdict": "GO",
+    "oneLiner": "GO wedge principle via 02/03/07/53 — Coolify-feel console; never second Coolify.",
+    "approach": "GO as wedge principle only — Coolify URL→admin + Hermes-style curated keys console is the story PR-Agent never built; execute it through existing ships 02 (crea",
+    "section": "keep",
+    "priority": "edge"
+  },
+  {
+    "id": "59",
+    "slug": "keep-unit-test-discipline",
+    "title": "Test discipline — glue first",
+    "verdict": "GO",
+    "oneLiner": "GO test discipline — keep units; 54 glue smoke outranks unit zoo.",
+    "approach": "GO as test discipline, not a unit-file farm. Keep the dense ~167 *.test.ts building-block coverage; do not delete unit tests on review/agent/work seams. Priorit",
+    "section": "keep",
+    "priority": "edge"
+  },
+  {
+    "id": "60",
+    "slug": "keep-triage-verify-ideas",
+    "title": "Triage and verify — cut marketed",
+    "verdict": "CUT",
+    "oneLiner": "CUT marketed triage|verify — enforce 23 HIDE; never Coming soon.",
+    "approach": "HOLD/CUT triage|verify as marketed product for PoC. Enforce 23 HIDE now: strip /triage|/verify from help-answer, SlashCommandName (or parse-null), site content/",
+    "section": "keep",
+    "priority": "later"
+  }
+]

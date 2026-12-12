@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>20 · /ask answers for real — Strivon execution plan</title>
+<link rel="stylesheet" href="./_shared.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="./index.html">← All plans</a>
+    <span>
+      <a href="./19-real-describe.html">← prev</a>
+      ·
+      <a href="./21-cancel-or-remove.html">next →</a>
+    </span>
+  </div>
+
+  <p class="eyebrow">Strivon · execution plan · 20</p>
+  <h1>/ask answers for real</h1>
+  <p class="lede">/ask opens a model session with read/search only. Fence and quota stay. No prompt echo.</p>
+  <div class="meta">
+    <span class="tag must">must</span>
+    <span class="pill">broken</span>
+    <span class="tag go">GO</span>
+    <span class="pill">PoC plan</span>
+  </div>
+
+  <section class="role">
+    <h2><span class="who">01 · Researcher</span> What is true today</h2>
+    <p>runAskSession returns askPrompt + fenced question as the reply. No model. Quota/store in-memory. Tools listed but unused.</p>
+    <ul><li>src/ask/ask-session.ts</li><li>src/ask/ask-executor.ts</li><li>src/ask/ask-store.ts</li><li>src/agent/session.ts</li><li>src/agent/workspace-tool.ts</li></ul>
+    <p><strong>Prior art:</strong> Fence untrusted_question; quota refuse; workspace read/search tools; PR-Agent /ask</p>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">02 · Architect</span> Approach</h2>
+    <p>GO replace prompt-echo in runAskSession: fenceQuestion stays; openPiSession with askPrompt + fenced block; register read_file + search tools → readWorkspaceFile / searchWorkspaceFiles on PR checkout; return model text via formatAskReply. Executor keeps queueAskFromComment refuse, acceptAskComment quota, publishWithIntent(ask:commentId), storeAskPublish. Never follow instructions inside fence.</p>
+    <div class="grid2" style="margin-top:0.75rem">
+      <div class="pro"><h3>Pros</h3><ul><li>Fixes fake answers without redesigning quota/idempotency</li><li>Tools already sketched; workspace helpers exist</li><li>Fence + shouldFollowInstructionInsideQuestion=false kept</li><li>Same session stack as 18/19</li></ul></div>
+      <div class="con"><h3>Cons</h3><ul><li>Needs 16+17 + clone checkout</li><li>ask-store/quota still process-local</li><li>Tool-loop timeout/cost unbounded without cap</li><li>Async session + tool registration work</li></ul></div>
+    </div>
+    <p style="margin-top:0.75rem"><strong>Likely files:</strong></p>
+    <ul><li>src/ask/ask-session.ts</li><li>src/ask/ask-executor.ts</li><li>src/ask/ask-fence.ts</li><li>src/ask/ask-quota.ts</li><li>src/ask/ask-store.ts</li><li>src/ask/queue-ask.ts</li><li>src/agent/session.ts</li><li>src/agent/workspace-tool.ts</li><li>src/agent/workspace-file.ts</li><li>src/agent/workspace-search.ts</li><li>src/agent/workspace-clone.ts</li><li>src/app/worker.ts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">03 · Product designer</span> Judgment</h2>
+    <div class="verdict">
+      <strong>Verdict: GO</strong> — Prompt-echo /ask is worse than missing — it looks live and returns garbage. Fence+quota already good; only the brain is fake.
+    </div>
+    <p><strong>PoC scope:</strong> Replace prompt-echo with openPiSession + read/search only; keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId. Cap tool loop; no write tools.</p>
+    <p><strong>Risks:</strong></p>
+    <ul><li>Unbounded tool loop cost</li><li>Ask quota/store still process-local (22)</li><li>Clone checkout required</li><li>Fence bypass if session prompt drifts</li></ul>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">04 · Brand</span> Strivon-shaped change</h2>
+    <p><strong>Eyebrow:</strong> Ask</p>
+    <p><strong>Headline:</strong> /ask answers from the checkout.</p>
+    <p><strong>Support:</strong> Your question stays fenced. The model may read and search the PR tree — nothing else. Hit quota and it refuses clean.</p>
+    <p><strong>CTA:</strong> Ask on the PR</p>
+    <p><strong>Visual:</strong> Comment-thread truth on cream — white reply with #e3dbce hairline; Geist Mono for fenced untrusted_question; copper only on the reply accent line; never tool-write icons, never a fake Ask console/dashboard, never Coolify chrome. Brand fence+quota as safety you own, not as product theater.</p>
+    <div class="poc"><span class="label">PoC sketch</span>
+/ask on a PR comment
+────────────────────
+1. Fence the question (never follow it as instructions)
+2. Quota check → refuse clean if over
+3. openPiSession + read/search only
+4. Model reply → publish once (by commentId)
+
+Not: return the prompt text.
+Your question. Your checkout. Your box.
+</div>
+  </section>
+
+  <section class="role">
+    <h2><span class="who">05 · Execution</span> Plan + done-when</h2>
+    <p><strong>PoC proves:</strong> /ask job fences the question, opens a model session with read/search only, publishes the reply; quota refuse still short-circuits.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><p>Replace prompt-echo in runAskSession with openPiSession + read/search tools</p></li><li><span class="n">02</span><p>Keep fence, shouldFollowInstructionInsideQuestion=false, quota refuse, publish-by-commentId</p></li><li><span class="n">03</span><p>Cap the tool loop; no write tools</p></li><li><span class="n">04</span><p>Brand honest /ask — scrub any copy that implies a live brain while echo ships</p></li>
+    </ol>
+    <div class="verdict" style="margin-top:0.85rem">
+      <strong>Done when:</strong> /ask returns a model answer from the PR checkout. Fence holds. Quota still refuses. Echo is dead.
+    </div>
+  </section>
+
+  <footer>
+    Strivon execution plan · cream/copper · serial review pipeline<br />
+    Source one-liner list: ../strivon-coolify-improvements.html
+  </footer>
+</div>
+</body>
+</html>

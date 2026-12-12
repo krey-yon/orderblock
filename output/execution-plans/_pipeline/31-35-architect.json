@@ -1,0 +1,145 @@
+{
+  "batch": "31-35",
+  "role": "architect",
+  "serial": "31 GO thin with 18 → 32 HOLD (optional thin after 18) → 33 HOLD/CUT PoC → 34 HOLD until findings quality → 35 HOLD/CUT GitHub-first",
+  "priorLocks": {
+    "16-20": "GO",
+    "18": "1-specialist",
+    "23": "hide triage",
+    "24": "site truth",
+    "25": "HOLD Action",
+    "27": "auto-open",
+    "28": "thin last-sha",
+    "29": "path budget",
+    "30": "AGENTS.md from base",
+    "productFeel": "GitHub-first Coolify wedge"
+  },
+  "items": [
+    {
+      "id": "31",
+      "decision": "GO_THIN",
+      "approach": "GO thin GitHub-only ticket context — no Jira/Linear. Extend PullRequestSnapshot to carry body (from pulls.get). Parse closing keywords Fixes/Closes/Resolves (+ optional colon) and bare #N from PR body+title with a tight regex; keep only same-repo numeric issue refs (ignore external URLs and non-GitHub trackers). Cap linked issues (e.g. max 3). Fetch each via issues.get (title+body only); truncate bodies hard under review-budget alongside 29 path budget + 30 AGENTS.md. Inject a fenced Ticket context block into the single specialist prompt (18) as data, not instructions. Missing/closed/404 issues → skip that link, review still runs. Do not add ticket_compliance scoring, require_ticket gates, or multi-tracker parsers from upstream.",
+      "pros": [
+        "Cheap high-signal: most PRs already say Fixes #N",
+        "Uses existing Octokit/App auth — one new issues.get surface",
+        "Pairs with 18 so specialist sees why the change exists",
+        "GitHub-first honesty — no half-built Jira/Linear vapor"
+      ],
+      "cons": [
+        "PR body bloat / injection risk — must fence + size-cap",
+        "Cross-repo or external ticket links silently dropped",
+        "Competes with 29/30 for prompt budget",
+        "Bare #N false positives if not keyword-anchored carefully"
+      ],
+      "files": [
+        "src/github/surface/pr-read-surface.ts",
+        "src/github/surface/issue-read-surface.ts",
+        "src/review/ticket-links.ts",
+        "src/review/orchestrator-prompt.ts",
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "src/github/surface/fake-pr-surface.ts"
+      ],
+      "pocShape": "PR body 'Fixes #12' → specialist prompt includes fenced issue #12 title+truncated body; no keyword → no ticket block; 404 issue → review continues; Jira URL ignored."
+    },
+    {
+      "id": "32",
+      "decision": "HOLD",
+      "approach": "Prefer HOLD until 18 review quality is real. Optional thin GO only after 18: on review start, list failed check_runs for headSha via existing readCheckRuns; for the worst/first N failures download Actions job logs → readActionsLog (100KB hard) → redactSecrets → further truncate into a CI failures prompt section under review-budget. Do not enqueue review from check_run webhooks (parse exists; leave dispatch inert for review). No verify/triage path (23). No full artifact download zoo. If thin GO ships: Actions-only, fail-open (log fetch errors → skip), heavy redaction+size cap mandatory, never dump secrets into prompts.",
+      "pros": [
+        "readActionsLog + check parse already exist — wire, don't invent",
+        "Agent can explain red builds instead of guessing",
+        "HOLD avoids noisy/secret-leaky context before findings quality",
+        "Keeps 23 triage/verify hidden"
+      ],
+      "cons": [
+        "Log download is slow, flaky, permission-sensitive",
+        "Secrets in CI logs — redaction must be ruthless or HOLD wins",
+        "Burns 29 path/token budget fast",
+        "check_run→review enqueue would fight 27/28 cadence"
+      ],
+      "files": [
+        "src/github/surface/actions-log.ts",
+        "src/github/surface/commit-checks.ts",
+        "src/log/redact.ts",
+        "src/review/review-budget.ts",
+        "src/review/review-executor.ts",
+        "src/github/parse/parse-check-payload.ts",
+        "src/github/webhook/dispatch-webhook.ts"
+      ],
+      "pocShape": "HOLD default. If thin: failed Actions check on head → redacted ≤100KB log snippet in specialist prompt; green CI → no CI block; fetch error → review still posts."
+    },
+    {
+      "id": "33",
+      "decision": "HOLD_CUT",
+      "approach": "HOLD/CUT for PoC. Labels, changelog, and docs are competitor breadth (upstream /generate_labels /update_changelog /add_docs) — do not fold into /review and do not ship separate slash commands in the Coolify wedge. Keep marketing/FAQ silent on these (24 site truth). Re-enter only after 16–20 + 18 quality and a clear suggest-vs-apply policy; even then prefer suggest-only comments over mutating labels/files until operators ask.",
+      "pros": [
+        "Protects /review focus and 1-specialist prompt quality",
+        "Avoids suggest-vs-apply product ambiguity in PoC",
+        "No fake command surface to maintain",
+        "Site stays honest vs CodeRabbit kitchen-sink"
+      ],
+      "cons": [
+        "Feature parity gap vs pr-agent command_registry",
+        "Some ops teams want auto-labels day one",
+        "Harder to reclaim later if FAQ never mentions roadmap",
+        "Changelog/docs remain manual"
+      ],
+      "files": [
+        "src/review/review-commands.ts",
+        "src/commands/slash-command.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "site/src/lib/content.ts"
+      ],
+      "pocShape": "No /label /changelog /add_docs in help or FAQ; /review does not emit label mutations or doc patches. CUT unless post-PoC demand."
+    },
+    {
+      "id": "34",
+      "decision": "HOLD",
+      "approach": "HOLD until inline findings quality is proven (18 publishing real path/line comments people trust). Then: extend ReviewFinding with optional suggestion{existing, improved} or single replacement body; publisher wraps ```suggestion fence and passes commit_id=headSha on createReview / review comments so GitHub one-click apply works. Validate suggestion applies to the file hunk at head (reject mismatched existing). No multi-file patches, no force-push apply bot. Match file at head SHA only (28 last-sha awareness). Do not ship fences on low-quality findings — that trains distrust.",
+      "pros": [
+        "One-click apply is the highest-leverage review UX after quality",
+        "GitHub-native; no custom apply API",
+        "Upstream pattern (```suggestion + validate) is proven",
+        "HOLD prevents shipping clickable wrong fixes"
+      ],
+      "cons": [
+        "Needs schema + publisher + hunk validation — not thin",
+        "Stale headSha after push orphans suggestions",
+        "Bad suggestions are worse than comments",
+        "Blocked on findings quality gate"
+      ],
+      "files": [
+        "src/review/finding.ts",
+        "src/review/inline-comment.ts",
+        "src/github/surface/pr-mutation-surface.ts",
+        "src/review/review-executor.ts",
+        "src/review/summary-comment.ts"
+      ],
+      "pocShape": "HOLD until quality. Later: finding with improved snippet → inline comment includes ```suggestion and commit_id=headSha; Accept works in GitHub UI; mismatch → comment without fence."
+    },
+    {
+      "id": "35",
+      "decision": "HOLD_CUT",
+      "approach": "HOLD/CUT — GitHub-first is explicit product strategy for the Coolify/self-host wedge. Do not build provider interface, GitLab, or Bitbucket adapters in PoC. Keep FAQ answer honest: 'Yes, for now. GitLab and Bitbucket are not supported.' (24). Upstream multi-provider is reference-only, not a port checklist. Revisit only after GitHub App+webhook+Compose path wins operators; any future forge work starts with a thin GitProvider boundary extracted from github/ surfaces, not a parallel copy.",
+      "pros": [
+        "Focus matches Coolify/GitHub App install story",
+        "FAQ already truthful — no doc debt",
+        "Avoids half-provider abstractions before GitHub is excellent",
+        "Cuts largest scope trap in the backlog"
+      ],
+      "cons": [
+        "Leaves GitLab/Bitbucket self-hosters unserved",
+        "Later extraction of GitProvider costs a refactor",
+        "Competitors advertise multi-forge matrices",
+        "Some enterprise RFPs will bounce"
+      ],
+      "files": [
+        "site/src/lib/content.ts",
+        "site/src/components/faq.tsx",
+        "src/github/"
+      ],
+      "pocShape": "FAQ stays 'GitLab and Bitbucket are not supported'; no forge abstraction or adapter stubs in src/; GitHub App path only."
+    }
+  ]
+}

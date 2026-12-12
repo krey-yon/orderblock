@@ -225,12 +225,14 @@ export function drawPlumeCanvas(
     const topReach = zeroY - (1 - Math.pow(1 - progress, 1.8)) * (zeroY - 12 * sy);
     const botReach =
       zeroY + (1 - Math.pow(1 - progress, 1.8)) * (h - 32 * sy - zeroY);
+    const alpha = (0.05 + progress * 0.1).toFixed(2);
+    // fillStyle depends only on the column, not on y: set it once per column
+    ctx.fillStyle = `rgba(${bull},${alpha})`;
     for (let y = topReach; y < zeroY; y += 8) {
-      ctx.fillStyle = `rgba(${bull},${(0.05 + progress * 0.1).toFixed(2)})`;
       ctx.fillRect(x, y, 2, 2);
     }
+    ctx.fillStyle = `rgba(${bear},${alpha})`;
     for (let y = zeroY + 4; y < botReach; y += 8) {
-      ctx.fillStyle = `rgba(${bear},${(0.05 + progress * 0.1).toFixed(2)})`;
       ctx.fillRect(x, y, 2, 2);
     }
   }
@@ -401,6 +403,10 @@ export function drawLadderCanvas(cv: HTMLCanvasElement, theme: ThemeMode) {
   const gBot1 = (1052.19 - 92) * syL;
   const gBot2 = (1052.19 + 99.81 - 92) * syL;
 
+  const topCol = `rgba(${bullHi},0.62)`;
+  const botCol = `rgba(${bearHi},0.62)`;
+  const midCol = `rgba(${spineRgb},0.22)`;
+
   for (let y = gTop1; y <= gBot2; y += 4.0) {
     const inTop = y >= gTop1 && y <= gTop2;
     const inBot = y >= gBot1 && y <= gBot2;
@@ -412,11 +418,7 @@ export function drawLadderCanvas(cv: HTMLCanvasElement, theme: ThemeMode) {
       const arch = Math.sin(frac * Math.PI);
       len = (92 - arch * 68) * sxL;
     }
-    ctxL.fillStyle = inTop
-      ? `rgba(${bullHi},0.62)`
-      : inBot
-        ? `rgba(${bearHi},0.62)`
-        : `rgba(${spineRgb},0.22)`;
+    ctxL.fillStyle = inTop ? topCol : inBot ? botCol : midCol;
     ctxL.fillRect(9 * sxL, y, len, 1.8);
   }
 

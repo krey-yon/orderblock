@@ -10,6 +10,12 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main]
 async fn main() {
     let _ = dotenvy::dotenv();
+    // Also load the backend-local file when launched from the repository root (for example via
+    // `cargo run --manifest-path backend/Cargo.toml`). Existing process variables keep priority.
+    let backend_env = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".env");
+    if backend_env.is_file() {
+        let _ = dotenvy::from_path(backend_env);
+    }
 
     tracing_subscriber::fmt()
         .with_env_filter(

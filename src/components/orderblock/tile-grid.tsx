@@ -72,6 +72,10 @@ export function TileGrid({
               data-tk={sym}
               data-mint={t.mint}
               data-sec={t.row.category}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isLit}
+              aria-label={`${t.row.symbol}, ${t.row.category}, ${t.pcText} return. Inspect token`}
               style={
                 {
                   left: `${t.x}px`,
@@ -86,6 +90,14 @@ export function TileGrid({
               onClick={(e) => {
                 e.stopPropagation();
                 onClickTile(t);
+              }}
+              onFocus={() => onHoverTile(t)}
+              onBlur={onLeaveTile}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onClickTile(t);
+                }
               }}
             >
               <canvas

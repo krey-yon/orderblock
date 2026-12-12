@@ -159,7 +159,14 @@ async fn handle_ws(socket: WebSocket, state: AppState) {
     let mut active: Option<ActiveSub> = None;
     let mut dirty = false;
 
-    let mut batch_tick = tokio::time::interval(Duration::from_millis(500));
+    // Coalesce bursts of state notifications briefly, while keeping the live feed responsive.
+    // The minimum avoids a busy loop if an invalid value is configured.
+    let batch_interval_ms = std::env::var("WS_BATCH_INTERVAL_MS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .unwrap_or(50)
+        .max(10);
+    let mut batch_tick = tokio::time::interval(Duration::from_millis(batch_interval_ms));
     let mut heartbeat_tick = tokio::time::interval(Duration::from_secs(15));
 
     loop {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   ArrowDownRight,
@@ -10,9 +10,9 @@ import {
   Flame,
   Info,
   ListOrdered,
-  Layers,
   Search,
 } from "lucide-react";
+import { MarketIcon } from "@/components/orderblock/market-icon";
 import {
   formatUsdCompact,
   formatUtcClock,
@@ -93,6 +93,20 @@ export function FloatingDock({
   const [marketsOpen, setMarketsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const st = statusMeta(connectionState);
+  const prevInfoFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!infoOpen) return;
+    prevInfoFocusRef.current = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInfoOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevInfoFocusRef.current?.focus();
+    };
+  }, [infoOpen]);
 
   const renderRankingIcon = (mode: RankingMode) => {
     switch (mode) {
@@ -120,14 +134,15 @@ export function FloatingDock({
       >
         <div className="dock-brand"><i aria-hidden="true" />OrderBlock</div>
         <button type="button" className="dock-btn dock-market-toggle"
-          aria-expanded={marketsOpen} onClick={() => setMarketsOpen(!marketsOpen)}>
-          <Layers size={14} />{marketLabel}
+          aria-expanded={marketsOpen} aria-controls="dockMarkets" aria-label={marketLabel} title={marketLabel}
+          onClick={() => setMarketsOpen(!marketsOpen)}>
+          <MarketIcon id={snapshot.market} label={marketLabel} size={14} />
         </button>
-        <div className={marketsOpen ? "dock-markets open" : "dock-markets"}>
+        <div id="dockMarkets" className={marketsOpen ? "dock-markets open" : "dock-markets"}>
           {marketControls}
         </div>
-        <div className={`dock-status tone-${st.tone}`} title={snapshot.venue}>
-          <span className="dock-dot" />
+        <div className={`dock-status tone-${st.tone}`} role="status" aria-live="polite" title={snapshot.venue}>
+          <span className="dock-dot" aria-hidden="true" />
           <span className="dock-st-lbl">{st.label}</span>
           <span className="dock-utc">
             {snapshot.asOf > 0 ? formatUtcClock(snapshot.asOf) : "—"}
@@ -200,6 +215,8 @@ export function FloatingDock({
             onClick={() => { setInfoOpen(false); onToggleTape(); }}
             title="Toggle live trade tape"
             aria-label="Toggle live trade tape"
+            aria-expanded={tapeOpen}
+            aria-controls="obTapeDrawer"
           >
             <ListOrdered size={14} />
             <span>Tape</span>
@@ -212,6 +229,8 @@ export function FloatingDock({
             onClick={() => { if (tapeOpen) onToggleTape(); setInfoOpen(!infoOpen); }}
             title="Venue coverage & telemetry"
             aria-label="Venue coverage and telemetry"
+            aria-expanded={infoOpen}
+            aria-controls="dockTelemetry"
           >
             <Info size={14} />
             <span>Info</span>
@@ -221,6 +240,7 @@ export function FloatingDock({
 
       {infoOpen ? (
         <div
+          id="dockTelemetry"
           className="dock-telemetry"
           role="dialog"
           aria-label="Venue Telemetry"
@@ -230,19 +250,19 @@ export function FloatingDock({
         >
           <div className="dt-hd">
             <strong>{snapshot.venue}</strong>
-            <button type="button" onClick={() => setInfoOpen(false)}>
+            <button type="button" onClick={() => setInfoOpen(false)} aria-label="Close venue telemetry">
               ✕
             </button>
           </div>
-          {snapshot.programId && snapshot.market !== "orca" ? (
+          {snapshot.programId ? (
             <div className="dt-row">
-              <span>{snapshot.market === "meteora" ? "DLMM Program" : "Program"}</span>
+              <span>Program</span>
               <span title={snapshot.programId}>{shortMint(snapshot.programId)}</span>
             </div>
           ) : null}
-          {snapshot.market === "meteora" || snapshot.market === "dlmm" ? (
+          {snapshot.idlVersion ? (
             <div className="dt-row">
-              <span>DLMM IDL / SDK</span>
+              <span>IDL / SDK</span>
               <span>v{snapshot.idlVersion} · {snapshot.decoderCommit.slice(0, 8)}</span>
             </div>
           ) : null}

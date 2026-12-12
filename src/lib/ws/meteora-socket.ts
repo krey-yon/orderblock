@@ -86,7 +86,7 @@ export class MeteoraSocketClient {
   };
 
   private market: string;
-  private window: TimeWindow = "1h";
+  private window: TimeWindow = "5m";
   private ranking: RankingMode = "gainers";
   private search: string = "";
   private inspectedMint: string | null = null;
@@ -277,9 +277,11 @@ export class MeteoraSocketClient {
     const explicit = process.env.NEXT_PUBLIC_WS_URL;
     if (explicit) return explicit;
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    // When opened directly on Next dev/start port 3001, connect WebSocket to Rust backend on port 3000.
-    if (window.location.port === "3001") {
-      return `${proto}//${window.location.hostname}:3000/ws`;
+    const hostname = window.location.hostname;
+    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+    // Local Rust binds IPv4; pin the socket to IPv4 to avoid localhost resolving to Next on IPv6.
+    if (isLocalHost && (window.location.port === "3000" || window.location.port === "3001")) {
+      return `${proto}//127.0.0.1:3000/ws`;
     }
     return `${proto}//${window.location.host}/ws`;
   }

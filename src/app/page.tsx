@@ -24,7 +24,7 @@ async function HydratedOrderBlock({
 }) {
   await connection();
   const [initialSnapshot, programs, sp] = await Promise.all([
-    loadMarketData<SnapshotPayload>("snapshot?market=all&window=1h&ranking=gainers"),
+    loadMarketData<SnapshotPayload>("snapshot?market=all&window=5m&ranking=gainers"),
     loadMarketData<MarketProgram[]>("markets"),
     searchParamsPromise,
   ]);
@@ -41,11 +41,11 @@ async function HydratedOrderBlock({
 function OrderBlockShellFallback() {
   return (
     <div className="ob-shell flush">
-      <div className="main">
+      <main className="main">
         <div className="page">
           <div className="ob-terminal" />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

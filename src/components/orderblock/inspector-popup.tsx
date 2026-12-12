@@ -80,6 +80,8 @@ export function InspectorPopup({
       id="inspector"
       data-face={onRight ? "r" : "l"}
       className={`wide on${pinned ? " pinned" : ""} ${isBu ? "ob-bull" : "ob-bear"}`}
+      role="region"
+      aria-label={`Token inspector: ${r.symbol}`}
       style={{
         left: `${inspLeft}px`,
         top: `${inspTop}px`,
@@ -158,6 +160,7 @@ export function InspectorPopup({
       <canvas
         ref={spkRef}
         className="spk"
+        aria-hidden="true"
         width={177}
         height={34}
         style={{ width: "124px", height: "24px" }}
@@ -169,6 +172,7 @@ export function InspectorPopup({
       >
         <canvas
           ref={chartRef}
+          aria-hidden="true"
           width={728}
           height={228}
           style={{ width: "510px", height: "160px" }}

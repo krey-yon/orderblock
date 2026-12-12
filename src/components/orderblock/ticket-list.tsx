@@ -120,6 +120,10 @@ export function TicketList({
               data-tk={r.symbol}
               data-mint={tk.mint}
               data-sec={r.category}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isLit}
+              aria-label={`${r.symbol}, ticket #${tk.rk}, ${tk.pcText}, ${tk.priceText}. Inspect token`}
               style={{
                 left: "1368px",
                 top: `${tk.top}px`,
@@ -131,6 +135,14 @@ export function TicketList({
               onClick={(e) => {
                 e.stopPropagation();
                 onClickTicket(tk);
+              }}
+              onFocus={() => onHoverTicket(tk)}
+              onBlur={onLeaveTicket}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onClickTicket(tk);
+                }
               }}
             >
               <div className="gb" />

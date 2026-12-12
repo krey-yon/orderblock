@@ -1,40 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  columnFilteringFeature,
-  createColumnHelper,
-  createFilteredRowModel,
-  filterFn_includesString,
-  globalFilteringFeature,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { shortMint, type LiveSearchItem } from "@/lib/orderblock/meteora-adapter";
 
 const ROW_HEIGHT_PX = 36;
-
-const searchTableFeatures = tableFeatures({
-  columnFilteringFeature,
-  globalFilteringFeature,
-  filteredRowModel: createFilteredRowModel(),
-  filterFns: {
-    includesString: filterFn_includesString,
-  },
-});
-
-const columnHelper = createColumnHelper<
-  typeof searchTableFeatures,
-  LiveSearchItem
->();
-
-const SEARCH_COLUMNS = columnHelper.columns([
-  columnHelper.accessor("symbol", { header: "Symbol" }),
-  columnHelper.accessor("name", { header: "Name" }),
-  columnHelper.accessor("mint", { header: "Mint" }),
-  columnHelper.accessor("category", { header: "Group" }),
-]);
+const LISTBOX_ID = "obf-listbox";
+const optionId = (mint: string) => `obf-opt-${mint}`;
 
 interface StockSearchProps {
   items: LiveSearchItem[];
@@ -45,33 +17,66 @@ interface StockSearchProps {
   onClose: () => void;
 }
 
-export function StockSearch({
+/**
+ * Wrapper keeps the query text across open/close and skips mounting the list
+ * (and its virtualizer) while the popover is closed.
+ */
+export function StockSearch(props: StockSearchProps) {
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  if (!props.visible) return null;
+
+  return (
+    <StockSearchContent
+      {...props}
+      query={query}
+      onQueryChange={(next) => {
+        setQuery(next);
+        setActiveIndex(0);
+      }}
+      activeIndex={activeIndex}
+      onActiveIndexChange={setActiveIndex}
+    />
+  );
+}
+
+interface StockSearchContentProps extends StockSearchProps {
+  query: string;
+  onQueryChange: (next: string) => void;
+  activeIndex: number;
+  onActiveIndexChange: (next: number) => void;
+}
+
+function StockSearchContent({
   items,
   inputRef,
   onSelectMint,
   openSignal,
-  visible,
   onClose,
-}: StockSearchProps) {
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-
+  query,
+  onQueryChange,
+  activeIndex,
+  onActiveIndexChange,
+}: StockSearchContentProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const trimmedQuery = query.trim();
 
-  const table = useTable({
-    features: searchTableFeatures,
-    columns: SEARCH_COLUMNS,
-    data: items,
-    state: {
-      globalFilter: trimmedQuery,
-    },
-    globalFilterFn: "includesString",
-  });
+  // Same semantics as the previous TanStack includesString global filter:
+  // case-insensitive substring over symbol, name, mint and category, OR across
+  // columns, original order preserved.
+  const filteredRows = useMemo(() => {
+    const q = trimmedQuery.toLowerCase();
+    if (!q) return items;
+    return items.filter((item) =>
+      [item.symbol, item.name, item.mint, item.category].some((value) =>
+        value.toLowerCase().includes(q),
+      ),
+    );
+  }, [items, trimmedQuery]);
 
-  const filteredRows = table.getFilteredRowModel().rows;
   const visibleRows = useMemo(
     () => (trimmedQuery ? filteredRows : filteredRows.slice(0, 24)),
     [filteredRows, trimmedQuery],
@@ -85,14 +90,13 @@ export function StockSearch({
   });
 
   useEffect(() => {
-    if (visible && openSignal > 0) {
-      setActiveIndex(0);
+    if (openSignal > 0) {
+      onActiveIndexChange(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [openSignal, visible, inputRef]);
+  }, [openSignal, inputRef, onActiveIndexChange]);
 
   useEffect(() => {
-    if (!visible) return;
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Element | null;
       if (target?.closest("[data-dock-search-trigger]")) return;
@@ -102,9 +106,7 @@ export function StockSearch({
     };
     document.addEventListener("click", handleOutside);
     return () => document.removeEventListener("click", handleOutside);
-  }, [visible, onClose]);
-
-  if (!visible) return null;
+  }, [onClose]);
 
   const clampedActiveIndex =
     visibleRows.length === 0
@@ -114,23 +116,23 @@ export function StockSearch({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       onClose();
-      inputRef.current?.blur();
+      document.querySelector<HTMLElement>("[data-dock-search-trigger]")?.focus();
       return;
     }
     if (e.key === "ArrowDown" && visibleRows.length > 0) {
       e.preventDefault();
       const next = (clampedActiveIndex + 1) % visibleRows.length;
-      setActiveIndex(next);
+      onActiveIndexChange(next);
       rowVirtualizer.scrollToIndex(next, { align: "auto" });
     } else if (e.key === "ArrowUp" && visibleRows.length > 0) {
       e.preventDefault();
       const prev =
         (clampedActiveIndex - 1 + visibleRows.length) % visibleRows.length;
-      setActiveIndex(prev);
+      onActiveIndexChange(prev);
       rowVirtualizer.scrollToIndex(prev, { align: "auto" });
     } else if (e.key === "Enter" && clampedActiveIndex >= 0) {
       e.preventDefault();
-      const chosen = visibleRows[clampedActiveIndex]?.original;
+      const chosen = visibleRows[clampedActiveIndex];
       if (chosen) {
         onSelectMint(chosen.mint);
         onClose();
@@ -151,20 +153,26 @@ export function StockSearch({
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActiveIndex(0);
-          }}
+          onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Search token symbol, name, or Solana mint…"
           aria-label="Search market tokens by symbol, name, or mint"
+          role="combobox"
+          aria-expanded={true}
+          aria-controls={LISTBOX_ID}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            clampedActiveIndex >= 0
+              ? optionId(visibleRows[clampedActiveIndex].mint)
+              : undefined
+          }
         />
         <kbd>ESC</kbd>
       </div>
 
-      <div className="obf-l" ref={listRef} role="listbox">
+      <div className="obf-l" ref={listRef} role="listbox" id={LISTBOX_ID}>
         {visibleRows.length === 0 ? (
-          <div className="obf-none">
+          <div className="obf-none" role="status">
             {items.length === 0
               ? "Waiting for indexed tokens in window…"
               : "No matching mint or symbol"}
@@ -178,12 +186,13 @@ export function StockSearch({
             }}
           >
             {virtualItems.map((virtualRow) => {
-              const row = visibleRows[virtualRow.index]?.original;
+              const row = visibleRows[virtualRow.index];
               if (!row) return null;
               const isSelected = virtualRow.index === clampedActiveIndex;
               return (
                 <div
                   key={row.mint}
+                  id={optionId(row.mint)}
                   role="option"
                   aria-selected={isSelected}
                   className={`obf-r${isSelected ? " on" : ""} ${row.side === "up" ? "up" : row.side === "dn" ? "dn" : ""}`}
@@ -195,7 +204,7 @@ export function StockSearch({
                     height: `${ROW_HEIGHT_PX}px`,
                     transform: `translateY(${virtualRow.start}px)`,
                   }}
-                  onMouseEnter={() => setActiveIndex(virtualRow.index)}
+                  onMouseEnter={() => onActiveIndexChange(virtualRow.index)}
                   onClick={() => {
                     onSelectMint(row.mint);
                     onClose();

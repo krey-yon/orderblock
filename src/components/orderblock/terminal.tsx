@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   drawAxisCanvas,
   drawLadderCanvas,
@@ -11,11 +12,7 @@ import {
   drawWallsCanvas,
 } from "@/components/orderblock/canvas-drawers";
 import { FloatingDock } from "@/components/orderblock/floating-dock";
-import {
-  InspectorPopup,
-  type InspectorState,
-} from "@/components/orderblock/inspector-popup";
-import { MobileTerminal } from "@/components/orderblock/mobile-terminal";
+import type { InspectorState } from "@/components/orderblock/inspector-popup";
 import { StockSearch } from "@/components/orderblock/stock-search";
 import { TicketList } from "@/components/orderblock/ticket-list";
 import { TileGrid } from "@/components/orderblock/tile-grid";
@@ -39,6 +36,18 @@ import type {
   TradeTapeItem,
 } from "@/types/meteora";
 import type { ThemeMode } from "@/types/orderblock";
+
+const loadInspectorPopup = () =>
+  import("@/components/orderblock/inspector-popup").then((m) => m.InspectorPopup);
+const loadMobileTerminal = () =>
+  import("@/components/orderblock/mobile-terminal").then((m) => m.MobileTerminal);
+
+// Hover-only and mobile-only surfaces stay out of the first-load chunk.
+const InspectorPopup = dynamic(loadInspectorPopup, {
+  ssr: false,
+  loading: () => <div id="inspector" />,
+});
+const MobileTerminal = dynamic(loadMobileTerminal, { ssr: false });
 
 interface OrderBlockTerminalProps {
   marketControls: React.ReactNode;
@@ -206,8 +215,23 @@ export function OrderBlockTerminal({
   const flowHoverMintRef = useRef<string | null>(null);
   const activeTraceRef = useRef<LivePlumeItem[]>([]);
   const themeRef = useRef<ThemeMode>(theme);
+  const stageHiddenRef = useRef(false);
+  const stageRectRef = useRef<DOMRect | null>(null);
+  const drawDataRef = useRef<() => void>(() => {});
+  const moveRafRef = useRef(0);
+  const pendingMoveRef = useRef<{
+    x: number;
+    y: number;
+    target: Element | null;
+  } | null>(null);
 
-  const adapted = useMemo(() => adaptMeteoraSnapshot(snapshot), [snapshot]);
+  // The adapter reads only these snapshot fields, so tape-only frames reuse
+  // the previous model instead of rebuilding every canvas input.
+  const adapted = useMemo(
+    () => adaptMeteoraSnapshot(snapshot),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adapter reads exactly these fields
+    [snapshot.rows, snapshot.cards, snapshot.groups, snapshot.searchUniverse],
+  );
 
   useEffect(() => {
     pulses.current = [];
@@ -216,7 +240,7 @@ export function OrderBlockTerminal({
   useEffect(() => {
     const trades = tradeQueue.current.splice(0);
     if (trades.length) enqueueTrades(pulses.current, trades, adapted.byMint);
-  }, [adapted, tradeQueue]);
+  }, [adapted, tradeQueue, snapshot.tape]);
 
   useEffect(() => {
     activeTraceRef.current = activeTrace;
@@ -254,7 +278,7 @@ export function OrderBlockTerminal({
   }, []);
 
   // 1. Scale #stage uniformly shifted left (`left: 0`) with right reserve for Floating Dock
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
@@ -271,7 +295,7 @@ export function OrderBlockTerminal({
       const tx = Math.max(1.05, Math.min(1.45, 0.96 / s));
       const dockLeft = isMobile ? null : vw - 186;
       const drawerRight = dockLeft !== null ? Math.max(16, vw - dockLeft + 10) : null;
-      setStageLayout({
+      const next = {
         left: Math.max(0, (availW - 1920 * s) / 2),
         top: Math.max(0, (availH - 1200 * s) / 2),
         scale: s,
@@ -279,57 +303,88 @@ export function OrderBlockTerminal({
         isMobile,
         dockLeft,
         drawerRight,
-      });
+      };
+      setStageLayout((prev) =>
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.scale === next.scale &&
+        prev.tx === next.tx &&
+        prev.isMobile === next.isMobile &&
+        prev.dockLeft === next.dockLeft &&
+        prev.drawerRight === next.drawerRight
+          ? prev
+          : next,
+      );
     };
 
     updateLayout();
     const ro = new ResizeObserver(updateLayout);
     ro.observe(el);
-    window.addEventListener("resize", updateLayout);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", updateLayout);
-    };
+    return () => ro.disconnect();
   }, []);
 
-  // 2. Ambient parallax on #lyLight
+  // Cache the stage rect per layout change instead of reading it on every
+  // pointer event (a forced layout read at pointer frequency).
+  useLayoutEffect(() => {
+    stageRectRef.current = stageRef.current?.getBoundingClientRect() ?? null;
+  }, [stageLayout]);
+
   useEffect(() => {
+    stageHiddenRef.current = stageLayout.isMobile;
+  }, [stageLayout.isMobile]);
+
+  // 2. Ambient parallax on #lyLight, coalesced to one write per frame
+  useEffect(() => {
+    let raf = 0;
+    let dx = 0;
+    let dy = 0;
+    const apply = () => {
+      raf = 0;
+      if (lightRef.current) {
+        lightRef.current.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+    };
     const handleMove = (e: MouseEvent) => {
-      if (!lightRef.current) return;
-      const dx = (e.clientX / window.innerWidth - 0.5) * 18;
-      const dy = (e.clientY / window.innerHeight - 0.5) * 18;
-      lightRef.current.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      dx = (e.clientX / window.innerWidth - 0.5) * 18;
+      dy = (e.clientY / window.innerHeight - 0.5) * 18;
+      if (!raf) raf = requestAnimationFrame(apply);
     };
     window.addEventListener("mousemove", handleMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMove);
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
-  // 3. Redraw all stage canvases from live state
+  // 3. Theme-only stage canvases
   useEffect(() => {
-    const drawAll = () => {
+    if (cvLadderRef.current) drawLadderCanvas(cvLadderRef.current, theme);
+    if (cvSpineRef.current) drawSpineCanvas(cvSpineRef.current, theme);
+  }, [theme]);
+
+  // 4. Data-driven stage canvases
+  useEffect(() => {
+    const drawData = () => {
       if (cvPulseRef.current) drawPulseCanvas(cvPulseRef.current, snapshot, theme);
       if (cvAxisRef.current)
         drawAxisCanvas(cvAxisRef.current, adapted.minRet, adapted.maxRet, theme);
       if (cvPlumeRef.current)
         drawPlumeCanvas(cvPlumeRef.current, adapted.plumeItems, snapshot, theme);
       if (cvWallsRef.current) drawWallsCanvas(cvWallsRef.current, snapshot, theme);
-      if (cvLadderRef.current) drawLadderCanvas(cvLadderRef.current, theme);
       if (cvLensRef.current)
         drawLensCanvas(cvLensRef.current, adapted.plumeItems, theme);
-      if (cvSpineRef.current) drawSpineCanvas(cvSpineRef.current, theme);
     };
 
-    drawAll();
-    let cancelled = false;
-    void document.fonts?.ready.then(() => {
-      if (!cancelled) drawAll();
-    });
-    return () => {
-      cancelled = true;
-    };
+    drawData();
+    drawDataRef.current = drawData;
   }, [adapted, snapshot, theme]);
 
-  // 4. 60fps #cvFx live comet + trace-back aura loop
+  // Repaint once after webfonts settle, not on every data update
+  useEffect(() => {
+    void document.fonts?.ready.then(() => drawDataRef.current());
+  }, []);
+
+  // 5. 60fps #cvFx live comet + trace-back aura loop
   useEffect(() => {
     const cv = cvFxRef.current;
     const root = containerRef.current;
@@ -353,8 +408,8 @@ export function OrderBlockTerminal({
     }));
 
     const frame = () => {
-      if (document.hidden) {
-        pulses.current = [];
+      if (document.hidden || stageHiddenRef.current) {
+        if (document.hidden) pulses.current = [];
         rafId = requestAnimationFrame(frame);
         return;
       }

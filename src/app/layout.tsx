@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { AgentationProvider } from "@/components/providers/agentation-provider";
-import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
 
 const interTight = localFont({
@@ -60,8 +59,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="app flush h-full">
-        <QueryProvider>{children}</QueryProvider>
-        <AgentationProvider />
+        {children}
+        {process.env.NODE_ENV === "development" ? <AgentationProvider /> : null}
       </body>
     </html>
   );

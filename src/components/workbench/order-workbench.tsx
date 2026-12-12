@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { BarChart3, ChevronDown, ChevronUp, Cpu } from "lucide-react";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { OrderDetailPanel } from "@/components/workbench/order-detail-panel";
 import { OrdersVirtualTable } from "@/components/workbench/orders-virtual-table";
 import { SummaryStrip } from "@/components/workbench/summary-strip";
@@ -28,6 +29,7 @@ export function OrderWorkbench() {
   const [showAnalytics, setShowAnalytics] = useState(false);
 
   return (
+    <QueryProvider>
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -74,5 +76,6 @@ export function OrderWorkbench() {
         <OrderDetailPanel selectedOrderId={selectedOrderId} />
       </div>
     </div>
+    </QueryProvider>
   );
 }

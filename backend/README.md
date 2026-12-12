@@ -28,6 +28,7 @@ All RPC URLs and CoinGecko keys stay strictly server-side:
 | `SOLANA_CLUSTER` | Cluster label in event keys | `mainnet-beta` |
 | `SOLANA_HTTP_URL` | Finalized JSON-RPC endpoint (`maxSupportedTransactionVersion: 1`) | `https://api.mainnet-beta.solana.com` |
 | `SOLANA_WS_URL` | Solana WebSocket `logsSubscribe` endpoint | `wss://api.mainnet-beta.solana.com` |
+| `WS_BATCH_INTERVAL_MS` | Maximum delay for coalescing dirty WebSocket snapshots | `50` |
 | `COINGECKO_PLAN` | `pro` or `demo` | `pro` |
 | `COINGECKO_BASE_URL` | CoinGecko v3 API base URL | `https://pro-api.coingecko.com/api/v3` |
 | `COINGECKO_API_KEY` | Server-only CoinGecko key (sent via `x-cg-pro-api-key` or `x-cg-demo-api-key`) | `""` |

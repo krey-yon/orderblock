@@ -12,11 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/inter-tight": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
     "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-query-devtools": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.32",
     "lucide-react": "^1.87.0",
@@ -28,6 +24,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
+    "@tanstack/react-query-devtools": "^5.108.4",
     "@types/react-dom": "^19",
     "agentation": "^3.1.2",
     "babel-plugin-react-compiler": "^1.0.0",

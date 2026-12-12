@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ExternalLink, X } from "lucide-react";
 import {
   formatUsdCompact,
@@ -67,6 +68,23 @@ export function TradeTapeDrawer({
   onClose,
   onClearPin,
 }: TradeTapeDrawerProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocusRef.current?.focus();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   // Deduplicate defensively by eventKey and cap rendered rows at 100
@@ -84,13 +102,15 @@ export function TradeTapeDrawer({
 
   return (
     <section
+      id="obTapeDrawer"
       className="ob-tape-drawer"
-      aria-label="Live trade tape"
+      role="dialog"
+      aria-labelledby="obTapeDrawerTitle"
       style={drawerRight !== null ? { right: `${drawerRight}px` } : undefined}
     >
       <header className="tape-hd">
         <div>
-          <h3>TRADE TAPE · {marketLabel}</h3>
+          <h3 id="obTapeDrawerTitle">TRADE TAPE · {marketLabel}</h3>
           <p>
             {pinnedMint ? (
               <>
@@ -106,6 +126,7 @@ export function TradeTapeDrawer({
         </div>
         <button
           type="button"
+          ref={closeBtnRef}
           className="tape-close"
           onClick={onClose}
           aria-label="Close trade tape"
@@ -114,15 +135,15 @@ export function TradeTapeDrawer({
         </button>
       </header>
 
-      <div className="tape-cols">
-        <span>UTC</span>
-        <span>DIR · PAIR</span>
-        <span>SIZE</span>
-        <span>USD</span>
-        <span>POOL / TX</span>
+      <div className="tape-cols" role="row">
+        <span role="columnheader">UTC</span>
+        <span role="columnheader">DIR · PAIR</span>
+        <span role="columnheader">SIZE</span>
+        <span role="columnheader">USD</span>
+        <span role="columnheader">POOL / TX</span>
       </div>
 
-      <div className="tape-body">
+      <div className="tape-body" role="rowgroup">
         {rows.length === 0 ? (
           <div className="tape-empty">
             No decoded finalized swaps in tape yet. Live stream is listening…
@@ -134,19 +155,19 @@ export function TradeTapeDrawer({
             const dirCls = side === "swap" ? "neutral" : side;
 
             return (
-              <div className="tape-row" key={item.eventKey}>
-                <span className="t-utc">{formatUtcClock(item.blockTime).replace(" UTC", "")}</span>
-                <span className="t-pair">
+              <div className="tape-row" key={item.eventKey} role="row">
+                <span className="t-utc" role="cell">{formatUtcClock(item.blockTime).replace(" UTC", "")}</span>
+                <span className="t-pair" role="cell">
                   <em className={`t-dir ${dirCls}`}>{dirLabel}</em>{" "}
                   <strong>{item.symbolIn}</strong>→<strong>{item.symbolOut}</strong>
                 </span>
-                <span className="t-sz">
+                <span className="t-sz" role="cell">
                   {formatQty(item.uiAmountIn)}→{formatQty(item.uiAmountOut)}
                 </span>
-                <span className="t-usd">
+                <span className="t-usd" role="cell">
                   {item.isPriced ? formatUsdCompact(item.usdAmount) : "—"}
                 </span>
-                <span className="t-links">
+                <span className="t-links" role="cell">
                   <em style={{ opacity: 0.78, fontStyle: "normal", marginRight: "4px" }}>
                     {formatVenueBadge(item.venue)}
                   </em>
@@ -156,6 +177,7 @@ export function TradeTapeDrawer({
                     target="_blank"
                     rel="noreferrer"
                     title={item.signature}
+                    aria-label={`View transaction ${shortMint(item.signature)} on Solscan`}
                   >
                     <ExternalLink size={12} />
                   </a>

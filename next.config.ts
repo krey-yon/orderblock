@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   experimental: {
+    inlineCss: true,
     optimizePackageImports: ["lucide-react"],
   },
   async rewrites() {

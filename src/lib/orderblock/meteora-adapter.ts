@@ -218,7 +218,7 @@ export function formatVenueList(venues?: string[] | null): string {
 }
 
 export function createEmptySnapshot(
-  window: TimeWindow = "1h",
+  window: TimeWindow = "5m",
   ranking: RankingMode = "gainers",
   completeness: CompletenessStatus = "synchronizing",
   market = "meteora",

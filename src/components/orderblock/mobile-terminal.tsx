@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   formatSignedPct,
   formatSignedUsdCompact,
@@ -45,13 +46,34 @@ export function MobileTerminal({
     : snapshot.rows.slice(0, 6);
   const gridRows = snapshot.rows.slice(0, 40);
 
+  const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!pinnedMint) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    sheetCloseRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onSelectMint(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prevFocusRef.current?.focus();
+    };
+  }, [pinnedMint, onSelectMint]);
+
   return (
-    <div className="ob-mobile-shell" aria-label="Solana market terminal">
+    <div className="ob-mobile-shell" role="region" aria-label="Solana market terminal">
       {/* Sticky Summary Header */}
       <header className="mob-hdr">
         <div className="mob-hdr-top">
           <div className="mob-venue">
-            <span className={`mob-dot st-${connectionState}`} />
+            <span
+              className={`mob-dot st-${connectionState}`}
+              role="status"
+              aria-label={`Feed ${connectionState}`}
+            />
             <strong>{snapshot.venue.replace("Solana Mainnet · ", "").split(" (")[0]}</strong>
             <span className="mob-sub">{snapshot.window}</span>
           </div>
@@ -95,7 +117,7 @@ export function MobileTerminal({
       {/* Featured Cards */}
       <section className="mob-sec">
         <div className="mob-sec-hd">
-          <span>FEATURED FLOW ({cards.length})</span>
+          <span role="heading" aria-level={2}>FEATURED FLOW ({cards.length})</span>
           <span>{snapshot.completeness.toUpperCase()}</span>
         </div>
         <div className="mob-cards">
@@ -146,7 +168,7 @@ export function MobileTerminal({
       {/* Ranked Mosaic Grid */}
       <section className="mob-sec">
         <div className="mob-sec-hd">
-          <span>RANKED UNIVERSE ({gridRows.length})</span>
+          <span role="heading" aria-level={2}>RANKED UNIVERSE ({gridRows.length})</span>
           <span>{snapshot.breadth.totalObserved} SEEN</span>
         </div>
         <div className="mob-grid">
@@ -177,7 +199,7 @@ export function MobileTerminal({
 
       {/* Mobile Inspector Bottom Sheet */}
       {pinnedRow ? (
-        <div className="mob-sheet" role="dialog" aria-label="Token Inspector">
+        <div id="mobInspectorSheet" className="mob-sheet" role="dialog" aria-label="Token Inspector">
           <div className="mob-sheet-hd">
             <div>
               <strong>{pinnedRow.symbol}</strong>{" "}
@@ -185,7 +207,12 @@ export function MobileTerminal({
                 {pinnedRow.name} · {shortMint(pinnedRow.mint)}
               </span>
             </div>
-            <button type="button" onClick={() => onSelectMint(null)}>
+            <button
+              ref={sheetCloseRef}
+              type="button"
+              onClick={() => onSelectMint(null)}
+              aria-label="Close token inspector"
+            >
               ✕
             </button>
           </div>

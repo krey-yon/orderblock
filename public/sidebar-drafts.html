@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OrderBlock · Sidebar drafts (10)</title>
+<style>
+  :root {
+    --bg: #050706;
+    --panel: #0b0e0c;
+    --panel-2: #101512;
+    --line: #1d2420;
+    --line-2: #2a332d;
+    --ink: #d8e1da;
+    --ink-2: #8b978f;
+    --mute: #4b554e;
+    --green: #5ef2a0;
+    --green-2: #2fbf74;
+    --green-dim: #17382a;
+    --red: #ff6f6f;
+    --amber: #ffc857;
+    --font-ui: "Inter Tight", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 700px at 12% -10%, #0d1310 0%, transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, #0a0f0c 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    overflow: hidden;
+  }
+
+  .gallery {
+    display: flex;
+    gap: 14px;
+    height: 100dvh;
+    padding: 0 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .gallery::-webkit-scrollbar { height: 8px; }
+  .gallery::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+
+  .draft {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    flex: 0 0 auto;
+    position: relative;
+  }
+  .draft > h2 {
+    margin: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 9px/1 var(--font-mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--mute);
+    white-space: nowrap;
+  }
+  .draft > h2 b { color: var(--ink-2); font-weight: 600; }
+
+  .rail {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0 10px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    border-radius: 0 10px 10px 0;
+    position: relative;
+  }
+
+  .rail button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    width: 32px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    flex: none;
+    transition: color .15s, background .15s, transform .15s;
+  }
+  .rail button:hover { color: var(--ink); background: #ffffff0a; }
+  .rail button.active { color: var(--green); background: #5ef2a014; }
+  .rail svg {
+    width: 16px; height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 99;
+    padding: 5px 8px;
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    background: #0c110e;
+    color: var(--ink);
+    font: 600 9px/1 var(--font-mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 8px 24px #0008;
+  }
+
+  .brand {
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    border: 1px solid var(--green-dim);
+    border-radius: 8px;
+    color: var(--green);
+    background: #5ef2a00a;
+    font: 700 9px/1 var(--font-mono);
+    letter-spacing: .05em;
+    flex: none;
+  }
+  .brand svg { width: 14px; height: 14px; }
+  .mkt {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+
+  .sep { width: 20px; height: 1px; background: var(--line); margin: 5px 0; flex: none; }
+  .grow { flex: 1 1 auto; min-height: 8px; }
+
+  .win, .rank { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+  .win button {
+    width: 34px; height: 20px;
+    font: 600 8.5px/1 var(--font-mono);
+    letter-spacing: .02em;
+    border-radius: 5px;
+  }
+  .win button.active { background: var(--green); color: #04130b; }
+  .win button.active:hover { background: var(--green); color: #04130b; }
+
+  .status {
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font: 500 7.5px/1 var(--font-mono);
+    letter-spacing: .06em;
+    color: var(--mute);
+    flex: none;
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .utc { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .18em; }
+
+  /* ── 01 · minimal rail ─────────────────────────────── */
+  .v1 { width: 48px; }
+  .v1 button.active { background: transparent; }
+  .v1 button.active::before {
+    content: ""; position: absolute; left: -8px; top: 6px; bottom: 6px;
+    width: 2px; border-radius: 2px; background: var(--green);
+  }
+
+  /* ── 02 · hairline mono ───────────────────────────── */
+  .v2 { width: 42px; background: #0a0c0b; gap: 3px; padding: 10px 0; }
+  .v2 .brand { border-radius: 6px; width: 24px; height: 24px; }
+  .v2 button { width: 28px; height: 26px; border-radius: 4px; }
+  .v2 button.active { background: #ffffff0d; color: var(--ink); }
+  .v2 .win button { width: 26px; height: 18px; font-size: 8px; }
+  .v2 .win button.active { background: transparent; color: var(--green); box-shadow: inset 0 -1px 0 var(--green); }
+  .v2 .sep { width: 14px; }
+
+  /* ── 03 · labeled sections (vertical text) ────────── */
+  .v3 { width: 56px; gap: 5px; }
+  .v3 .sect {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font: 600 7px/1 var(--font-mono);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin: 4px 0;
+  }
+  .v3 .win button { width: 36px; height: 19px; }
+  .v3 button.active { background: #5ef2a01a; }
+
+  /* ── 04 · hover to expand ─────────────────────────── */
+  .v4 {
+    width: 46px;
+    align-items: stretch;
+    padding-left: 7px; padding-right: 7px;
+    overflow: hidden;
+    transition: width .22s ease;
+  }
+  .v4:hover { width: 176px; }
+  .v4 .brand, .v4 .status { align-self: center; }
+  .v4 button {
+    width: 32px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 8px;
+    flex: none;
+  }
+  .v4:hover button { width: 162px; }
+  .v4 .lbl {
+    font: 600 9px/1 var(--font-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .12s;
+  }
+  .v4:hover .lbl { opacity: 1; }
+  .v4 .win { align-items: stretch; }
+  .v4 .win button { justify-content: center; width: 32px; }
+  .v4:hover .win button { width: 162px; }
+  .v4 .sep { align-self: center; }
+
+  /* ── 05 · terminal green ─────────────────────────── */
+  .v5 {
+    width: 50px;
+    background: linear-gradient(180deg, #071008, #0a0d0a 40%, #070a07);
+    border-right-color: #14301f;
+  }
+  .v5 .brand { border-color: #1d4a31; color: var(--green); box-shadow: 0 0 18px #5ef2a01f; }
+  .v5 button { color: #5f7a68; font-family: var(--font-mono); }
+  .v5 button:hover { color: var(--green); background: #5ef2a010; }
+  .v5 button.active { color: #04130b; background: var(--green); }
+  .v5 .sep { background: repeating-linear-gradient(90deg, #1d3a28 0 2px, transparent 2px 4px); width: 24px; }
+  .v5 .win button.active { background: #5ef2a01a; color: var(--green); box-shadow: inset 0 0 0 1px #2fbf7455; }
+  .v5 .utc { color: #5f7a68; }
+
+  /* ── 06 · split rail ─────────────────────────────── */
+  .v6 { width: 52px; padding: 0; background: var(--panel); }
+  .v6 .top { flex: 1 1 50%; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 0 8px; width: 100%; }
+  .v6 .bottom { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 10px; width: 100%; background: var(--panel-2); border-top: 1px solid var(--line); border-radius: 0 0 10px 0; }
+  .v6 .win { margin-top: 2px; }
+  .v6 .win button { width: 30px; height: 18px; }
+  .v6 .rank { gap: 3px; }
+  .v6 .status { margin-top: 4px; }
+
+  /* ── 07 · window ladder ──────────────────────────── */
+  .v7 { width: 46px; }
+  .v7 .ladder { display: flex; flex-direction: column; gap: 0; width: 100%; align-items: center; }
+  .v7 .ladder button {
+    width: 100%; height: 22px; border-radius: 0;
+    font: 600 9px/1 var(--font-mono);
+    color: var(--mute);
+    position: relative;
+  }
+  .v7 .ladder button.active { color: var(--green); background: #5ef2a008; }
+  .v7 .ladder button.active::after {
+    content: ""; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 3px; border-radius: 50%; background: var(--green);
+  }
+  .v7 .rank button { width: 26px; height: 24px; }
+  .v7 .rank .pip { position: absolute; right: 2px; top: 6px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .45; }
+
+  /* ── 08 · pill dock ──────────────────────────────── */
+  .v8 { width: 58px; gap: 7px; background: linear-gradient(180deg, #0d120f, #0a0d0b); }
+  .v8 .chip {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 5px 0 6px; width: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: 600 7px/1 var(--font-mono);
+    letter-spacing: .08em;
+    color: var(--mute);
+    flex: none;
+  }
+  .v8 .chip b { color: var(--green); font-size: 8px; }
+  .v8 button { border-radius: 999px; width: 34px; height: 30px; }
+  .v8 button.active { border-radius: 999px; box-shadow: 0 0 0 1px #5ef2a033, 0 6px 18px #5ef2a010; }
+  .v8 .win button { width: 34px; height: 19px; border-radius: 999px; }
+  .v8 .win button.active { border-radius: 999px; }
+  .v8 .sep { width: 28px; }
+
+  /* ── 09 · ticket ─────────────────────────────────── */
+  .v9 {
+    width: 44px;
+    background: #0a0b0a;
+    font-family: var(--font-mono);
+  }
+  .v9 .brand { border-radius: 0; border-style: dashed; width: 26px; height: 26px; }
+  .v9 .sep { background: none; border-top: 1px dashed var(--line-2); width: 24px; height: 0; }
+  .v9 button { width: 28px; height: 26px; border-radius: 3px; font: 600 9px/1 var(--font-mono); }
+  .v9 .win button { width: 28px; height: 19px; letter-spacing: .04em; }
+  .v9 .win button.active { background: transparent; color: var(--green); border-bottom: 1px solid var(--green); border-radius: 0; }
+  .v9 .rank button.active { background: #5ef2a012; box-shadow: inset 0 0 0 1px #2fbf7433; }
+  .v9 .status { font-size: 7px; }
+
+  /* ── 10 · magnify + spark ────────────────────────── */
+  .v10 { width: 54px; background: radial-gradient(120px 200px at 50% 0%, #101812, #0a0d0b); }
+  .v10 button { width: 34px; height: 30px; }
+  .v10 button.active { transform: scale(1.12); box-shadow: 0 0 0 1px #5ef2a02e, 0 0 22px #5ef2a018; background: #5ef2a012; }
+  .v10 button.active:hover { transform: scale(1.12); }
+  .v10 .win button { width: 34px; height: 18px; }
+  .v10 .badge {
+    position: absolute; right: 1px; top: 2px;
+    min-width: 12px; height: 12px; padding: 0 3px;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: var(--green); color: #04130b;
+    font: 700 7px/1 var(--font-mono);
+  }
+  .v10 .spark {
+    display: flex; align-items: flex-end; gap: 1.5px;
+    height: 24px; width: 34px; padding: 3px 2px;
+    border: 1px solid var(--line); border-radius: 5px;
+    flex: none;
+  }
+  .v10 .spark i { flex: 1; background: var(--green-2); opacity: .75; border-radius: 1px 1px 0 0; }
+  .v10 .status { gap: 4px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10"/><path d="M17 9v8H9"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5.5.3 1.6 1 2.6 2 2.6 1.2 0 1.5-1.6.6-3.1-.4-.7-.6-1.4-.6-3Z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/><path d="M2 20h20"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+</svg>
+
+<main class="gallery">
+
+  <!-- 01 -->
+  <section class="draft">
+    <h2><b>01</b> Minimal rail</h2>
+    <aside class="rail v1" aria-label="Sidebar draft 1">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 02 -->
+  <section class="draft">
+    <h2><b>02</b> Hairline mono</h2>
+    <aside class="rail v2" aria-label="Sidebar draft 2">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 03 -->
+  <section class="draft">
+    <h2><b>03</b> Labeled sections</h2>
+    <aside class="rail v3" aria-label="Sidebar draft 3">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sect">Window</span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sect">Ranking</span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 04 -->
+  <section class="draft">
+    <h2><b>04</b> Hover expand</h2>
+    <aside class="rail v4" aria-label="Sidebar draft 4">
+      <div class="brand">OB</div>
+      <button class="active" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /><span class="lbl">All Markets</span></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" aria-label="Gain"><svg><use href="#i-up"/></svg><span class="lbl">Gainers</span></button>
+        <button aria-label="Loss"><svg><use href="#i-down"/></svg><span class="lbl">Losers</span></button>
+        <button aria-label="Volume"><svg><use href="#i-flame"/></svg><span class="lbl">Volume</span></button>
+        <button aria-label="Sell"><svg><use href="#i-bars"/></svg><span class="lbl">Sellers</span></button>
+      </div>
+      <div class="grow"></div>
+      <button aria-label="Find"><svg><use href="#i-search"/></svg><span class="lbl">Find</span></button>
+      <button aria-label="Tape"><svg><use href="#i-list"/></svg><span class="lbl">Tape</span></button>
+      <button aria-label="Info"><svg><use href="#i-info"/></svg><span class="lbl">Info</span></button>
+      <div class="status"><span class="dot"></span><span>LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 05 -->
+  <section class="draft">
+    <h2><b>05</b> Terminal green</h2>
+    <aside class="rail v5" aria-label="Sidebar draft 5">
+      <div class="brand"><svg><use href="#i-bolt"/></svg></div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 06 -->
+  <section class="draft">
+    <h2><b>06</b> Split rail</h2>
+    <aside class="rail v6" aria-label="Sidebar draft 6">
+      <div class="top">
+        <div class="brand">OB</div>
+        <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+        <span class="sep"></span>
+        <div class="win" role="group" aria-label="Window">
+          <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+        </div>
+        <div class="grow"></div>
+        <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+      </div>
+      <div class="bottom">
+        <div class="rank" role="group" aria-label="Ranking">
+          <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+          <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+          <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+          <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+        </div>
+        <span class="sep"></span>
+        <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+        <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+        <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 07 -->
+  <section class="draft">
+    <h2><b>07</b> Window ladder</h2>
+    <aside class="rail v7" aria-label="Sidebar draft 7">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="ladder" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg><i class="pip"></i></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg><i class="pip"></i></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg><i class="pip"></i></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg><i class="pip"></i></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span class="utc">LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 08 -->
+  <section class="draft">
+    <h2><b>08</b> Pill dock</h2>
+    <aside class="rail v8" aria-label="Sidebar draft 8">
+      <div class="brand">OB</div>
+      <div class="chip"><b>LIVE</b><span>12:04</span></div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+    </aside>
+  </section>
+
+  <!-- 09 -->
+  <section class="draft">
+    <h2><b>09</b> Ticket</h2>
+    <aside class="rail v9" aria-label="Sidebar draft 9">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span>LIVE</span></div>
+    </aside>
+  </section>
+
+  <!-- 10 -->
+  <section class="draft">
+    <h2><b>10</b> Magnify + spark</h2>
+    <aside class="rail v10" aria-label="Sidebar draft 10">
+      <div class="brand">OB</div>
+      <button class="active" data-tip="All Markets" aria-label="All Markets"><img class="mkt" src="icons/solana.png" alt="" /></button>
+      <span class="sep"></span>
+      <div class="win" role="group" aria-label="Window">
+        <button class="active">5m</button><button>15m</button><button>1h</button><button>6h</button>
+      </div>
+      <span class="sep"></span>
+      <div class="rank" role="group" aria-label="Ranking">
+        <button class="active" data-tip="Gain" aria-label="Gain"><svg><use href="#i-up"/></svg></button>
+        <button data-tip="Loss" aria-label="Loss"><svg><use href="#i-down"/></svg></button>
+        <button data-tip="Vol" aria-label="Volume"><svg><use href="#i-flame"/></svg></button>
+        <button data-tip="Sell" aria-label="Sell"><svg><use href="#i-bars"/></svg></button>
+      </div>
+      <div class="grow"></div>
+      <div class="spark" aria-hidden="true">
+        <i style="height:30%"></i><i style="height:45%"></i><i style="height:38%"></i><i style="height:60%"></i>
+        <i style="height:52%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:88%"></i>
+        <i style="height:76%"></i><i style="height:96%"></i><i style="height:84%"></i><i style="height:100%"></i>
+      </div>
+      <button data-tip="Find" aria-label="Find"><svg><use href="#i-search"/></svg></button>
+      <button data-tip="Tape" aria-label="Tape"><svg><use href="#i-list"/></svg><span class="badge">12</span></button>
+      <button data-tip="Info" aria-label="Info"><svg><use href="#i-info"/></svg></button>
+      <div class="status"><span class="dot"></span><span>LIVE</span></div>
+    </aside>
+  </section>
+
+</main>
+</body>
+</html>

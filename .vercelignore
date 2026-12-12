@@ -1,0 +1,8 @@
+node_modules
+.pnpm-store
+.next
+backend
+data
+output
+public/sidebar-drafts.html
+tsconfig.tsbuildinfo

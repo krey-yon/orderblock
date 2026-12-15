@@ -104,6 +104,8 @@ pub(crate) struct DammV1SwapMeta {
     pub(crate) pool_pubkey: String,
     pub(crate) user_source_token: String,
     pub(crate) user_destination_token: String,
+    pub(crate) user_source_token_index: usize,
+    pub(crate) user_destination_token_index: usize,
     pub(crate) mint_in: String,
     pub(crate) mint_out: String,
     pub(crate) user: String,
@@ -138,6 +140,8 @@ pub(crate) fn extract_swap_accounts(
         pool_pubkey,
         user_source_token,
         user_destination_token,
+        user_source_token_index: user_source_idx,
+        user_destination_token_index: user_dest_idx,
         mint_in,
         mint_out,
         user,
@@ -152,10 +156,17 @@ pub(crate) struct SplTokenTransfer {
     pub(crate) dest_index: usize,
     pub(crate) mint: Option<String>,
     pub(crate) amount: u64,
+    pub(crate) fee: u64,
+}
+
+impl SplTokenTransfer {
+    pub(crate) fn net_amount(&self) -> u64 {
+        self.amount.saturating_sub(self.fee)
+    }
 }
 
 /// Parse inner SPL Token / Token-2022 `Transfer` (opcode 3), `TransferChecked` (opcode 12),
-/// or Token-2022 transfer extension (`[26, 1, ..]`).
+/// or Token-2022 `TransferCheckedWithFee` (`[26, 1, amount, decimals, fee]`).
 pub(crate) fn parse_spl_token_transfer(
     program_id: &str,
     ix: &RpcCompiledInstruction,
@@ -165,13 +176,16 @@ pub(crate) fn parse_spl_token_transfer(
         return None;
     }
     let raw = bs58::decode(&ix.data).into_vec().ok()?;
-    let (dst_pos, mint_pos, amt_offset) = match raw.as_slice() {
-        [3, ..] if raw.len() >= 9 && ix.accounts.len() >= 2 => (1usize, None, 1usize),
-        [12, ..] if raw.len() >= 10 && ix.accounts.len() >= 3 => (2usize, Some(1usize), 1usize),
+    let (dst_pos, mint_pos, amt_offset, fee) = match raw.as_slice() {
+        [3, ..] if raw.len() >= 9 && ix.accounts.len() >= 2 => (1usize, None, 1usize, 0u64),
+        [12, ..] if raw.len() >= 10 && ix.accounts.len() >= 3 => {
+            (2usize, Some(1usize), 1usize, 0u64)
+        }
         [26, 1, ..]
-            if program_id == TOKEN_2022_PROGRAM_ID && raw.len() >= 10 && ix.accounts.len() >= 3 =>
+            if program_id == TOKEN_2022_PROGRAM_ID && raw.len() >= 19 && ix.accounts.len() >= 3 =>
         {
-            (2usize, Some(1usize), 2usize)
+            let fee = u64::from_le_bytes(raw.get(11..19)?.try_into().ok()?);
+            (2usize, Some(1usize), 2usize, fee)
         }
         _ => return None,
     };
@@ -190,5 +204,6 @@ pub(crate) fn parse_spl_token_transfer(
         dest_index,
         mint,
         amount,
+        fee,
     })
 }

@@ -1,3 +1,4 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use orderblock_backend::decoder::decode_trade_transaction;
 use orderblock_backend::decoder::dlmm::{DecodedSwapEvent, RpcTransaction, SPL_TOKEN_PROGRAM_ID};
 use orderblock_backend::venues::{RAYDIUM_CLMM, RAYDIUM_STABLE};
@@ -216,4 +217,58 @@ fn internal_clmm_router_records_each_hop_with_a_distinct_ordinal() {
         ),
         (200, 184, 184, 180)
     );
+}
+
+fn synthetic_raydium_tx(program: &str, raw: &[u8]) -> RpcTransaction {
+    serde_json::from_value(json!({
+        "slot": 88, "blockTime": 4321,
+        "transaction": {"signatures": ["raydium-synthetic"], "message": {
+            "accountKeys": ["router-program", program, SPL_TOKEN_PROGRAM_ID],
+            "instructions": [{"programIdIndex": 0, "accounts": [], "data": "1", "stackHeight": 1}]
+        }},
+        "meta": {"innerInstructions": [{"index": 0, "instructions": [
+            {"programIdIndex": 1, "accounts": [2], "data": bs58::encode(raw).into_string(), "stackHeight": 2}
+        ]}]}
+    })).unwrap()
+}
+
+#[test]
+fn unknown_variants_recorded_only_for_unrecognized_raydium_instructions() {
+    for source in [
+        include_str!("fixtures/raydium_clmm.json"),
+        include_str!("fixtures/raydium_cpmm.json"),
+    ] {
+        let tx: RpcTransaction = serde_json::from_str(source).unwrap();
+        let decoded = decode_trade_transaction(&tx.transaction.signatures[0], &tx);
+        assert!(!decoded.swaps.is_empty());
+        assert!(decoded.unknown_variants.is_empty());
+    }
+
+    let withdrawal: RpcTransaction =
+        serde_json::from_str(include_str!("fixtures/raydium_stable_withdraw.json")).unwrap();
+    let withdrawal_out =
+        decode_trade_transaction(&withdrawal.transaction.signatures[0], &withdrawal);
+    assert!(withdrawal_out.swaps.is_empty());
+    assert!(withdrawal_out.unknown_variants.is_empty());
+
+    let known_non_swap = [46, 156, 243, 118, 13, 205, 251, 178];
+    let tx = synthetic_raydium_tx(RAYDIUM_CLMM, &known_non_swap);
+    assert!(
+        decode_trade_transaction("raydium-synthetic", &tx)
+            .unknown_variants
+            .is_empty()
+    );
+
+    let unknown = vec![0xca, 0xfe, 0xba, 0xbe, 0x10, 0x20, 0x30, 0x40, 0x01];
+    let tx = synthetic_raydium_tx(RAYDIUM_CLMM, &unknown);
+    let out = decode_trade_transaction("raydium-synthetic", &tx);
+    assert!(out.swaps.is_empty());
+    assert_eq!(out.unknown_variants.len(), 1);
+    let record = &out.unknown_variants[0];
+    assert_eq!(record.signature, "raydium-synthetic");
+    assert_eq!(record.instruction_path, "0.0");
+    assert_eq!(record.discriminator_hex, "cafebabe10203040");
+    assert_eq!(record.slot, 88);
+    assert_eq!(record.block_time, Some(4321));
+    assert_eq!(record.raw_b64, STANDARD.encode(&unknown));
 }

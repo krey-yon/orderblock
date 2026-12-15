@@ -57,7 +57,7 @@ Migrations in `backend/migrations/` run on startup via `sqlx::migrate!()`.
 
 ## Endpoints
 
-- `GET /health` — Backend health, decoder revisions, ingest telemetry, readiness, metrics, and provider stats.
+- `GET /health` — Backend health, decoder revisions, ingest telemetry, readiness, metrics, and provider stats. `metrics` includes `slotsFetched` / `slotsRetried` / `slotsAbandoned`, plus bounded `venueDecoderCapture` entries (`decodedSwaps`, `unknownVariants`, `decodedVsUnknownRatio`). The ratio is `decodedSwaps / (decodedSwaps + unknownVariants)` over observed activity and is not an external ground-truth swap-volume ratio.
 - `GET /ready` — Readiness probe returning HTTP `200` when ready or `503` with failing reasons (for example `coverage_incomplete` while initial backfill is in progress).
 - `GET /api/v1/admin/summary?window=5m` — Operational summary across `"all"` and all 17 DEX brands, RPC keys, gap metrics, and SQLite size.
 - `GET /api/v1/markets` — Program registry and tab labels.

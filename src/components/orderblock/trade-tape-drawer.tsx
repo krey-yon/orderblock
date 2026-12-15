@@ -1,7 +1,8 @@
 "use client";
 
 import { useLiveTape, TradeRate } from "./live-trades";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { ExternalLink, X } from "lucide-react";
 import {
   formatUsdCompact,
@@ -31,8 +32,9 @@ export function tradeSide(item: TradeTapeItem, pinnedMint?: string | null) {
 }
 
 // Hold only the list being read. The terminal and its bounded live tape keep updating.
-function useTapeScroll<T extends HTMLElement>(tape: TradeTapeItem[]) {
-  const ref = useRef<T>(null);
+function useTapeScroll<T extends HTMLElement>(tape: TradeTapeItem[], externalRef?: RefObject<T | null>) {
+  const internalRef = useRef<T>(null);
+  const ref = externalRef ?? internalRef;
   const [held, setHeld] = useState<TradeTapeItem[] | null>(null);
   const follow = () => {
     if (ref.current) ref.current.scrollTop = 0;
@@ -236,6 +238,8 @@ function formatQty(val: number): string {
   return val.toFixed(4);
 }
 
+const TAPE_ROW_HEIGHT_PX = 34;
+
 export function TradeTapeDrawer({
   marketLabel,
   open,
@@ -246,8 +250,10 @@ export function TradeTapeDrawer({
   onClose,
   onClearPin,
 }: TradeTapeDrawerProps) {
+  "use no memo";
   const tape = useLiveTape();
-  const { visibleTape, scrollProps, resume } = useTapeScroll<HTMLDivElement>(tape);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const { visibleTape, scrollProps, resume } = useTapeScroll<HTMLDivElement>(tape, scrollRef);
   const [sideFilter, setSideFilter] = useState<"all" | "buy" | "sell">("all");
   const [signalFilter, setSignalFilter] = useState<"all" | "whale" | "sweep" | "mev">("all");
   const [hideArb, setHideArb] = useState(false);
@@ -262,6 +268,39 @@ export function TradeTapeDrawer({
     }
     return [...set].sort();
   }, [visibleTape]);
+
+  // Deduplicate defensively by eventKey and cap rendered rows at 400
+  const rows = useMemo(() => {
+    const seen = new Set<string>();
+    const next: TradeTapeItem[] = [];
+    for (const item of visibleTape) {
+      if (seen.has(item.eventKey)) continue;
+      seen.add(item.eventKey);
+      if (pinnedMint && item.mintIn !== pinnedMint && item.mintOut !== pinnedMint) {
+        continue;
+      }
+      if (hideArb && item.isArb) continue;
+      if (venueFilter !== "all" && item.venue !== venueFilter) continue;
+      if (signalFilter === "whale" && !item.isWhale) continue;
+      if (signalFilter === "sweep" && !item.isSweep) continue;
+      if (signalFilter === "mev" && !item.isSandwich) continue;
+      const itemSide = tradeSide(item, pinnedMint);
+      if (sideFilter !== "all" && itemSide !== sideFilter) continue;
+      next.push(item);
+      if (next.length >= 400) break;
+    }
+    return next;
+  }, [visibleTape, pinnedMint, hideArb, venueFilter, signalFilter, sideFilter]);
+
+  // TanStack Virtual returns unstable getters; opt out of React Compiler in this tight scroll loop
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const rowVirtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => TAPE_ROW_HEIGHT_PX,
+    getItemKey: (index) => rows[index]?.eventKey ?? index,
+    overscan: 8,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -279,25 +318,7 @@ export function TradeTapeDrawer({
 
   if (!open) return null;
 
-  // Deduplicate defensively by eventKey and cap rendered rows at 400
-  const seen = new Set<string>();
-  const rows: TradeTapeItem[] = [];
-  for (const item of visibleTape) {
-    if (seen.has(item.eventKey)) continue;
-    seen.add(item.eventKey);
-    if (pinnedMint && item.mintIn !== pinnedMint && item.mintOut !== pinnedMint) {
-      continue;
-    }
-    if (hideArb && item.isArb) continue;
-    if (venueFilter !== "all" && item.venue !== venueFilter) continue;
-    if (signalFilter === "whale" && !item.isWhale) continue;
-    if (signalFilter === "sweep" && !item.isSweep) continue;
-    if (signalFilter === "mev" && !item.isSandwich) continue;
-    const itemSide = tradeSide(item, pinnedMint);
-    if (sideFilter !== "all" && itemSide !== sideFilter) continue;
-    rows.push(item);
-    if (rows.length >= 400) break;
-  }
+  const virtualItems = rowVirtualizer.getVirtualItems();
   const showSkeleton = loading && rows.length === 0;
 
   return (
@@ -452,62 +473,88 @@ export function TradeTapeDrawer({
               : "No decoded finalized swaps in tape yet. Live stream is listening…"}
           </div>
         ) : (
-          (resume ? rows : rows.slice(0, 56)).map((item) => {
-            const side = tradeSide(item, pinnedMint);
-            const dirLabel = side.toUpperCase();
-            const dirCls = side === "swap" ? "neutral" : side;
+          <div
+            role="presentation"
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              position: "relative",
+              width: "100%",
+            }}
+          >
+            {virtualItems.map((virtualRow) => {
+              const item = rows[virtualRow.index];
+              if (!item) return null;
+              const side = tradeSide(item, pinnedMint);
+              const dirLabel = side.toUpperCase();
+              const dirCls = side === "swap" ? "neutral" : side;
 
-            return (
-              <div className="tape-row" key={item.eventKey} data-print={item.eventKey} data-side={side} role="row">
-                <span className="t-utc" role="cell">{formatUtcClock(item.blockTime).replace(" UTC", "")}</span>
-                <span className="t-pair" role="cell">
-                  <em className={`t-dir ${dirCls}`}>{dirLabel}</em>{" "}
-                  <strong>{item.symbolIn}</strong>→<strong>{item.symbolOut}</strong>
-                  {item.isWhale ? (
-                    <em className="t-dir" style={{ marginLeft: 5, color: "var(--amber)", borderColor: "var(--amber)" }}>
-                      WHALE
+              return (
+                <div
+                  className="tape-row"
+                  key={item.eventKey}
+                  data-index={virtualRow.index}
+                  data-print={item.eventKey}
+                  data-side={side}
+                  role="row"
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: "100%",
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  <span className="t-utc" role="cell">{formatUtcClock(item.blockTime).replace(" UTC", "")}</span>
+                  <span className="t-pair" role="cell">
+                    <em className={`t-dir ${dirCls}`}>{dirLabel}</em>{" "}
+                    <strong>{item.symbolIn}</strong>→<strong>{item.symbolOut}</strong>
+                    {item.isWhale ? (
+                      <em className="t-dir" style={{ marginLeft: 5, color: "var(--amber)", borderColor: "var(--amber)" }}>
+                        WHALE
+                      </em>
+                    ) : null}
+                    {item.isSweep ? (
+                      <em className="t-dir" style={{ marginLeft: 4, color: "var(--bull-hi)", borderColor: "var(--bull-hi)" }}>
+                        SWEEP
+                      </em>
+                    ) : null}
+                    {item.isArb ? (
+                      <em className="t-dir neutral" style={{ marginLeft: 4, opacity: 0.75 }}>
+                        ARB
+                      </em>
+                    ) : null}
+                    {item.isSandwich ? (
+                      <em className="t-dir sell" style={{ marginLeft: 4 }}>
+                        MEV
+                      </em>
+                    ) : null}
+                  </span>
+                  <span className="t-sz" role="cell">
+                    {formatQty(item.uiAmountIn)}→{formatQty(item.uiAmountOut)}
+                  </span>
+                  <span className={`t-usd print-usd ${side}`} role="cell">
+                    <TradeValue item={item} />
+                  </span>
+                  <span className="t-links" role="cell">
+                    <em style={{ opacity: 0.78, fontStyle: "normal", marginRight: "4px" }}>
+                      {formatVenueBadge(item.venue)}
                     </em>
-                  ) : null}
-                  {item.isSweep ? (
-                    <em className="t-dir" style={{ marginLeft: 4, color: "var(--bull-hi)", borderColor: "var(--bull-hi)" }}>
-                      SWEEP
-                    </em>
-                  ) : null}
-                  {item.isArb ? (
-                    <em className="t-dir neutral" style={{ marginLeft: 4, opacity: 0.75 }}>
-                      ARB
-                    </em>
-                  ) : null}
-                  {item.isSandwich ? (
-                    <em className="t-dir sell" style={{ marginLeft: 4 }}>
-                      MEV
-                    </em>
-                  ) : null}
-                </span>
-                <span className="t-sz" role="cell">
-                  {formatQty(item.uiAmountIn)}→{formatQty(item.uiAmountOut)}
-                </span>
-                <span className={`t-usd print-usd ${side}`} role="cell">
-                  <TradeValue item={item} />
-                </span>
-                <span className="t-links" role="cell">
-                  <em style={{ opacity: 0.78, fontStyle: "normal", marginRight: "4px" }}>
-                    {formatVenueBadge(item.venue)}
-                  </em>
-                  <span>{shortMint(item.poolPubkey)}</span>
-                  <a
-                    href={`https://solscan.io/tx/${encodeURIComponent(item.signature)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={item.signature}
-                    aria-label={`View transaction ${shortMint(item.signature)} on Solscan`}
-                  >
-                    <ExternalLink size={12} />
-                  </a>
-                </span>
-              </div>
-            );
-          })
+                    <span>{shortMint(item.poolPubkey)}</span>
+                    <a
+                      href={`https://solscan.io/tx/${encodeURIComponent(item.signature)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={item.signature}
+                      aria-label={`View transaction ${shortMint(item.signature)} on Solscan`}
+                    >
+                      <ExternalLink size={12} />
+                    </a>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
       {resume}

@@ -10,8 +10,9 @@
     "start:terminal": "START_MODE=prod bash ./start.sh",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs scripts/check-terminal-sync.mjs scripts/check-trade-stream.mjs",
-    "test:signals": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs scripts/check-terminal-sync.mjs scripts/check-trade-stream.mjs scripts/check-replay.mjs",
+    "test:signals": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs",
+    "test:replay": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-replay.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

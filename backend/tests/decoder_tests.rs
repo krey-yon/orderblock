@@ -7,7 +7,7 @@ use orderblock_backend::decoder::dlmm::{
     ANCHOR_EVENT_CPI_TAG, DLMM_PROGRAM_ID, IX_SWAP, RpcCompiledInstruction,
     RpcInnerInstructionGroup, RpcLoadedAddresses, RpcTokenBalance, RpcTransaction, RpcTxEnvelope,
     RpcTxMessage, RpcTxMeta, RpcUiTokenAmount, SPL_TOKEN_PROGRAM_ID, SWAP_EVENT_DISCRIMINATOR,
-    decode_transaction,
+    TOKEN_2022_PROGRAM_ID, decode_transaction,
 };
 use orderblock_backend::decoder::dlmm_pro::{
     DLMM_PRO_PROGRAM_ID, EVT_SWAP_DISCRIMINATOR as DLMM_PRO_EVT_SWAP, IX_DLMM_PRO_SWAP,
@@ -648,6 +648,172 @@ fn decodes_damm_v1_swap_via_inner_spl_transfers() {
     assert_eq!(out.swaps[0].mint_out, mint_b);
     assert_eq!(out.swaps[0].raw_amount_in, 2_500_000_000);
     assert_eq!(out.swaps[0].raw_amount_out, 350_000_000);
+}
+
+fn damm_v1_token_transfer_tx(
+    token_program: &str,
+    inner_instructions: Vec<RpcCompiledInstruction>,
+    pre_token_balances: Vec<RpcTokenBalance>,
+    post_token_balances: Vec<RpcTokenBalance>,
+) -> RpcTransaction {
+    let user = "MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa".to_string();
+    let pool = "7Bqxw8DRkHJc1iGcxbXJFqH9NPtJABetRSFQJsPEYaJp".to_string();
+    let src_tok = "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5".to_string();
+    let dst_tok = "HmkqB1cRoL49u4rdD3fpSZz35pp5ZMTB8NVojduYDC3N".to_string();
+    let vault_tok = "6ZGLfN6Q4ySKi71eZCxugDXpr8bLKKX5ESLhfUaWHbLF".to_string();
+    let mint_a = "So11111111111111111111111111111111111111112".to_string();
+    let mint_b = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v".to_string();
+    let dummy = "11111111111111111111111111111111".to_string();
+    let keys = vec![
+        user,
+        DAMM_V1_PROGRAM_ID.into(),
+        token_program.into(),
+        pool,
+        src_tok,
+        dst_tok,
+        vault_tok,
+        dummy,
+        mint_a,
+        mint_b,
+    ];
+    let mut swap_ix = Vec::from(IX_DAMM_V1_SWAP);
+    swap_ix.extend_from_slice(&[0_u8; 16]);
+    let mut accts = vec![7; 15];
+    accts[0] = 3;
+    accts[1] = 4;
+    accts[2] = 5;
+    accts[12] = 0;
+    RpcTransaction {
+        slot: 480_365_003,
+        block_time: Some(1_797_026_603),
+        transaction: RpcTxEnvelope {
+            message: RpcTxMessage {
+                account_keys: keys,
+                instructions: vec![RpcCompiledInstruction {
+                    program_id_index: 1,
+                    accounts: accts,
+                    data: bs58::encode(swap_ix).into_string(),
+                    stack_height: Some(1),
+                }],
+            },
+            signatures: vec!["DammV1FeeSig1".into()],
+        },
+        meta: Some(RpcTxMeta {
+            log_messages: None,
+            err: None,
+            inner_instructions: vec![RpcInnerInstructionGroup {
+                index: 0,
+                instructions: inner_instructions,
+            }],
+            loaded_addresses: None,
+            pre_token_balances,
+            post_token_balances,
+        }),
+    }
+}
+
+fn token_balance_with_amount(
+    account_index: usize,
+    mint: &str,
+    decimals: u8,
+    amount: &str,
+) -> RpcTokenBalance {
+    RpcTokenBalance {
+        account_index,
+        mint: mint.to_string(),
+        owner: None,
+        ui_token_amount: RpcUiTokenAmount {
+            amount: amount.to_string(),
+            decimals,
+        },
+    }
+}
+
+fn token2022_transfer_checked_with_fee(
+    program_index: usize,
+    src: usize,
+    mint: usize,
+    dst: usize,
+    amount: u64,
+    decimals: u8,
+    fee: u64,
+) -> RpcCompiledInstruction {
+    let mut raw = vec![26, 1];
+    raw.extend_from_slice(&amount.to_le_bytes());
+    raw.push(decimals);
+    raw.extend_from_slice(&fee.to_le_bytes());
+    RpcCompiledInstruction {
+        program_id_index: program_index,
+        accounts: vec![src, mint, dst, 0],
+        data: bs58::encode(raw).into_string(),
+        stack_height: Some(2),
+    }
+}
+
+fn transfer_checked(
+    program_index: usize,
+    src: usize,
+    mint: usize,
+    dst: usize,
+    amount: u64,
+    decimals: u8,
+) -> RpcCompiledInstruction {
+    let mut raw = vec![12];
+    raw.extend_from_slice(&amount.to_le_bytes());
+    raw.push(decimals);
+    RpcCompiledInstruction {
+        program_id_index: program_index,
+        accounts: vec![src, mint, dst, 0],
+        data: bs58::encode(raw).into_string(),
+        stack_height: Some(2),
+    }
+}
+
+#[test]
+fn decodes_damm_v1_token2022_transfer_checked_with_fee() {
+    let mint_a = "So11111111111111111111111111111111111111112";
+    let mint_b = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    let pre = vec![
+        token_balance_with_amount(4, mint_a, 9, "0"),
+        token_balance_with_amount(5, mint_b, 6, "0"),
+    ];
+    let inners = vec![
+        token2022_transfer_checked_with_fee(2, 4, 8, 6, 2_500_000_000, 9, 50_000_000),
+        token2022_transfer_checked_with_fee(2, 6, 9, 5, 350_000_000, 6, 17_500_000),
+    ];
+    let tx = damm_v1_token_transfer_tx(TOKEN_2022_PROGRAM_ID, inners, pre, vec![]);
+    let out = decode_transaction("DammV1FeeSig1", &tx);
+    assert!(out.unknown_variants.is_empty());
+    assert_eq!(out.swaps.len(), 1);
+    assert_eq!(out.swaps[0].venue, "damm_v1");
+    assert_eq!(out.swaps[0].mint_in, mint_a);
+    assert_eq!(out.swaps[0].mint_out, mint_b);
+    assert_eq!(out.swaps[0].raw_amount_in, 2_500_000_000);
+    assert_eq!(out.swaps[0].raw_amount_out, 332_500_000);
+}
+
+#[test]
+fn decodes_damm_v1_token2022_fee_swap_from_pre_post_balances() {
+    let mint_a = "So11111111111111111111111111111111111111112";
+    let mint_b = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    let pre = vec![
+        token_balance_with_amount(4, mint_a, 9, "3000000000"),
+        token_balance_with_amount(5, mint_b, 6, "0"),
+    ];
+    let post = vec![
+        token_balance_with_amount(4, mint_a, 9, "500000000"),
+        token_balance_with_amount(5, mint_b, 6, "332000000"),
+    ];
+    let inners = vec![
+        transfer_checked(2, 4, 8, 6, 2_500_000_000, 9),
+        transfer_checked(2, 6, 9, 5, 350_000_000, 6),
+    ];
+    let tx = damm_v1_token_transfer_tx(TOKEN_2022_PROGRAM_ID, inners, pre, post);
+    let out = decode_transaction("DammV1FeeSig2", &tx);
+    assert!(out.unknown_variants.is_empty());
+    assert_eq!(out.swaps.len(), 1);
+    assert_eq!(out.swaps[0].raw_amount_in, 2_500_000_000);
+    assert_eq!(out.swaps[0].raw_amount_out, 332_000_000);
 }
 
 fn pumpswap_fixture(sell: bool) -> RpcTransaction {

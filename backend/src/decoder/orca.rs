@@ -1,4 +1,7 @@
-use super::dlmm::{DecodedSwapEvent, RpcTransaction};
+use super::dlmm::{
+    ANCHOR_EVENT_CPI_TAG, DecodedSwapEvent, RpcTransaction, TxDecodeOutput,
+    unknown_discriminator_record,
+};
 use super::swap_context::{Fill, Invocation, SwapTransaction, amount_at};
 use crate::venues::{self, Protocol, TradingProgram};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -9,6 +12,90 @@ const SWAP_V2: [u8; 8] = [43, 4, 237, 11, 26, 201, 30, 98];
 const TWO_HOP_SWAP: [u8; 8] = [195, 96, 237, 108, 68, 162, 219, 230];
 const TWO_HOP_SWAP_V2: [u8; 8] = [186, 143, 209, 29, 254, 2, 194, 117];
 const TRADED: [u8; 8] = [225, 202, 73, 175, 147, 43, 160, 150];
+
+const LEGACY_NON_SWAP_OPCODES: &[u8] = &[0, 2, 3, 4, 5];
+
+// Verified against orca-so/whirlpools programs/whirlpool/src/lib.rs.
+const WHIRLPOOL_NON_SWAP_DISCS: &[[u8; 8]] = &[
+    [208, 127, 21, 1, 194, 190, 196, 70],     // initialize_config
+    [95, 180, 10, 172, 84, 174, 232, 40],     // initialize_pool
+    [11, 188, 193, 214, 141, 91, 149, 184],   // initialize_tick_array
+    [41, 33, 165, 200, 120, 231, 142, 50],    // initialize_dynamic_tick_array
+    [183, 74, 156, 160, 112, 2, 42, 30],      // initialize_fee_tier
+    [95, 135, 192, 196, 242, 129, 230, 68],   // initialize_reward
+    [13, 197, 86, 168, 109, 176, 27, 244],    // set_reward_emissions
+    [135, 128, 47, 77, 15, 152, 240, 49],     // open_position
+    [242, 29, 134, 48, 58, 110, 14, 60],      // open_position_with_metadata
+    [46, 156, 243, 118, 13, 205, 251, 178],   // increase_liquidity
+    [160, 38, 208, 111, 104, 91, 44, 1],      // decrease_liquidity
+    [154, 230, 250, 13, 236, 209, 75, 223],   // update_fees_and_rewards
+    [164, 152, 207, 99, 30, 186, 19, 182],    // collect_fees
+    [70, 5, 132, 87, 86, 235, 177, 34],       // collect_reward
+    [22, 67, 23, 98, 150, 178, 70, 220],      // collect_protocol_fees
+    [123, 134, 81, 0, 49, 68, 98, 98],        // close_position
+    [118, 215, 214, 157, 182, 229, 208, 228], // set_default_fee_rate
+    [107, 205, 249, 226, 151, 35, 86, 0],     // set_default_protocol_fee_rate
+    [53, 243, 137, 65, 8, 140, 158, 6],       // set_fee_rate
+    [95, 7, 4, 50, 154, 79, 156, 131],        // set_protocol_fee_rate
+    [31, 1, 50, 87, 237, 101, 97, 132],       // set_fee_authority
+    [34, 150, 93, 244, 139, 225, 233, 67],    // set_collect_protocol_fees_authority
+    [34, 39, 183, 252, 83, 28, 85, 127],      // set_reward_authority
+    [240, 154, 201, 198, 148, 93, 56, 25],    // set_reward_authority_by_super_authority
+    [207, 5, 200, 209, 122, 56, 82, 183],     // set_reward_emissions_super_authority
+    [117, 45, 241, 149, 24, 18, 194, 65],     // initialize_position_bundle
+    [93, 124, 16, 179, 249, 131, 115, 245],   // initialize_position_bundle_with_metadata
+    [100, 25, 99, 2, 217, 239, 124, 173],     // delete_position_bundle
+    [169, 113, 126, 171, 213, 172, 212, 49],  // open_bundled_position
+    [41, 36, 216, 245, 27, 85, 103, 67],      // close_bundled_position
+    [212, 47, 95, 92, 114, 102, 131, 250],    // open_position_with_token_extensions
+    [1, 182, 135, 59, 155, 25, 99, 223],      // close_position_with_token_extensions
+    [227, 62, 2, 252, 247, 10, 171, 185],     // lock_position
+    [164, 123, 180, 141, 194, 100, 160, 175], // reset_position_range
+    [179, 121, 229, 46, 67, 138, 194, 138],   // transfer_locked_position
+    [77, 99, 208, 200, 141, 123, 117, 48],    // initialize_adaptive_fee_tier
+    [229, 66, 84, 251, 164, 134, 183, 7],     // set_default_base_fee_rate
+    [193, 234, 231, 147, 138, 57, 3, 122],    // set_delegated_fee_authority
+    [125, 43, 127, 235, 149, 26, 106, 236],   // set_initialize_pool_authority
+    [132, 185, 66, 148, 83, 88, 134, 198],    // set_preset_adaptive_fee_constants
+    [143, 94, 96, 76, 172, 124, 119, 199],    // initialize_pool_with_adaptive_fee
+    [121, 121, 54, 114, 131, 230, 162, 104],  // set_fee_rate_by_delegated_fee_authority
+    [133, 158, 212, 189, 237, 12, 73, 39],    // set_adaptive_fee_constants
+    [71, 173, 228, 18, 67, 247, 210, 57],     // set_config_feature_flag
+    [207, 117, 95, 191, 229, 180, 226, 15],   // collect_fees_v2
+    [103, 128, 222, 134, 114, 200, 22, 200],  // collect_protocol_fees_v2
+    [177, 107, 37, 180, 160, 19, 49, 209],    // collect_reward_v2
+    [58, 127, 188, 62, 79, 82, 196, 96],      // decrease_liquidity_v2
+    [133, 29, 89, 223, 69, 238, 176, 10],     // increase_liquidity_v2
+    [239, 251, 9, 124, 210, 198, 53, 43],     // increase_liquidity_by_token_amounts_v2
+    [207, 45, 87, 242, 27, 63, 204, 67],      // initialize_pool_v2
+    [91, 1, 77, 50, 235, 229, 133, 49],       // initialize_reward_v2
+    [114, 228, 72, 32, 193, 48, 160, 102],    // set_reward_emissions_v2
+    [191, 169, 224, 11, 131, 19, 158, 253],   // reposition_liquidity_v2
+    [55, 9, 53, 9, 114, 57, 209, 52],         // initialize_config_extension
+    [44, 94, 241, 116, 24, 188, 60, 143],     // set_config_extension_authority
+    [207, 202, 4, 32, 205, 79, 13, 178],      // set_token_badge_authority
+    [253, 77, 205, 95, 27, 224, 89, 223],     // initialize_token_badge
+    [53, 146, 68, 8, 18, 117, 17, 185],       // delete_token_badge
+    [224, 88, 65, 33, 138, 147, 246, 137],    // set_token_badge_attribute
+    [223, 253, 121, 121, 60, 193, 129, 31],   // idl_include
+];
+
+pub(crate) fn is_known_non_swap(program_id: &str, raw: &[u8]) -> bool {
+    if raw.len() >= 8 && raw[0..8] == ANCHOR_EVENT_CPI_TAG {
+        return true;
+    }
+    match program_id {
+        venues::ORCA_SWAP_V1 | venues::ORCA_SWAP_V2 => raw
+            .first()
+            .is_some_and(|opcode| LEGACY_NON_SWAP_OPCODES.contains(opcode)),
+        venues::WHIRLPOOL | venues::WHIRLPOOL_IMMUTABLE => {
+            raw.len() >= 8
+                && <[u8; 8]>::try_from(&raw[0..8])
+                    .is_ok_and(|disc| WHIRLPOOL_NON_SWAP_DISCS.contains(&disc))
+        }
+        _ => false,
+    }
+}
 
 impl<'a> Invocation<'a> {
     fn whirlpool_fill(
@@ -204,67 +291,76 @@ fn whirlpool_fees(logs: &[String]) -> HashMap<FeeKey, FeeAmounts> {
     fees
 }
 
-pub(super) fn decode_orca_swaps(signature: &str, tx: &RpcTransaction) -> Vec<DecodedSwapEvent> {
+pub(super) fn decode_orca(signature: &str, tx: &RpcTransaction) -> TxDecodeOutput {
+    let mut output = TxDecodeOutput::default();
     let Some(context) = SwapTransaction::new(tx, Protocol::Orca) else {
-        return Vec::new();
+        return output;
     };
     let fees = whirlpool_fees(context.meta.log_messages.as_deref().unwrap_or_default());
-    let mut swaps = Vec::new();
     for scope in context.instructions(Protocol::Orca) {
         let program = scope.program;
         let Ok(data) = bs58::decode(&scope.instruction.data).into_vec() else {
             continue;
         };
-        let Some(variant) = SwapVariant::decode(program, &data) else {
-            continue;
-        };
-        let movements: Vec<_> = scope.movements(&context.keys).collect();
-        let invocation = Invocation {
-            accounts: &scope.instruction.accounts,
-            keys: &context.keys,
-            mints: &context.mints,
-            movements: &movements,
-        };
-        let Some(fills) = invocation.swaps(program, variant) else {
-            continue;
-        };
-        let path = scope.path();
-        for (ordinal, fill) in fills.into_iter().enumerate() {
-            let Some(fill) = fill else { continue };
-            let (token_x, token_y) = if fill.a_to_b {
-                (fill.input, fill.output)
-            } else {
-                (fill.output, fill.input)
+        if let Some(variant) = SwapVariant::decode(program, &data) {
+            let movements: Vec<_> = scope.movements(&context.keys).collect();
+            let invocation = Invocation {
+                accounts: &scope.instruction.accounts,
+                keys: &context.keys,
+                mints: &context.mints,
+                movements: &movements,
             };
-            let (lp_fee, protocol_fee) = fees
-                .get(&(fill.pool.to_owned(), fill.amount_in, fill.amount_out))
-                .copied()
-                .unwrap_or_default();
-            let fee = lp_fee.saturating_add(protocol_fee);
-            swaps.push(DecodedSwapEvent {
-                venue: program.id.into(),
-                signature: signature.into(),
-                instruction_path: path.clone(),
-                event_ordinal: ordinal as u32,
-                slot: tx.slot,
-                block_time: context.block_time,
-                pool_pubkey: fill.pool.into(),
-                trader_wallet: invocation.key(variant.trader()).unwrap_or_default().into(),
-                variant: variant.label().into(),
-                swap_for_y: fill.a_to_b,
-                token_x_mint: token_x.into(),
-                token_y_mint: token_y.into(),
-                mint_in: fill.input.into(),
-                mint_out: fill.output.into(),
-                raw_amount_in: fill.amount_in,
-                raw_amount_out: fill.amount_out,
-                fee_raw: fee,
-                protocol_fee_raw: protocol_fee,
-                fee_bps: u128::from(fee) * 10_000 / u128::from(fill.amount_in),
-            });
+            let Some(fills) = invocation.swaps(program, variant) else {
+                continue;
+            };
+            let path = scope.path();
+            for (ordinal, fill) in fills.into_iter().enumerate() {
+                let Some(fill) = fill else { continue };
+                let (token_x, token_y) = if fill.a_to_b {
+                    (fill.input, fill.output)
+                } else {
+                    (fill.output, fill.input)
+                };
+                let (lp_fee, protocol_fee) = fees
+                    .get(&(fill.pool.to_owned(), fill.amount_in, fill.amount_out))
+                    .copied()
+                    .unwrap_or_default();
+                let fee = lp_fee.saturating_add(protocol_fee);
+                output.swaps.push(DecodedSwapEvent {
+                    venue: program.id.into(),
+                    signature: signature.into(),
+                    instruction_path: path.clone(),
+                    event_ordinal: ordinal as u32,
+                    slot: tx.slot,
+                    block_time: context.block_time,
+                    pool_pubkey: fill.pool.into(),
+                    trader_wallet: invocation.key(variant.trader()).unwrap_or_default().into(),
+                    variant: variant.label().into(),
+                    swap_for_y: fill.a_to_b,
+                    token_x_mint: token_x.into(),
+                    token_y_mint: token_y.into(),
+                    mint_in: fill.input.into(),
+                    mint_out: fill.output.into(),
+                    raw_amount_in: fill.amount_in,
+                    raw_amount_out: fill.amount_out,
+                    fee_raw: fee,
+                    protocol_fee_raw: protocol_fee,
+                    fee_bps: u128::from(fee) * 10_000 / u128::from(fill.amount_in),
+                });
+            }
+            continue;
+        }
+        if !data.is_empty() && !is_known_non_swap(program.program_id, &data) {
+            output.unknown_variants.push(unknown_discriminator_record(
+                signature,
+                &scope.path(),
+                &data,
+                tx.slot,
+                context.block_time,
+            ));
         }
     }
-    swaps
+    output
 }
 
 pub(crate) const WHIRLPOOL_ACCOUNT_DISCRIMINATOR: [u8; 8] = [63, 149, 209, 12, 225, 128, 99, 9];

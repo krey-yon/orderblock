@@ -2,7 +2,8 @@ use orderblock_backend::decoder::decode_trade_transaction;
 use orderblock_backend::decoder::dlmm::{
     ANCHOR_EVENT_CPI_TAG, DLMM_PROGRAM_ID, IX_SWAP2, RpcCompiledInstruction,
     RpcInnerInstructionGroup, RpcTokenBalance, RpcTransaction, RpcTxEnvelope, RpcTxMessage,
-    RpcTxMeta, RpcUiTokenAmount, SPL_TOKEN_PROGRAM_ID, SWAP2_EVENT_DISCRIMINATOR,
+    RpcTxMeta, RpcUiTokenAmount, SPL_TOKEN_PROGRAM_ID, SWAP_EVENT_DISCRIMINATOR,
+    SWAP2_EVENT_DISCRIMINATOR,
 };
 
 const TRADER: &str = "MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa";
@@ -48,12 +49,22 @@ fn token_mint_to(
 }
 
 fn bal(account_index: usize, mint: &str, owner: &str, decimals: u8) -> RpcTokenBalance {
+    token_bal(account_index, mint, owner, decimals, "0")
+}
+
+fn token_bal(
+    account_index: usize,
+    mint: &str,
+    owner: &str,
+    decimals: u8,
+    amount: &str,
+) -> RpcTokenBalance {
     RpcTokenBalance {
         account_index,
         mint: mint.to_string(),
         owner: Some(owner.to_string()),
         ui_token_amount: RpcUiTokenAmount {
-            amount: "0".to_string(),
+            amount: amount.to_string(),
             decimals,
         },
     }
@@ -143,7 +154,7 @@ fn universal_fallback_rescues_upgraded_discriminator_with_bidirectional_transfer
     assert_eq!(out.unknown_variants.len(), 1);
     assert_eq!(
         out.unknown_variants[0].discriminator_hex,
-        "orca_whirlpool:aabbccdd11223344"
+        "aabbccdd11223344"
     );
 }
 
@@ -243,4 +254,84 @@ fn meteora_dlmm_corrupted_event_cpi_falls_back_to_child_spl_transfers() {
             .iter()
             .any(|u| u.discriminator_hex == "dlmm:event_cpi_drift")
     );
+}
+
+fn dlmm_balance_fallback_tx(with_zero_amount_event: bool) -> RpcTransaction {
+    let mut ix_data = IX_SWAP2.to_vec();
+    ix_data.extend_from_slice(&[0u8; 16]);
+    let accounts = vec![1, 1, 4, 5, 2, 3, 6, 7, 1, 1, 0];
+    let mut inners = Vec::new();
+    if with_zero_amount_event {
+        let mut payload = vec![0u8; 129];
+        payload[..32].copy_from_slice(&bs58::decode(POOL).into_vec().unwrap());
+        payload[32..64].copy_from_slice(&bs58::decode(TRADER).into_vec().unwrap());
+        let mut event = ANCHOR_EVENT_CPI_TAG.to_vec();
+        event.extend_from_slice(&SWAP_EVENT_DISCRIMINATOR);
+        event.extend_from_slice(&payload);
+        inners.push(RpcCompiledInstruction {
+            program_id_index: 8,
+            accounts: vec![],
+            data: bs58::encode(event).into_string(),
+            stack_height: Some(2),
+        });
+    }
+    let mut tx = build_dex_tx(DLMM_PROGRAM_ID, ix_data, accounts, inners);
+    let meta = tx.meta.as_mut().unwrap();
+    meta.pre_token_balances = vec![
+        token_bal(2, MINT_SOL, TRADER, 9, "1000000000"),
+        token_bal(3, MINT_USDC, TRADER, 6, "0"),
+    ];
+    meta.post_token_balances = vec![
+        token_bal(2, MINT_SOL, TRADER, 9, "400000000"),
+        token_bal(3, MINT_USDC, TRADER, 6, "125000"),
+    ];
+    tx
+}
+
+#[test]
+fn meteora_dlmm_missing_event_falls_back_to_user_token_balances() {
+    let tx = dlmm_balance_fallback_tx(false);
+    let out = decode_trade_transaction("sig_dlmm_balance_missing", &tx);
+    assert_eq!(out.swaps.len(), 1);
+    let swap = &out.swaps[0];
+    assert_eq!(swap.venue, "dlmm");
+    assert_eq!(swap.variant, "swap2_balance_fallback");
+    assert_eq!(swap.pool_pubkey, POOL);
+    assert_eq!(swap.trader_wallet, TRADER);
+    assert_eq!(swap.mint_in, MINT_SOL);
+    assert_eq!(swap.mint_out, MINT_USDC);
+    assert_eq!(swap.raw_amount_in, 600_000_000);
+    assert_eq!(swap.raw_amount_out, 125_000);
+    assert!(swap.swap_for_y);
+    assert_eq!(out.unknown_variants.len(), 1);
+    assert_eq!(out.unknown_variants[0].instruction_path, "0");
+    assert_eq!(
+        out.unknown_variants[0].discriminator_hex,
+        "dlmm:event_cpi_drift"
+    );
+}
+
+#[test]
+fn meteora_dlmm_zero_amount_cpi_event_falls_back_to_user_token_balances() {
+    let tx = dlmm_balance_fallback_tx(true);
+    let out = decode_trade_transaction("sig_dlmm_balance_zero_event", &tx);
+    assert_eq!(out.swaps.len(), 1);
+    let swap = &out.swaps[0];
+    assert_eq!(swap.variant, "swap2_balance_fallback");
+    assert_eq!(swap.pool_pubkey, POOL);
+    assert_eq!(swap.trader_wallet, TRADER);
+    assert_eq!(swap.raw_amount_in, 600_000_000);
+    assert_eq!(swap.raw_amount_out, 125_000);
+    assert_eq!(out.unknown_variants.len(), 1);
+}
+
+#[test]
+fn primary_cpi_event_is_not_double_counted_by_balance_fallback() {
+    let tx: RpcTransaction =
+        serde_json::from_str(include_str!("fixtures/mainnet_swap2_tx.json")).unwrap();
+    let signature = tx.transaction.signatures[0].as_str();
+    let out = decode_trade_transaction(signature, &tx);
+    assert_eq!(out.swaps.len(), 1);
+    assert_eq!(out.swaps[0].variant, "swap2");
+    assert!(out.unknown_variants.is_empty());
 }

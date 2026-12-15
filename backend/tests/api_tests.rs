@@ -85,6 +85,10 @@ async fn health_and_rest_snapshot_return_expected_metadata() {
     assert!(admin["metrics"]["decodedPrimary"].is_u64());
     assert!(admin["metrics"]["decodedFallback"].is_u64());
     assert!(admin["metrics"]["decodedFeeEnriched"].is_u64());
+    assert!(admin["metrics"]["slotsFetched"].is_u64());
+    assert!(admin["metrics"]["slotsRetried"].is_u64());
+    assert!(admin["metrics"]["slotsAbandoned"].is_u64());
+    assert!(admin["metrics"]["venueDecoderCapture"].is_array());
     // 1 aggregate row + all 17 DEX brands = 18 rows
     assert_eq!(admin["markets"].as_array().unwrap().len(), 18);
 

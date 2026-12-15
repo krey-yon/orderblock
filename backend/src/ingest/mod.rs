@@ -17,8 +17,9 @@ use crate::decoder::dbc::{DBC_PROGRAM_ID, decode_dbc_virtual_pool_account};
 use crate::decoder::decode_trade_transaction;
 use crate::decoder::dlmm::{
     DLMM_PROGRAM_ID, DecodedLbPair, DecodedSwapEvent, LB_PAIR_DISCRIMINATOR, RpcBlockResult,
-    RpcTransaction, SPL_TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, UnknownVariantRecord,
-    block_tx_mentions_trading_program, decode_lb_pair_account, decode_mint_decimals,
+    RpcBlockTx, RpcCompiledInstruction, RpcTransaction, SPL_TOKEN_PROGRAM_ID,
+    TOKEN_2022_PROGRAM_ID, UnknownVariantRecord, block_tx_mentions_trading_program,
+    decode_lb_pair_account, decode_mint_decimals,
 };
 use crate::decoder::dlmm_pro::{DLMM_PRO_PROGRAM_ID, decode_dlmm_pro_pool_account};
 use crate::market::MarketState;
@@ -1525,6 +1526,7 @@ async fn run_block_fetch_stage(
         }
 
         if requeued {
+            metrics::inc_slot_retried();
             live_since_retry = 0;
         } else if live {
             live_since_retry += 1;
@@ -1541,6 +1543,9 @@ async fn run_block_fetch_stage(
             let mut fetched = None;
             let started = Instant::now();
             for attempt in 0..3u32 {
+                if attempt > 0 {
+                    metrics::inc_slot_retried();
+                }
                 match rpc_c.get_block(item.slot).await {
                     Ok(Some(blk))
                         if blk.block_time.is_some()
@@ -1561,6 +1566,7 @@ async fn run_block_fetch_stage(
 
             observe_duration(Stage::RpcFetch, started.elapsed());
             if let Some(block) = fetched {
+                metrics::inc_slot_fetched();
                 let _ = fetch_tx_c
                     .send(FetchedBlock {
                         live,
@@ -1572,6 +1578,7 @@ async fn run_block_fetch_stage(
                 return;
             }
 
+            metrics::inc_slot_abandoned();
             metrics::inc_gap();
             while let Err(err) = gaps::record(&ledger, &scope, item.slot).await {
                 warn!(%err,slot=item.slot,"failed to persist missing slot");
@@ -1592,6 +1599,62 @@ async fn run_block_fetch_stage(
             let _ = notify.send(());
         });
     }
+}
+
+fn tx_account_key(tx: &RpcBlockTx, index: usize) -> Option<&str> {
+    let message_keys = &tx.transaction.message.account_keys;
+    if let Some(key) = message_keys.get(index) {
+        return Some(key.as_str());
+    }
+    let loaded = tx.meta.as_ref()?.loaded_addresses.as_ref()?;
+    let offset = index.checked_sub(message_keys.len())?;
+    if let Some(key) = loaded.writable.get(offset) {
+        return Some(key.as_str());
+    }
+    loaded
+        .readonly
+        .get(offset.checked_sub(loaded.writable.len())?)
+        .map(String::as_str)
+}
+
+fn instruction_program_venue(tx: &RpcBlockTx, program_id_index: usize) -> Option<&'static str> {
+    let program_id = tx_account_key(tx, program_id_index)?;
+    crate::venues::trading_program(program_id).map(|program| program.id)
+}
+
+fn instruction_venue_map(tx: &RpcBlockTx) -> HashMap<String, &'static str> {
+    let mut map = HashMap::new();
+    let mut record = |ix: &RpcCompiledInstruction, path: String| {
+        if let Some(venue) = instruction_program_venue(tx, ix.program_id_index) {
+            map.insert(path, venue);
+        }
+    };
+    for (outer_idx, ix) in tx.transaction.message.instructions.iter().enumerate() {
+        record(ix, outer_idx.to_string());
+    }
+    if let Some(meta) = tx.meta.as_ref() {
+        for group in &meta.inner_instructions {
+            for (inner_idx, ix) in group.instructions.iter().enumerate() {
+                record(ix, format!("{}.{}", group.index, inner_idx));
+            }
+        }
+    }
+    map
+}
+
+fn unknown_variant_venue(
+    unknown: &UnknownVariantRecord,
+    instruction_venues: &HashMap<String, &'static str>,
+) -> &'static str {
+    if let Some((prefix, _)) = unknown.discriminator_hex.split_once(':')
+        && let Some(program) = TRADING_PROGRAMS.iter().find(|program| program.id == prefix)
+    {
+        return program.id;
+    }
+    instruction_venues
+        .get(&unknown.instruction_path)
+        .copied()
+        .unwrap_or(metrics::UNATTRIBUTED_VENUE)
 }
 
 fn decode_fetched_block(item: FetchedBlock) -> Option<DecodedBlockBatch> {
@@ -1624,6 +1687,7 @@ fn decode_fetched_block(item: FetchedBlock) -> Option<DecodedBlockBatch> {
         let Some(sig) = btx.transaction.signatures.first().cloned() else {
             continue;
         };
+        let instruction_venues = instruction_venue_map(&btx);
         let rpc_tx = RpcTransaction {
             slot: item.slot,
             block_time: Some(block_time),
@@ -1643,9 +1707,14 @@ fn decode_fetched_block(item: FetchedBlock) -> Option<DecodedBlockBatch> {
             if s.fee_raw > 0 {
                 metrics::inc_decoded_fee_enriched();
             }
+            metrics::inc_venue_decoded_swap(&s.venue);
             all_swaps.push((tx_idx, s));
         }
-        all_unknown.extend(decoded.unknown_variants);
+        for unknown in decoded.unknown_variants {
+            let venue = unknown_variant_venue(&unknown, &instruction_venues);
+            metrics::inc_venue_unknown_variant(venue);
+            all_unknown.push(unknown);
+        }
     }
 
     observe_duration(Stage::Decode, started.elapsed());
@@ -2379,6 +2448,77 @@ mod cursor_tests {
         assert_eq!(live_cursor(2000, Some(1999)), 1999);
         assert_eq!(live_cursor(2000, Some(2010)), 2000);
         assert_eq!(live_cursor(2, None), 0);
+    }
+}
+
+#[cfg(test)]
+mod venue_capture_tests {
+    use super::{
+        HashMap, RpcBlockTx, UnknownVariantRecord, instruction_venue_map,
+        metrics::UNATTRIBUTED_VENUE, unknown_variant_venue,
+    };
+
+    fn unknown(discriminator_hex: &str, instruction_path: &str) -> UnknownVariantRecord {
+        UnknownVariantRecord {
+            signature: "sig".to_string(),
+            instruction_path: instruction_path.to_string(),
+            discriminator_hex: discriminator_hex.to_string(),
+            slot: 1,
+            block_time: Some(1),
+            raw_b64: String::new(),
+        }
+    }
+
+    #[test]
+    fn attributes_unknown_variants_by_prefixed_venue_then_instruction_path() {
+        let instruction_venues = HashMap::from([("0".to_string(), "damm_v2")]);
+        assert_eq!(
+            unknown_variant_venue(&unknown("dlmm:event_cpi_drift", "0"), &instruction_venues),
+            "dlmm"
+        );
+        assert_eq!(
+            unknown_variant_venue(
+                &unknown("orca_whirlpool:deadbeef", "0.1"),
+                &instruction_venues
+            ),
+            "orca_whirlpool"
+        );
+        assert_eq!(
+            unknown_variant_venue(&unknown("deadbeefdeadbeef", "0"), &instruction_venues),
+            "damm_v2"
+        );
+        assert_eq!(
+            unknown_variant_venue(&unknown("deadbeefdeadbeef", "9.9"), &instruction_venues),
+            UNATTRIBUTED_VENUE
+        );
+    }
+
+    #[test]
+    fn maps_outer_and_inner_instruction_paths_to_venues() {
+        let tx: RpcBlockTx = serde_json::from_value(serde_json::json!({
+            "transaction": {
+                "message": {
+                    "accountKeys": [
+                        "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+                        "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
+                    ],
+                    "instructions": [{ "programIdIndex": 0, "data": "" }]
+                },
+                "signatures": ["sig"]
+            },
+            "meta": {
+                "err": null,
+                "loadedAddresses": null,
+                "innerInstructions": [{
+                    "index": 0,
+                    "instructions": [{ "programIdIndex": 1, "data": "" }]
+                }]
+            }
+        }))
+        .unwrap();
+        let map = instruction_venue_map(&tx);
+        assert_eq!(map.get("0").copied(), Some("dlmm"));
+        assert_eq!(map.get("0.0").copied(), Some("damm_v2"));
     }
 }
 

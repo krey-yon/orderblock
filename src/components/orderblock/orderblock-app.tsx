@@ -4,6 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MarketIcon } from "@/components/orderblock/market-icon";
 import { OrderBlockTerminal } from "@/components/orderblock/terminal";
 import { createEmptySnapshot, formatVenueName } from "@/lib/orderblock/meteora-adapter";
+import {
+  buildReplaySnapshot,
+  buildReplayTokenDetail,
+  REPLAY_FIXTURE_EPOCH,
+  retimeReplaySnapshot,
+} from "@/lib/orderblock/replay";
 import { TradeStream } from "@/lib/orderblock/trade-stream";
 import { MeteoraSocketClient } from "@/lib/ws/meteora-socket";
 import type {
@@ -45,6 +51,7 @@ export function OrderBlockApp({
     initialPrograms && initialPrograms.length > 0 ? "loaded" : "loading",
   );
   const [snapshot, setSnapshot] = useState<SnapshotPayload | null>(initialSnapshot);
+  const [replayNowSec, setReplayNowSec] = useState<number | null>(null);
   const protocols = useMemo(
     () => [
       ...new Set(
@@ -66,20 +73,41 @@ export function OrderBlockApp({
     ? "All Markets"
     : protocolLabel(programs?.find((program) => program.id === market)?.protocol ?? market);
   const marketLabel = formatVenueName(rawMarketLabel);
+  // Fixture mode rebuilds every control combination locally from the committed
+  // replay fixture. The clock only advances asOf so the preview never looks stale.
+  const replayBase = useMemo(
+    () =>
+      isFixtureMode
+        ? buildReplaySnapshot(
+            { market, window: windowVal, ranking },
+            REPLAY_FIXTURE_EPOCH,
+          )
+        : null,
+    [isFixtureMode, market, windowVal, ranking],
+  );
+  const replaySnapshot = useMemo(() => {
+    if (!replayBase) return null;
+    const nowSec =
+      replayNowSec ?? initialSnapshot?.asOf ?? REPLAY_FIXTURE_EPOCH;
+    return retimeReplaySnapshot(replayBase, nowSec);
+  }, [replayBase, replayNowSec, initialSnapshot?.asOf]);
   // Keep the previous window/ranking snapshot visible while the resubscribe is
   // in flight so switching windows updates in place instead of blanking the stage.
   // A market switch still clears immediately because the venue data changed.
   const currentSnapshot = useMemo(() => {
+    if (isFixtureMode && replaySnapshot) return replaySnapshot;
     if (snapshot && snapshot.market === market) return snapshot;
     return createEmptySnapshot(windowVal, ranking, "synchronizing", market, marketLabel);
-  }, [snapshot, market, windowVal, ranking, marketLabel]);
+  }, [isFixtureMode, replaySnapshot, snapshot, market, windowVal, ranking, marketLabel]);
   const [detail, setDetail] = useState<TokenDetailPayload | null>(null);
-  const [connectionState, setConnectionState] = useState<FeedConnectionState>(
-    initialSnapshot ? initialSnapshot.completeness : "connecting",
+  const [connectionState, setConnectionState] = useState<FeedConnectionState>(() =>
+    isFixtureMode ? "current" : initialSnapshot ? initialSnapshot.completeness : "connecting",
   );
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [reconnectAttempt, setReconnectAttempt] = useState(0);
-  const hasLiveSnapshot = snapshot !== null && snapshot.market === market;
+  const hasLiveSnapshot = isFixtureMode
+    ? replaySnapshot !== null
+    : snapshot !== null && snapshot.market === market;
 
   const [stream] = useState(() => new TradeStream(initialSnapshot?.tape ?? []));
   const clientRef = useRef<MeteoraSocketClient | null>(null);
@@ -89,6 +117,24 @@ export function OrderBlockApp({
   }, []);
 
   useEffect(() => {
+    if (!isFixtureMode) return;
+    const tick = () => setReplayNowSec(Math.floor(Date.now() / 1000));
+    tick();
+    const timer = window.setInterval(tick, 4000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [isFixtureMode]);
+
+  useEffect(() => {
+    if (!isFixtureMode || !replaySnapshot) return;
+    stream.reset(replaySnapshot.tape);
+  }, [isFixtureMode, replaySnapshot, stream]);
+
+  useEffect(() => {
+    if (isFixtureMode) return;
     // A running terminal can outlive a backend deployment. Refresh the catalog
     // after hydration and on tab return, retaining the last good list on failure.
     const controller = new AbortController();
@@ -127,9 +173,10 @@ export function OrderBlockApp({
       controller.abort();
       if (retry) clearTimeout(retry);
     };
-  }, []);
+  }, [isFixtureMode]);
 
   useEffect(() => {
+    if (isFixtureMode) return;
     const client = new MeteoraSocketClient(initialSnapshot, "all");
     clientRef.current = client;
     client.onTrades = stream.push;
@@ -151,10 +198,15 @@ export function OrderBlockApp({
       client.disconnect();
       clientRef.current = null;
     };
-  }, [initialSnapshot, stream]);
+  }, [initialSnapshot, isFixtureMode, stream]);
 
   const handleChangeMarket = (nextMarket: string) => {
     if (nextMarket === market) return;
+    if (isFixtureMode) {
+      setMarket(nextMarket);
+      setDetail(null);
+      return;
+    }
     stream.reset([]);
     setMarket(nextMarket);
     setDetail(null);
@@ -163,15 +215,27 @@ export function OrderBlockApp({
 
   const handleChangeWindow = (nextWindow: TimeWindow) => {
     setWindowVal(nextWindow);
+    if (isFixtureMode) {
+      setDetail(null);
+      return;
+    }
     clientRef.current?.setSubscription({ window: nextWindow });
   };
 
   const handleChangeRanking = (nextRanking: RankingMode) => {
     setRanking(nextRanking);
+    if (isFixtureMode) {
+      setDetail(null);
+      return;
+    }
     clientRef.current?.setSubscription({ ranking: nextRanking });
   };
 
   const handleInspectMint = (mint: string | null) => {
+    if (isFixtureMode) {
+      setDetail(mint ? buildReplayTokenDetail(currentSnapshot, mint) : null);
+      return;
+    }
     clientRef.current?.inspectMint(mint);
   };
 
@@ -223,7 +287,15 @@ export function OrderBlockApp({
               snapshot={currentSnapshot}
               detail={detail}
               connectionState={connectionState}
-              lastUpdatedAt={lastUpdatedAt}
+              lastUpdatedAt={
+                isFixtureMode
+                  ? replayNowSec !== null
+                    ? replayNowSec * 1000
+                    : initialSnapshot
+                      ? initialSnapshot.asOf * 1000
+                      : null
+                  : lastUpdatedAt
+              }
               reconnectAttempt={reconnectAttempt}
               loading={!hasLiveSnapshot}
               onRetry={() => clientRef.current?.retryNow()}

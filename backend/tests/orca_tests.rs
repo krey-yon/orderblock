@@ -1,3 +1,4 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use orderblock_backend::decoder::decode_trade_transaction;
 use orderblock_backend::decoder::dlmm::{RpcTransaction, SPL_TOKEN_PROGRAM_ID};
 use orderblock_backend::venues::{WHIRLPOOL, WHIRLPOOL_IMMUTABLE};
@@ -120,4 +121,39 @@ fn two_hop_swap_v2_retains_each_pool_execution() {
     assert_eq!(hops[0].raw_amount_out, 180);
     assert_eq!(hops[1].raw_amount_in, 180);
     assert_eq!(hops[1].token_x_mint, "mint-out");
+}
+
+#[test]
+fn unknown_variants_recorded_only_for_unrecognized_orca_instructions() {
+    let whirlpool = fixture(include_str!("fixtures/orca_whirlpool.json"));
+    let decoded = decode_trade_transaction(&whirlpool.transaction.signatures[0], &whirlpool);
+    assert_eq!(decoded.swaps.len(), 2);
+    assert!(decoded.unknown_variants.is_empty());
+
+    let positions = fixture(include_str!("fixtures/orca_immutable_position.json"));
+    let decoded = decode_trade_transaction(&positions.transaction.signatures[0], &positions);
+    assert!(decoded.swaps.is_empty());
+    assert!(decoded.unknown_variants.is_empty());
+
+    let unknown = vec![0xde, 0xad, 0xbe, 0xef, 0x01, 0x02, 0x03, 0x04, 0xaa, 0xbb];
+    let tx: RpcTransaction = serde_json::from_value(json!({
+        "slot": 77, "blockTime": 1234,
+        "transaction": {"signatures": ["orca-unknown"], "message": {
+            "accountKeys": ["router-program", WHIRLPOOL, SPL_TOKEN_PROGRAM_ID],
+            "instructions": [{"programIdIndex": 0, "accounts": [], "data": "1", "stackHeight": 1}]
+        }},
+        "meta": {"innerInstructions": [{"index": 0, "instructions": [
+            {"programIdIndex": 1, "accounts": [2], "data": bs58::encode(&unknown).into_string(), "stackHeight": 2}
+        ]}]}
+    })).unwrap();
+    let out = decode_trade_transaction("orca-unknown", &tx);
+    assert!(out.swaps.is_empty());
+    assert_eq!(out.unknown_variants.len(), 1);
+    let record = &out.unknown_variants[0];
+    assert_eq!(record.signature, "orca-unknown");
+    assert_eq!(record.instruction_path, "0.0");
+    assert_eq!(record.discriminator_hex, "deadbeef01020304");
+    assert_eq!(record.slot, 77);
+    assert_eq!(record.block_time, Some(1234));
+    assert_eq!(record.raw_b64, STANDARD.encode(&unknown));
 }

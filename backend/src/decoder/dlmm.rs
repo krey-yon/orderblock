@@ -296,6 +296,30 @@ pub struct UnknownVariantRecord {
     pub raw_b64: String,
 }
 
+pub(crate) fn unknown_discriminator_record(
+    signature: &str,
+    instruction_path: &str,
+    raw: &[u8],
+    slot: u64,
+    block_time: i64,
+) -> UnknownVariantRecord {
+    use base64::Engine as _;
+    let disc_len = raw.len().min(8);
+    let discriminator_hex = raw[..disc_len]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<Vec<_>>()
+        .join("");
+    UnknownVariantRecord {
+        signature: signature.to_string(),
+        instruction_path: instruction_path.to_string(),
+        discriminator_hex,
+        slot,
+        block_time: Some(block_time),
+        raw_b64: base64::engine::general_purpose::STANDARD.encode(raw),
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct TxDecodeOutput {
     pub swaps: Vec<DecodedSwapEvent>,

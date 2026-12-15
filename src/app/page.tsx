@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { OrderBlockApp } from "@/components/orderblock/orderblock-app";
+import {
+  buildReplaySnapshot,
+  REPLAY_FIXTURE_PROGRAMS,
+} from "@/lib/orderblock/replay";
 import type { MarketProgram, SnapshotPayload } from "@/types/meteora";
 
 interface ServerCacheEntry {
@@ -63,21 +67,35 @@ async function HydratedOrderBlock({
   searchParamsPromise: Promise<{ fixture?: string }>;
 }) {
   await connection();
-  const [initialSnapshot, programs, sp] = await Promise.all([
+  const sp = await searchParamsPromise;
+  const isFixtureMode = sp?.fixture === "1";
+  if (isFixtureMode) {
+    const initialSnapshot = buildReplaySnapshot({
+      market: "all",
+      window: "5m",
+      ranking: "gainers",
+    });
+    return (
+      <OrderBlockApp
+        initialSnapshot={initialSnapshot}
+        initialPrograms={REPLAY_FIXTURE_PROGRAMS}
+        isFixtureMode
+      />
+    );
+  }
+  const [initialSnapshot, programs] = await Promise.all([
     loadMarketData<SnapshotPayload>(
       "snapshot?market=all&window=5m&ranking=gainers",
       2_000,
       30_000,
     ),
     loadMarketData<MarketProgram[]>("markets", 60_000, 600_000),
-    searchParamsPromise,
   ]);
-  const isFixtureMode = sp?.fixture === "1";
   return (
     <OrderBlockApp
       initialSnapshot={initialSnapshot}
       initialPrograms={programs}
-      isFixtureMode={isFixtureMode}
+      isFixtureMode={false}
     />
   );
 }

@@ -1,4 +1,6 @@
+use crate::venues::TRADING_PROGRAMS;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -6,6 +8,7 @@ use std::time::Duration;
 const STAGE_COUNT: usize = 6;
 const QUEUE_COUNT: usize = 5;
 const DURATION_BUCKETS_MS: [u64; 10] = [1, 5, 10, 25, 50, 100, 250, 500, 1_000, 5_000];
+pub const UNATTRIBUTED_VENUE: &str = "unattributed";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -94,6 +97,22 @@ pub struct QueueDepthSnapshot {
     pub depth: u64,
 }
 
+/// Per-venue decoder observability over fetched blocks.
+///
+/// `decoded_vs_unknown_ratio` is `decoded_swaps / (decoded_swaps + unknown_variants)`
+/// (or `None` when no observations exist). It measures how often observed program
+/// activity yields a decoded swap versus an unknown-variant record; raw `getBlock`
+/// data carries no ground-truth "public swap" label, so this is not a ratio against
+/// all public swaps.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VenueDecoderCaptureSnapshot {
+    pub venue: String,
+    pub decoded_swaps: u64,
+    pub unknown_variants: u64,
+    pub decoded_vs_unknown_ratio: Option<f64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MetricsSnapshot {
@@ -106,12 +125,22 @@ pub struct MetricsSnapshot {
     pub decoded_primary: u64,
     pub decoded_fallback: u64,
     pub decoded_fee_enriched: u64,
+    pub slots_fetched: u64,
+    pub slots_retried: u64,
+    pub slots_abandoned: u64,
+    pub venue_decoder_capture: Vec<VenueDecoderCaptureSnapshot>,
 }
 
 struct StageCounters {
     buckets: [AtomicU64; DURATION_BUCKETS_MS.len() + 1],
     count: AtomicU64,
     sum_micros: AtomicU64,
+}
+
+#[derive(Default)]
+struct VenueCaptureCounters {
+    decoded_swaps: AtomicU64,
+    unknown_variants: AtomicU64,
 }
 
 struct Metrics {
@@ -124,10 +153,19 @@ struct Metrics {
     decoded_primary: AtomicU64,
     decoded_fallback: AtomicU64,
     decoded_fee_enriched: AtomicU64,
+    slots_fetched: AtomicU64,
+    slots_retried: AtomicU64,
+    slots_abandoned: AtomicU64,
+    venue_capture: HashMap<&'static str, VenueCaptureCounters>,
 }
 
 impl Metrics {
     fn new() -> Self {
+        let mut venue_capture = HashMap::with_capacity(TRADING_PROGRAMS.len() + 1);
+        for program in TRADING_PROGRAMS {
+            venue_capture.insert(program.id, VenueCaptureCounters::default());
+        }
+        venue_capture.insert(UNATTRIBUTED_VENUE, VenueCaptureCounters::default());
         Self {
             stages: std::array::from_fn(|_| StageCounters {
                 buckets: std::array::from_fn(|_| AtomicU64::new(0)),
@@ -142,6 +180,10 @@ impl Metrics {
             decoded_primary: AtomicU64::new(0),
             decoded_fallback: AtomicU64::new(0),
             decoded_fee_enriched: AtomicU64::new(0),
+            slots_fetched: AtomicU64::new(0),
+            slots_retried: AtomicU64::new(0),
+            slots_abandoned: AtomicU64::new(0),
+            venue_capture,
         }
     }
 }
@@ -217,6 +259,45 @@ pub fn inc_decoded_fee_enriched() {
         .fetch_add(1, Ordering::Relaxed);
 }
 
+/// Count a slot whose finalized block was successfully fetched.
+pub fn inc_slot_fetched() {
+    metrics().slots_fetched.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Count a slot retry: an additional `getBlock` attempt after the slot's first
+/// attempt, or a dispatch re-queued from the unresolved gap ledger.
+pub fn inc_slot_retried() {
+    metrics().slots_retried.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Count a slot abandoned after exhausting fetch attempts and being recorded as a gap.
+pub fn inc_slot_abandoned() {
+    metrics().slots_abandoned.fetch_add(1, Ordering::Relaxed);
+}
+
+fn venue_counters(venue: &str) -> &'static VenueCaptureCounters {
+    let metrics = metrics();
+    metrics
+        .venue_capture
+        .get(venue)
+        .or_else(|| metrics.venue_capture.get(UNATTRIBUTED_VENUE))
+        .expect("unattributed venue bucket is registered")
+}
+
+/// Count a decoded swap event attributed to a venue.
+pub fn inc_venue_decoded_swap(venue: &str) {
+    venue_counters(venue)
+        .decoded_swaps
+        .fetch_add(1, Ordering::Relaxed);
+}
+
+/// Count an unknown-variant record attributed to a venue.
+pub fn inc_venue_unknown_variant(venue: &str) {
+    venue_counters(venue)
+        .unknown_variants
+        .fetch_add(1, Ordering::Relaxed);
+}
+
 pub fn snapshot() -> MetricsSnapshot {
     let metrics = metrics();
     let durations = Stage::ALL
@@ -251,6 +332,27 @@ pub fn snapshot() -> MetricsSnapshot {
         })
         .collect();
 
+    let mut venue_decoder_capture = metrics
+        .venue_capture
+        .iter()
+        .filter_map(|(venue, counters)| {
+            let decoded_swaps = counters.decoded_swaps.load(Ordering::Relaxed);
+            let unknown_variants = counters.unknown_variants.load(Ordering::Relaxed);
+            if decoded_swaps == 0 && unknown_variants == 0 {
+                return None;
+            }
+            let total = decoded_swaps.saturating_add(unknown_variants);
+            let ratio = (total > 0).then(|| decoded_swaps as f64 / total as f64);
+            Some(VenueDecoderCaptureSnapshot {
+                venue: (*venue).to_string(),
+                decoded_swaps,
+                unknown_variants,
+                decoded_vs_unknown_ratio: ratio,
+            })
+        })
+        .collect::<Vec<_>>();
+    venue_decoder_capture.sort_by(|a, b| a.venue.cmp(&b.venue));
+
     MetricsSnapshot {
         durations,
         queue_depths,
@@ -261,6 +363,10 @@ pub fn snapshot() -> MetricsSnapshot {
         decoded_primary: metrics.decoded_primary.load(Ordering::Relaxed),
         decoded_fallback: metrics.decoded_fallback.load(Ordering::Relaxed),
         decoded_fee_enriched: metrics.decoded_fee_enriched.load(Ordering::Relaxed),
+        slots_fetched: metrics.slots_fetched.load(Ordering::Relaxed),
+        slots_retried: metrics.slots_retried.load(Ordering::Relaxed),
+        slots_abandoned: metrics.slots_abandoned.load(Ordering::Relaxed),
+        venue_decoder_capture,
     }
 }
 
@@ -312,5 +418,49 @@ mod tests {
         assert!(current.decoded_fallback >= 1);
         assert!(current.decoded_fee_enriched >= 1);
         set_queue_depth(Queue::UnresolvedSlots, 0);
+    }
+
+    #[test]
+    fn slot_counters_and_venue_capture_ratio_are_visible_in_snapshot() {
+        let before = snapshot();
+        inc_slot_fetched();
+        inc_slot_retried();
+        inc_slot_abandoned();
+        inc_venue_decoded_swap("dlmm");
+        inc_venue_decoded_swap("dlmm");
+        inc_venue_unknown_variant("dlmm");
+        inc_venue_unknown_variant("not-a-registered-venue");
+
+        let current = snapshot();
+        assert_eq!(current.slots_fetched, before.slots_fetched + 1);
+        assert_eq!(current.slots_retried, before.slots_retried + 1);
+        assert_eq!(current.slots_abandoned, before.slots_abandoned + 1);
+
+        let dlmm = current
+            .venue_decoder_capture
+            .iter()
+            .find(|item| item.venue == "dlmm")
+            .unwrap();
+        assert!(dlmm.decoded_swaps >= 2);
+        assert!(dlmm.unknown_variants >= 1);
+        let expected =
+            dlmm.decoded_swaps as f64 / (dlmm.decoded_swaps + dlmm.unknown_variants) as f64;
+        assert!((dlmm.decoded_vs_unknown_ratio.unwrap() - expected).abs() < 1e-12);
+
+        let unattributed = current
+            .venue_decoder_capture
+            .iter()
+            .find(|item| item.venue == UNATTRIBUTED_VENUE)
+            .unwrap();
+        assert!(unattributed.unknown_variants >= 1);
+        assert_eq!(unattributed.decoded_swaps, 0);
+        assert_eq!(unattributed.decoded_vs_unknown_ratio, Some(0.0));
+
+        assert!(
+            current
+                .venue_decoder_capture
+                .windows(2)
+                .all(|pair| pair[0].venue <= pair[1].venue)
+        );
     }
 }

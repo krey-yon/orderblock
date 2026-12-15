@@ -1,4 +1,7 @@
-use super::dlmm::{DecodedLbPair, DecodedSwapEvent, RpcTransaction};
+use super::dlmm::{
+    ANCHOR_EVENT_CPI_TAG, DecodedLbPair, DecodedSwapEvent, RpcTransaction, TxDecodeOutput,
+    unknown_discriminator_record,
+};
 use super::swap_context::{Fill, Invocation, SwapTransaction};
 use crate::venues::{
     Protocol, RAYDIUM_AMM_V4, RAYDIUM_CLMM, RAYDIUM_CPMM, RAYDIUM_LAUNCHLAB, RAYDIUM_STABLE,
@@ -14,6 +17,95 @@ const BUY_EXACT_OUT: [u8; 8] = [24, 211, 116, 40, 105, 3, 153, 56];
 const SELL_EXACT_IN: [u8; 8] = [149, 39, 222, 155, 211, 124, 152, 26];
 const SELL_EXACT_OUT: [u8; 8] = [95, 200, 71, 34, 8, 9, 11, 166];
 const POOL_STATE: [u8; 8] = [247, 237, 227, 245, 215, 195, 222, 70];
+
+const AMM_V4_NON_SWAP_OPCODES: &[u8] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 18];
+const STABLE_NON_SWAP_OPCODES: &[u8] = &[4];
+
+// Verified against raydium-io/raydium-clmm programs/amm/src/lib.rs.
+const CLMM_NON_SWAP_DISCS: &[[u8; 8]] = &[
+    [137, 52, 237, 212, 215, 117, 108, 104], // create_amm_config
+    [17, 251, 65, 92, 136, 242, 14, 169],    // create_support_mint_associated
+    [49, 60, 174, 136, 154, 28, 116, 200],   // update_amm_config
+    [189, 14, 181, 120, 85, 118, 227, 62],   // create_dynamic_fee_config
+    [7, 7, 80, 8, 2, 199, 132, 240],         // update_dynamic_fee_config
+    [96, 136, 183, 99, 72, 152, 54, 131],    // close_support_mint_associated
+    [233, 146, 209, 142, 207, 104, 64, 188], // create_pool
+    [43, 68, 212, 167, 89, 47, 164, 1],      // create_customizable_pool
+    [29, 172, 106, 188, 103, 45, 70, 100],   // create_customizable_pool_v2
+    [130, 87, 108, 6, 46, 224, 117, 123],    // update_pool_status
+    [63, 87, 148, 33, 109, 35, 8, 104],      // create_operation_account
+    [127, 70, 119, 40, 188, 227, 61, 7],     // update_operation_account
+    [7, 22, 12, 83, 242, 43, 48, 121],       // transfer_reward_owner
+    [95, 135, 192, 196, 242, 129, 230, 68],  // initialize_reward
+    [18, 237, 166, 197, 34, 16, 213, 144],   // collect_remaining_rewards
+    [163, 172, 224, 52, 11, 154, 106, 223],  // update_reward_infos
+    [112, 52, 167, 75, 32, 201, 211, 137],   // set_reward_params
+    [136, 136, 252, 221, 194, 66, 126, 89],  // collect_protocol_fee
+    [167, 138, 78, 149, 223, 194, 6, 126],   // collect_fund_fee
+    [135, 128, 47, 77, 15, 152, 240, 49],    // open_position
+    [77, 184, 74, 214, 112, 86, 241, 199],   // open_position_v2
+    [77, 255, 174, 82, 125, 29, 201, 46],    // open_position_with_token22_nft
+    [123, 134, 81, 0, 49, 68, 98, 98],       // close_position
+    [46, 156, 243, 118, 13, 205, 251, 178],  // increase_liquidity
+    [133, 29, 89, 223, 69, 238, 176, 10],    // increase_liquidity_v2
+    [160, 38, 208, 111, 104, 91, 44, 1],     // decrease_liquidity
+    [58, 127, 188, 62, 79, 82, 196, 96],     // decrease_liquidity_v2
+    [201, 117, 152, 144, 85, 85, 108, 178],  // close_protocol_position
+    [157, 32, 218, 183, 71, 29, 18, 147],    // open_limit_order
+    [177, 144, 89, 236, 250, 186, 125, 99],  // increase_limit_order
+    [117, 157, 60, 103, 66, 49, 163, 0],     // decrease_limit_order
+    [205, 78, 116, 33, 92, 105, 26, 96],     // settle_limit_order
+    [76, 124, 128, 15, 213, 87, 37, 250],    // close_limit_order
+    [28, 189, 19, 40, 164, 176, 118, 17],    // collect_excess_lamports
+];
+
+// Verified against raydium-io/raydium-cp-swap programs/cp-swap/src/lib.rs.
+const CPMM_NON_SWAP_DISCS: &[[u8; 8]] = &[
+    [137, 52, 237, 212, 215, 117, 108, 104], // create_amm_config
+    [49, 60, 174, 136, 154, 28, 116, 200],   // update_amm_config
+    [130, 87, 108, 6, 46, 224, 117, 123],    // update_pool_status
+    [136, 136, 252, 221, 194, 66, 126, 89],  // collect_protocol_fee
+    [167, 138, 78, 149, 223, 194, 6, 126],   // collect_fund_fee
+    [20, 22, 86, 123, 198, 28, 219, 132],    // collect_creator_fee
+    [202, 202, 34, 83, 226, 122, 145, 229],  // collect_creator_fee_permissionless
+    [135, 136, 2, 216, 137, 169, 181, 202],  // create_permission_pda
+    [156, 84, 32, 118, 69, 135, 70, 123],    // close_permission_pda
+    [127, 31, 188, 119, 171, 236, 128, 36],  // create_creator_fee_share
+    [74, 166, 82, 58, 13, 215, 255, 66],     // close_creator_fee_share
+    [175, 175, 109, 31, 13, 152, 155, 237],  // initialize
+    [67, 153, 175, 39, 218, 16, 38, 32],     // initialize_v2
+    [63, 55, 254, 65, 49, 178, 89, 121],     // initialize_with_permission
+    [242, 35, 198, 137, 82, 225, 242, 182],  // deposit
+    [183, 18, 70, 156, 148, 109, 161, 34],   // withdraw
+    [17, 251, 65, 92, 136, 242, 14, 169],    // create_support_mint_associated
+    [96, 136, 183, 99, 72, 152, 54, 131],    // close_support_mint_associated
+    [28, 189, 19, 40, 164, 176, 118, 17],    // collect_excess_lamports
+];
+
+pub(crate) fn is_known_non_swap(program_id: &str, raw: &[u8]) -> bool {
+    if raw.len() >= 8 && raw[0..8] == ANCHOR_EVENT_CPI_TAG {
+        return true;
+    }
+    match program_id {
+        RAYDIUM_AMM_V4 => raw
+            .first()
+            .is_some_and(|opcode| AMM_V4_NON_SWAP_OPCODES.contains(opcode)),
+        RAYDIUM_STABLE => raw
+            .first()
+            .is_some_and(|opcode| STABLE_NON_SWAP_OPCODES.contains(opcode)),
+        RAYDIUM_CLMM => {
+            raw.len() >= 8
+                && <[u8; 8]>::try_from(&raw[0..8])
+                    .is_ok_and(|disc| CLMM_NON_SWAP_DISCS.contains(&disc))
+        }
+        RAYDIUM_CPMM => {
+            raw.len() >= 8
+                && <[u8; 8]>::try_from(&raw[0..8])
+                    .is_ok_and(|disc| CPMM_NON_SWAP_DISCS.contains(&disc))
+        }
+        _ => false,
+    }
+}
 
 pub(crate) fn decode_pool(owner: &str, data: &[u8]) -> Option<(&'static str, DecodedLbPair)> {
     let (mint_offset, vault_offset) = match owner {
@@ -201,11 +293,11 @@ fn clmm_route<'a>(ix: &Invocation<'a>) -> Option<Vec<Fill<'a>>> {
     Some(fills)
 }
 
-pub(super) fn decode_raydium_swaps(signature: &str, tx: &RpcTransaction) -> Vec<DecodedSwapEvent> {
+pub(super) fn decode_raydium(signature: &str, tx: &RpcTransaction) -> TxDecodeOutput {
+    let mut output = TxDecodeOutput::default();
     let Some(context) = SwapTransaction::new(tx, Protocol::Raydium) else {
-        return Vec::new();
+        return output;
     };
-    let mut swaps = Vec::new();
     for scope in context.instructions(Protocol::Raydium) {
         let Ok(data) = bs58::decode(&scope.instruction.data).into_vec() else {
             continue;
@@ -213,6 +305,15 @@ pub(super) fn decode_raydium_swaps(signature: &str, tx: &RpcTransaction) -> Vec<
         let accounts = &scope.instruction.accounts;
         let Some((swap, variant)) = Swap::decode(scope.program.program_id, &data, accounts.len())
         else {
+            if !data.is_empty() && !is_known_non_swap(scope.program.program_id, &data) {
+                output.unknown_variants.push(unknown_discriminator_record(
+                    signature,
+                    &scope.path(),
+                    &data,
+                    tx.slot,
+                    context.block_time,
+                ));
+            }
             continue;
         };
         let movements: Vec<_> = scope
@@ -235,7 +336,7 @@ pub(super) fn decode_raydium_swaps(signature: &str, tx: &RpcTransaction) -> Vec<
             } else {
                 (fill.output, fill.input)
             };
-            swaps.push(DecodedSwapEvent {
+            output.swaps.push(DecodedSwapEvent {
                 venue: scope.program.id.into(),
                 signature: signature.into(),
                 instruction_path: path.clone(),
@@ -267,5 +368,5 @@ pub(super) fn decode_raydium_swaps(signature: &str, tx: &RpcTransaction) -> Vec<
             record(0, fill);
         }
     }
-    swaps
+    output
 }

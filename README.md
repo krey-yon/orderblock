@@ -16,8 +16,8 @@ Most Solana dashboards show either a single venue or provider-supplied aggregate
 - **Scoped decoders with replay fixtures.** Swaps are attributed only when instruction data and invocation-scoped token movements agree; failed transactions, deposits, withdrawals, and unsupported routes are excluded. Fixture replay tests cover every newly added venue.
 - **Honest pricing and coverage.** `pricedFraction`, `completeness`, `readiness.reasons`, unresolved gap counts, endpoint throttle counters, and per-second stale-age chips are exposed in the API and UI. Broken pricing or stale ingestion is visible, not hidden behind fake values.
 - **Resilient ingestion.** Live finalized blocks are prioritized; missed or failed slots enter a retry ledger with backoff; historical backfill walks newest-to-oldest; an RPC round-robin pool enforces per-endpoint cooldown, aggregate rate limits, and an optional daily request budget; CoinGecko quote history is persisted and warmed across restarts.
-- **Complete UI state handling.** Loading skeletons, empty-window and empty-venue panels, stale and disconnected states, partial/offline tape banners, rolling-window stale states, command/search states, SSR skeleton fallback, mobile offline banner, reduced-motion support, and explicit retry actions keep the terminal truthful during outages.
-- **Operational surface.** `/health` (liveness + detailed telemetry), `/ready` (HTTP 503 with reasons until coverage is current), `/api/v1/admin/summary` (per-brand inventory, RPC/CoinGecko counters, metrics, SQLite size), SQLite WAL retention pruning, and a verified `VACUUM INTO` backup script.
+- **Complete UI state handling.** Loading skeletons, empty-window and empty-venue panels, stale and disconnected states, partial/offline tape banners, rolling-window stale states, command/search states, SSR skeleton fallback, mobile offline banner, reduced-motion support, and explicit retry actions keep the terminal truthful during outages. A deterministic offline fixture preview at `/?fixture=1` renders populated controls, inspector, and virtualized tape without backend or WebSocket dependencies, always labeled `FIXTURE PREVIEW — NOT LIVE MAINNET DATA`.
+- **Operational surface.** `/health` (liveness + detailed telemetry, including `slotsFetched`/`slotsRetried`/`slotsAbandoned` and per-venue `venueDecoderCapture` decoded-vs-unknown ratios), `/ready` (HTTP 503 with reasons until coverage is current), `/api/v1/admin/summary` (per-brand inventory, RPC/CoinGecko counters, metrics, SQLite size), SQLite WAL retention pruning, and a verified `VACUUM INTO` backup script.
 
 ```mermaid
 flowchart LR
@@ -134,7 +134,7 @@ pnpm test          # signals + terminal sync + trade-stream (8 tests)
 pnpm build
 ```
 
-CI (`.github/workflows/ci.yml`) runs Rust formatting, Clippy with `-D warnings`, all 77 Rust tests, ESLint, TypeScript, the 8 frontend tests, and the production Next.js build.
+CI (`.github/workflows/ci.yml`) runs Rust formatting, Clippy with `-D warnings`, all 87 Rust tests, ESLint, TypeScript, the 13 frontend tests, and the production Next.js build.
 
 ## Operations
 
@@ -165,4 +165,4 @@ Desktop terminal view (`docs/screenshots/terminal-desktop.png`). The demo walkth
 - Decoder coverage is partial by variant and route; see the coverage document for per-venue scope. Global CoinGecko stats and locally decoded Solana swaps have different scopes.
 - Historical backfill of the full 6.5h contiguous window takes time after a cold start, bounded by RPC budgets; live windows populate first. Until the window is contiguous and gap-free, `/ready` returns HTTP 503 with `coverage_incomplete` (expected while backfill/gapless coverage is in progress) and the UI reports partial coverage.
 - Long-tail tokens below liquidity/swap floors remain visible in rows/tape but are excluded from breadth and ranking priority.
-- Live-feed replay mode for demos/outages is not implemented in this release; `?fixture=1` only labels fixture mode. See [docs/submission-checklist.md](docs/submission-checklist.md).
+- For demos or feed outages, `/?fixture=1` provides a deterministic offline fixture preview with a clear `FIXTURE PREVIEW — NOT LIVE MAINNET DATA` banner. It is static demo data, not recorded or live mainnet blocks; live mode still depends on the backend and configured providers.

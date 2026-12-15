@@ -98,6 +98,21 @@ Observed venues across monitor samples: `damm_v1`, `damm_v2`, `dbc`, `dlmm`, `dl
 
 The `/ready` 503 is therefore due to ongoing contiguous backfill (`coverage_incomplete`), not an outage: coverage was actively growing from ~103 s to ~305 s, swaps were being retained and priced, and RPC/CoinGecko showed zero failures or throttles. This sample does **not** show full 6.5 h coverage; that remains unverified until backfill and readiness complete.
 
+## Soak monitor tooling
+
+[`scripts/soak-monitor.mjs`](../scripts/soak-monitor.mjs) polls `/health`, `/ready`, and periodic 5m snapshots and writes NDJSON plus a Markdown summary covering RPC throttles/failures/cooldowns, daily budget, coverage span, swap growth, readiness reasons, snapshot latency, and venue-capture counters. A 60 s validation run on 15 December 2026 at 15:53 UTC verified its timeout/error reporting while the production backend container was restarting; every probe returned a network timeout, so that run produced no valid health samples and no new metrics are claimed here. The 90 s sustained sample above remains the latest valid production monitor window.
+
+## Independent capture spot check
+
+On **15 December 2026 UTC**, [`scripts/check-capture-ratio.mjs`](../scripts/check-capture-ratio.mjs) compared local decoded swaps from a local SQLite DB against CoinGecko Pro on-chain trades (independent public index) for two sample windows. Counts are unique `(pool, signature)` pairs; `captureRatio = matchedSignatures / externalCount` for the sample window only.
+
+| Pool / venue | Sample window (UTC) | Local swaps | External trades | Matched | External-only | Local-only | Ratio notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| Raydium CLMM `CahBYBuY5t1f1rBqrHLNkzJjmEeDjHhrmBCtbtmVwEum` | 15:33:40–15:34:40 | 42 | 42 | 42 | 0 | 0 | **100.00%**; local slots complete (280/280, 0 gaps) |
+| PumpSwap `Hp7LWFBoQy9H7UQUmpFc9srnwZDR9xatDyZ9pT4mrV38` | 15:39:34–15:40:34 | 64 | 237 | 64 | 173 | 0 | **27.00%**; all 64 local swaps matched, but local DB had 194 pending slot gaps and ~30% slot coverage during a debug-ingestion slowdown |
+
+The first row checks decoder/trade agreement when slots are fully captured. The second shows that capture ratio is a pipeline metric: missing slots reduce external recall even when every decoded local swap matches. Two external pages (600 rows) were scanned per sample and the window start was reached without truncation. These are small-sample spot checks, not global network, volume, or per-instruction coverage.
+
 ## Venue coverage
 
 - Registry: **30 program addresses** across **17 venue brands** in [`backend/src/venues.rs`](../backend/src/venues.rs).

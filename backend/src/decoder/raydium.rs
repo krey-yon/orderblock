@@ -19,7 +19,9 @@ const SELL_EXACT_OUT: [u8; 8] = [95, 200, 71, 34, 8, 9, 11, 166];
 const POOL_STATE: [u8; 8] = [247, 237, 227, 245, 215, 195, 222, 70];
 
 const AMM_V4_NON_SWAP_OPCODES: &[u8] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 18];
-const STABLE_NON_SWAP_OPCODES: &[u8] = &[4];
+// Verified against raydium-io/raydium-contract-instructions
+// lib/src/stable_instruction.rs plus fixture-verified Withdraw opcode 4.
+const STABLE_NON_SWAP_OPCODES: &[u8] = &[0, 3, 4, 10];
 
 // Verified against raydium-io/raydium-clmm programs/amm/src/lib.rs.
 const CLMM_NON_SWAP_DISCS: &[[u8; 8]] = &[
@@ -57,6 +59,36 @@ const CLMM_NON_SWAP_DISCS: &[[u8; 8]] = &[
     [205, 78, 116, 33, 92, 105, 26, 96],     // settle_limit_order
     [76, 124, 128, 15, 213, 87, 37, 250],    // close_limit_order
     [28, 189, 19, 40, 164, 176, 118, 17],    // collect_excess_lamports
+];
+
+// Verified against the archived Raydium LaunchLab IDL (raydium_launchpad.json,
+// 2026-12-07, superset of 2026-09-09).
+const LAUNCHLAB_NON_SWAP_DISCS: &[[u8; 8]] = &[
+    [26, 97, 138, 203, 132, 171, 141, 252],   // claim_creator_fee
+    [156, 39, 208, 135, 76, 237, 61, 72],     // claim_platform_fee
+    [117, 241, 198, 168, 248, 218, 80, 29],   // claim_platform_fee_from_vault
+    [49, 33, 104, 30, 189, 157, 79, 35],      // claim_vested_token
+    [82, 205, 36, 216, 16, 6, 240, 215],      // close_platform_allow_config
+    [194, 114, 82, 45, 136, 88, 169, 159],    // close_platform_curve_rule
+    [28, 189, 19, 40, 164, 176, 118, 17],     // collect_excess_lamports
+    [60, 173, 247, 103, 4, 93, 130, 48],      // collect_fee
+    [255, 186, 150, 223, 235, 118, 201, 186], // collect_migrate_fee
+    [201, 207, 243, 114, 75, 111, 47, 189],   // create_config
+    [69, 71, 168, 7, 214, 250, 107, 102],     // create_platform_allow_config
+    [176, 90, 196, 175, 253, 113, 220, 20],   // create_platform_config
+    [148, 71, 180, 136, 122, 144, 59, 21],    // create_platform_curve_rule
+    [146, 71, 173, 69, 98, 19, 15, 106],      // create_platform_vesting_account
+    [129, 178, 2, 13, 217, 172, 230, 218],    // create_vesting_account
+    [175, 175, 109, 31, 13, 152, 155, 237],   // initialize
+    [67, 153, 175, 39, 218, 16, 38, 32],      // initialize_v2
+    [37, 190, 126, 222, 44, 154, 171, 17],    // initialize_with_token_2022
+    [152, 164, 119, 240, 213, 235, 252, 21],  // migrate_fee_vault
+    [207, 82, 192, 145, 254, 207, 145, 223],  // migrate_to_amm
+    [136, 92, 200, 103, 28, 218, 144, 140],   // migrate_to_cpswap
+    [236, 77, 154, 138, 32, 145, 127, 219],   // remove_platform_curve_rule
+    [29, 158, 252, 191, 10, 83, 219, 99],     // update_config
+    [195, 60, 76, 129, 146, 45, 67, 143],     // update_platform_config
+    [90, 100, 206, 196, 54, 117, 120, 139],   // update_platform_curve_rule
 ];
 
 // Verified against raydium-io/raydium-cp-swap programs/cp-swap/src/lib.rs.
@@ -102,6 +134,11 @@ pub(crate) fn is_known_non_swap(program_id: &str, raw: &[u8]) -> bool {
             raw.len() >= 8
                 && <[u8; 8]>::try_from(&raw[0..8])
                     .is_ok_and(|disc| CPMM_NON_SWAP_DISCS.contains(&disc))
+        }
+        RAYDIUM_LAUNCHLAB => {
+            raw.len() >= 8
+                && <[u8; 8]>::try_from(&raw[0..8])
+                    .is_ok_and(|disc| LAUNCHLAB_NON_SWAP_DISCS.contains(&disc))
         }
         _ => false,
     }

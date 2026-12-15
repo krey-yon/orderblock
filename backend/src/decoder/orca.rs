@@ -14,6 +14,13 @@ const TWO_HOP_SWAP_V2: [u8; 8] = [186, 143, 209, 29, 254, 2, 194, 117];
 const TRADED: [u8; 8] = [225, 202, 73, 175, 147, 43, 160, 150];
 
 const LEGACY_NON_SWAP_OPCODES: &[u8] = &[0, 2, 3, 4, 5];
+// Verified against the Wavebreak program IDL: 64 one-byte instruction
+// discriminators 0x00..=0x3f, where 0x08..=0x0b are the four token swap variants.
+const WAVEBREAK_NON_SWAP_OPCODES: &[u8] = &[
+    0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+];
 
 // Verified against orca-so/whirlpools programs/whirlpool/src/lib.rs.
 const WHIRLPOOL_NON_SWAP_DISCS: &[[u8; 8]] = &[
@@ -88,6 +95,9 @@ pub(crate) fn is_known_non_swap(program_id: &str, raw: &[u8]) -> bool {
         venues::ORCA_SWAP_V1 | venues::ORCA_SWAP_V2 => raw
             .first()
             .is_some_and(|opcode| LEGACY_NON_SWAP_OPCODES.contains(opcode)),
+        venues::WAVEBREAK => raw
+            .first()
+            .is_some_and(|opcode| WAVEBREAK_NON_SWAP_OPCODES.contains(opcode)),
         venues::WHIRLPOOL | venues::WHIRLPOOL_IMMUTABLE => {
             raw.len() >= 8
                 && <[u8; 8]>::try_from(&raw[0..8])

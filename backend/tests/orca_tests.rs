@@ -1,7 +1,7 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use orderblock_backend::decoder::decode_trade_transaction;
 use orderblock_backend::decoder::dlmm::{RpcTransaction, SPL_TOKEN_PROGRAM_ID};
-use orderblock_backend::venues::{WHIRLPOOL, WHIRLPOOL_IMMUTABLE};
+use orderblock_backend::venues::{WAVEBREAK, WHIRLPOOL, WHIRLPOOL_IMMUTABLE};
 use serde_json::json;
 
 fn fixture(source: &str) -> RpcTransaction {
@@ -121,6 +121,47 @@ fn two_hop_swap_v2_retains_each_pool_execution() {
     assert_eq!(hops[0].raw_amount_out, 180);
     assert_eq!(hops[1].raw_amount_in, 180);
     assert_eq!(hops[1].token_x_mint, "mint-out");
+}
+
+fn synthetic_orca_tx(program: &str, raw: &[u8]) -> RpcTransaction {
+    serde_json::from_value(json!({
+        "slot": 78, "blockTime": 2345,
+        "transaction": {"signatures": ["orca-synthetic"], "message": {
+            "accountKeys": ["router-program", program, SPL_TOKEN_PROGRAM_ID],
+            "instructions": [{"programIdIndex": 0, "accounts": [], "data": "1", "stackHeight": 1}]
+        }},
+        "meta": {"innerInstructions": [{"index": 0, "instructions": [
+            {"programIdIndex": 1, "accounts": [2], "data": bs58::encode(raw).into_string(), "stackHeight": 2}
+        ]}]}
+    }))
+    .unwrap()
+}
+
+#[test]
+fn wavebreak_known_non_swap_opcodes_are_suppressed_and_unknowns_recorded() {
+    let wavebreak = fixture(include_str!("fixtures/orca_wavebreak.json"));
+    let decoded = decode_trade_transaction(&wavebreak.transaction.signatures[0], &wavebreak);
+    assert!(decoded.unknown_variants.is_empty());
+
+    for opcode in [0x00, 0x0c, 0x20, 0x3f] {
+        let tx = synthetic_orca_tx(WAVEBREAK, &[opcode, 0xaa, 0xbb]);
+        let out = decode_trade_transaction("orca-synthetic", &tx);
+        assert!(out.swaps.is_empty());
+        assert!(out.unknown_variants.is_empty(), "opcode {opcode:#x}");
+    }
+
+    let unknown = vec![0x40, 0xde, 0xad, 0xbe, 0xef, 0x01, 0x02, 0x03, 0x04, 0xaa];
+    let tx = synthetic_orca_tx(WAVEBREAK, &unknown);
+    let out = decode_trade_transaction("orca-synthetic", &tx);
+    assert!(out.swaps.is_empty());
+    assert_eq!(out.unknown_variants.len(), 1);
+    let record = &out.unknown_variants[0];
+    assert_eq!(record.signature, "orca-synthetic");
+    assert_eq!(record.instruction_path, "0.0");
+    assert_eq!(record.discriminator_hex, "40deadbeef010203");
+    assert_eq!(record.slot, 78);
+    assert_eq!(record.block_time, Some(2345));
+    assert_eq!(record.raw_b64, STANDARD.encode(&unknown));
 }
 
 #[test]

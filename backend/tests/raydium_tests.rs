@@ -1,7 +1,7 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use orderblock_backend::decoder::decode_trade_transaction;
 use orderblock_backend::decoder::dlmm::{DecodedSwapEvent, RpcTransaction, SPL_TOKEN_PROGRAM_ID};
-use orderblock_backend::venues::{RAYDIUM_CLMM, RAYDIUM_STABLE};
+use orderblock_backend::venues::{RAYDIUM_CLMM, RAYDIUM_LAUNCHLAB, RAYDIUM_STABLE};
 use serde_json::{Value, json};
 
 const WSOL: &str = "So11111111111111111111111111111111111111112";
@@ -230,6 +230,75 @@ fn synthetic_raydium_tx(program: &str, raw: &[u8]) -> RpcTransaction {
             {"programIdIndex": 1, "accounts": [2], "data": bs58::encode(raw).into_string(), "stackHeight": 2}
         ]}]}
     })).unwrap()
+}
+
+#[test]
+fn launchlab_known_non_swap_discriminators_are_suppressed_and_unknowns_recorded() {
+    let fixture =
+        serde_json::from_str::<RpcTransaction>(include_str!("fixtures/raydium_launchlab.json"))
+            .unwrap();
+    let decoded = decode_trade_transaction(&fixture.transaction.signatures[0], &fixture);
+    assert!(!decoded.swaps.is_empty());
+    assert!(decoded.unknown_variants.is_empty());
+
+    for disc in [
+        [26, 97, 138, 203, 132, 171, 141, 252],  // claim_creator_fee
+        [67, 153, 175, 39, 218, 16, 38, 32],     // initialize_v2
+        [152, 164, 119, 240, 213, 235, 252, 21], // migrate_fee_vault
+        [236, 77, 154, 138, 32, 145, 127, 219],  // remove_platform_curve_rule
+    ] {
+        let mut raw = disc.to_vec();
+        raw.extend_from_slice(&[0xaa, 0xbb]);
+        let tx = synthetic_raydium_tx(RAYDIUM_LAUNCHLAB, &raw);
+        let out = decode_trade_transaction("raydium-synthetic", &tx);
+        assert!(out.swaps.is_empty());
+        assert!(out.unknown_variants.is_empty());
+    }
+
+    let unknown = vec![0xca, 0xfe, 0xba, 0xbe, 0x10, 0x1b, 0x40, 0x99, 0x01];
+    let tx = synthetic_raydium_tx(RAYDIUM_LAUNCHLAB, &unknown);
+    let out = decode_trade_transaction("raydium-synthetic", &tx);
+    assert!(out.swaps.is_empty());
+    assert_eq!(out.unknown_variants.len(), 1);
+    let record = &out.unknown_variants[0];
+    assert_eq!(record.signature, "raydium-synthetic");
+    assert_eq!(record.instruction_path, "0.0");
+    assert_eq!(record.discriminator_hex, "cafebabe101b4099");
+    assert_eq!(record.slot, 88);
+    assert_eq!(record.block_time, Some(4321));
+    assert_eq!(record.raw_b64, STANDARD.encode(&unknown));
+}
+
+#[test]
+fn stable_known_non_swap_opcodes_are_suppressed_and_unknowns_recorded() {
+    for source in [
+        include_str!("fixtures/raydium_stable_swap.json"),
+        include_str!("fixtures/raydium_stable_withdraw.json"),
+    ] {
+        let tx: RpcTransaction = serde_json::from_str(source).unwrap();
+        let out = decode_trade_transaction(&tx.transaction.signatures[0], &tx);
+        assert!(out.unknown_variants.is_empty());
+    }
+
+    for opcode in [0u8, 3, 4, 10] {
+        let tx = synthetic_raydium_tx(RAYDIUM_STABLE, &[opcode, 0, 0, 0, 0]);
+        let out = decode_trade_transaction("raydium-synthetic", &tx);
+        assert!(out.swaps.is_empty());
+        assert!(out.unknown_variants.is_empty(), "opcode {opcode}");
+    }
+
+    let unknown = vec![0xfe, 0xed, 0xfa, 0xce, 0x01, 0x02, 0x03, 0x04, 0x05];
+    let tx = synthetic_raydium_tx(RAYDIUM_STABLE, &unknown);
+    let out = decode_trade_transaction("raydium-synthetic", &tx);
+    assert!(out.swaps.is_empty());
+    assert_eq!(out.unknown_variants.len(), 1);
+    let record = &out.unknown_variants[0];
+    assert_eq!(record.signature, "raydium-synthetic");
+    assert_eq!(record.instruction_path, "0.0");
+    assert_eq!(record.discriminator_hex, "feedface01020304");
+    assert_eq!(record.slot, 88);
+    assert_eq!(record.block_time, Some(4321));
+    assert_eq!(record.raw_b64, STANDARD.encode(&unknown));
 }
 
 #[test]

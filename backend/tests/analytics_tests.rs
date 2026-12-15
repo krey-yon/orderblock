@@ -94,39 +94,195 @@ fn rolling_boundaries_breadth_routed_volume_and_stale_baselines() {
     let tok_new = "TokNew11111111111111111111111111111111111111";
     let tok_low_liq = "TokLow11111111111111111111111111111111111111";
 
-    engine.pools.insert("PoolUp".into(), make_pool("PoolUp", tok_up, USDC_MINT, Some(50_000.0)));
-    engine.pools.insert("PoolDn".into(), make_pool("PoolDn", tok_dn, USDC_MINT, Some(50_000.0)));
-    engine.pools.insert("PoolNew".into(), make_pool("PoolNew", tok_new, USDC_MINT, Some(50_000.0)));
-    engine.pools.insert("PoolLow".into(), make_pool("PoolLow", tok_low_liq, USDC_MINT, Some(100.0)));
-    engine.pools.insert("PoolQuote".into(), make_pool("PoolQuote", WSOL_MINT, USDC_MINT, Some(500_000.0)));
+    engine.pools.insert(
+        "PoolUp".into(),
+        make_pool("PoolUp", tok_up, USDC_MINT, Some(50_000.0)),
+    );
+    engine.pools.insert(
+        "PoolDn".into(),
+        make_pool("PoolDn", tok_dn, USDC_MINT, Some(50_000.0)),
+    );
+    engine.pools.insert(
+        "PoolNew".into(),
+        make_pool("PoolNew", tok_new, USDC_MINT, Some(50_000.0)),
+    );
+    engine.pools.insert(
+        "PoolLow".into(),
+        make_pool("PoolLow", tok_low_liq, USDC_MINT, Some(100.0)),
+    );
+    engine.pools.insert(
+        "PoolQuote".into(),
+        make_pool("PoolQuote", WSOL_MINT, USDC_MINT, Some(500_000.0)),
+    );
 
-    engine.mints.insert(tok_up.into(), make_mint(tok_up, "TUP", Some(50_000.0)));
-    engine.mints.insert(tok_dn.into(), make_mint(tok_dn, "TDN", Some(50_000.0)));
-    engine.mints.insert(tok_new.into(), make_mint(tok_new, "TNEW", Some(50_000.0)));
-    engine.mints.insert(tok_low_liq.into(), make_mint(tok_low_liq, "TLOW", Some(100.0)));
+    engine
+        .mints
+        .insert(tok_up.into(), make_mint(tok_up, "TUP", Some(50_000.0)));
+    engine
+        .mints
+        .insert(tok_dn.into(), make_mint(tok_dn, "TDN", Some(50_000.0)));
+    engine
+        .mints
+        .insert(tok_new.into(), make_mint(tok_new, "TNEW", Some(50_000.0)));
+    engine.mints.insert(
+        tok_low_liq.into(),
+        make_mint(tok_low_liq, "TLOW", Some(100.0)),
+    );
 
     // 1h cutoff is t_now - 3600. Swap at exact cutoff must be excluded from (T - 3600, T],
     // while acting as valid pre-cutoff baseline!
-    engine.ingest_swap(make_swap("s0", "0", t_now - 3600, "PoolUp", USDC_MINT, tok_up, 100_000_000, 100_000_000, Some(100.0), Some(USDC_MINT))); // $1.00 at exact cutoff
-    engine.ingest_swap(make_swap("s1", "0", t_now - 100, "PoolUp", USDC_MINT, tok_up, 150_000_000, 100_000_000, Some(150.0), Some(USDC_MINT))); // $1.50 (+50%)
-    engine.ingest_swap(make_swap("s2", "0", t_now - 50, "PoolUp", tok_up, USDC_MINT, 50_000_000, 75_000_000, Some(75.0), Some(USDC_MINT))); // $1.50 sell
+    engine.ingest_swap(make_swap(
+        "s0",
+        "0",
+        t_now - 3600,
+        "PoolUp",
+        USDC_MINT,
+        tok_up,
+        100_000_000,
+        100_000_000,
+        Some(100.0),
+        Some(USDC_MINT),
+    )); // $1.00 at exact cutoff
+    engine.ingest_swap(make_swap(
+        "s1",
+        "0",
+        t_now - 100,
+        "PoolUp",
+        USDC_MINT,
+        tok_up,
+        150_000_000,
+        100_000_000,
+        Some(150.0),
+        Some(USDC_MINT),
+    )); // $1.50 (+50%)
+    engine.ingest_swap(make_swap(
+        "s2",
+        "0",
+        t_now - 50,
+        "PoolUp",
+        tok_up,
+        USDC_MINT,
+        50_000_000,
+        75_000_000,
+        Some(75.0),
+        Some(USDC_MINT),
+    )); // $1.50 sell
 
     // tok_dn: baseline $2.00 before cutoff, now $1.60 (-20%).
-    engine.ingest_swap(make_swap("s3", "0", t_now - 3700, "PoolDn", USDC_MINT, tok_dn, 200_000_000, 100_000_000, Some(200.0), Some(USDC_MINT)));
-    engine.ingest_swap(make_swap("s4", "0", t_now - 90, "PoolDn", tok_dn, USDC_MINT, 100_000_000, 160_000_000, Some(160.0), Some(USDC_MINT)));
-    engine.ingest_swap(make_swap("s5", "0", t_now - 40, "PoolDn", tok_dn, USDC_MINT, 50_000_000, 80_000_000, Some(80.0), Some(USDC_MINT)));
+    engine.ingest_swap(make_swap(
+        "s3",
+        "0",
+        t_now - 3700,
+        "PoolDn",
+        USDC_MINT,
+        tok_dn,
+        200_000_000,
+        100_000_000,
+        Some(200.0),
+        Some(USDC_MINT),
+    ));
+    engine.ingest_swap(make_swap(
+        "s4",
+        "0",
+        t_now - 90,
+        "PoolDn",
+        tok_dn,
+        USDC_MINT,
+        100_000_000,
+        160_000_000,
+        Some(160.0),
+        Some(USDC_MINT),
+    ));
+    engine.ingest_swap(make_swap(
+        "s5",
+        "0",
+        t_now - 40,
+        "PoolDn",
+        tok_dn,
+        USDC_MINT,
+        50_000_000,
+        80_000_000,
+        Some(80.0),
+        Some(USDC_MINT),
+    ));
 
     // tok_new: launched inside 1h window -> return_pct must be None (unavailable).
-    engine.ingest_swap(make_swap("s6", "0", t_now - 500, "PoolNew", USDC_MINT, tok_new, 50_000_000, 50_000_000, Some(50.0), Some(USDC_MINT)));
-    engine.ingest_swap(make_swap("s7", "0", t_now - 100, "PoolNew", USDC_MINT, tok_new, 60_000_000, 50_000_000, Some(60.0), Some(USDC_MINT)));
+    engine.ingest_swap(make_swap(
+        "s6",
+        "0",
+        t_now - 500,
+        "PoolNew",
+        USDC_MINT,
+        tok_new,
+        50_000_000,
+        50_000_000,
+        Some(50.0),
+        Some(USDC_MINT),
+    ));
+    engine.ingest_swap(make_swap(
+        "s7",
+        "0",
+        t_now - 100,
+        "PoolNew",
+        USDC_MINT,
+        tok_new,
+        60_000_000,
+        50_000_000,
+        Some(60.0),
+        Some(USDC_MINT),
+    ));
 
     // tok_low_liq: below $5k liquidity threshold -> excluded from breadth, unpriced swap still counted.
-    engine.ingest_swap(make_swap("s8", "0", t_now - 80, "PoolLow", USDC_MINT, tok_low_liq, 10_000_000, 10_000_000, None, None));
-    engine.ingest_swap(make_swap("s9", "0", t_now - 70, "PoolLow", USDC_MINT, tok_low_liq, 10_000_000, 10_000_000, Some(10.0), Some(USDC_MINT)));
+    engine.ingest_swap(make_swap(
+        "s8",
+        "0",
+        t_now - 80,
+        "PoolLow",
+        USDC_MINT,
+        tok_low_liq,
+        10_000_000,
+        10_000_000,
+        None,
+        None,
+    ));
+    engine.ingest_swap(make_swap(
+        "s9",
+        "0",
+        t_now - 70,
+        "PoolLow",
+        USDC_MINT,
+        tok_low_liq,
+        10_000_000,
+        10_000_000,
+        Some(10.0),
+        Some(USDC_MINT),
+    ));
 
     // Routed multi-leg transaction (2 legs in one signature) + quote/quote swap (USDC -> SOL).
-    engine.ingest_swap(make_swap("s_routed", "0.0", t_now - 20, "PoolQuote", USDC_MINT, WSOL_MINT, 100_000_000, 2_000_000_000, Some(100.0), Some(USDC_MINT)));
-    engine.ingest_swap(make_swap("s_routed", "0.2", t_now - 20, "PoolUp", WSOL_MINT, tok_up, 2_000_000_000, 66_666_666, Some(100.0), Some(WSOL_MINT)));
+    engine.ingest_swap(make_swap(
+        "s_routed",
+        "0.0",
+        t_now - 20,
+        "PoolQuote",
+        USDC_MINT,
+        WSOL_MINT,
+        100_000_000,
+        2_000_000_000,
+        Some(100.0),
+        Some(USDC_MINT),
+    ));
+    engine.ingest_swap(make_swap(
+        "s_routed",
+        "0.2",
+        t_now - 20,
+        "PoolUp",
+        WSOL_MINT,
+        tok_up,
+        2_000_000_000,
+        66_666_666,
+        Some(100.0),
+        Some(WSOL_MINT),
+    ));
 
     let snap_1h = engine.build_snapshot(TimeWindow::H1, RankingMode::Gainers, "sub-1", None);
 
@@ -174,16 +330,61 @@ fn all_four_windows_stale_baseline_inactive_and_replay_benchmark() {
 
     let tok_inactive = "TokInact111111111111111111111111111111111111";
     let tok_stale = "TokStale111111111111111111111111111111111111";
-    engine.pools.insert("PoolInact".into(), make_pool("PoolInact", tok_inactive, USDC_MINT, Some(20_000.0)));
-    engine.pools.insert("PoolStale".into(), make_pool("PoolStale", tok_stale, USDC_MINT, Some(20_000.0)));
-    engine.mints.insert(tok_inactive.into(), make_mint(tok_inactive, "TINA", Some(20_000.0)));
-    engine.mints.insert(tok_stale.into(), make_mint(tok_stale, "TSTL", Some(20_000.0)));
+    engine.pools.insert(
+        "PoolInact".into(),
+        make_pool("PoolInact", tok_inactive, USDC_MINT, Some(20_000.0)),
+    );
+    engine.pools.insert(
+        "PoolStale".into(),
+        make_pool("PoolStale", tok_stale, USDC_MINT, Some(20_000.0)),
+    );
+    engine.mints.insert(
+        tok_inactive.into(),
+        make_mint(tok_inactive, "TINA", Some(20_000.0)),
+    );
+    engine.mints.insert(
+        tok_stale.into(),
+        make_mint(tok_stale, "TSTL", Some(20_000.0)),
+    );
 
     // tok_inactive: traded 20m ago (in 1h & 6h, absent in 5m & 15m)
-    engine.ingest_swap(make_swap("in1", "0", t_now - 1200, "PoolInact", USDC_MINT, tok_inactive, 100_000_000, 100_000_000, Some(100.0), Some(USDC_MINT)));
+    engine.ingest_swap(make_swap(
+        "in1",
+        "0",
+        t_now - 1200,
+        "PoolInact",
+        USDC_MINT,
+        tok_inactive,
+        100_000_000,
+        100_000_000,
+        Some(100.0),
+        Some(USDC_MINT),
+    ));
     // tok_stale: baseline 4h before 15m cutoff (way beyond 1800s freshness limit), latest 100s ago -> return_pct None
-    engine.ingest_swap(make_swap("st1", "0", t_now - 15_000, "PoolStale", USDC_MINT, tok_stale, 100_000_000, 100_000_000, Some(100.0), Some(USDC_MINT)));
-    engine.ingest_swap(make_swap("st2", "0", t_now - 100, "PoolStale", USDC_MINT, tok_stale, 120_000_000, 100_000_000, Some(120.0), Some(USDC_MINT)));
+    engine.ingest_swap(make_swap(
+        "st1",
+        "0",
+        t_now - 15_000,
+        "PoolStale",
+        USDC_MINT,
+        tok_stale,
+        100_000_000,
+        100_000_000,
+        Some(100.0),
+        Some(USDC_MINT),
+    ));
+    engine.ingest_swap(make_swap(
+        "st2",
+        "0",
+        t_now - 100,
+        "PoolStale",
+        USDC_MINT,
+        tok_stale,
+        120_000_000,
+        100_000_000,
+        Some(120.0),
+        Some(USDC_MINT),
+    ));
 
     let s5 = engine.build_snapshot(TimeWindow::M5, RankingMode::Gainers, "w5", None);
     let s15 = engine.build_snapshot(TimeWindow::M15, RankingMode::Gainers, "w15", None);

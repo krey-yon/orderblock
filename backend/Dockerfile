@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1.90-slim AS builder
+FROM rust:1.92-slim AS builder
 WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential pkg-config \
@@ -22,5 +22,7 @@ ENV HOST=0.0.0.0 \
     PORT=3000 \
     DATABASE_URL=sqlite://data/orderblock.db?mode=rwc
 RUN mkdir -p /app/data
+VOLUME ["/app/data"]
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD curl -sf http://127.0.0.1:3000/health || exit 1
 CMD ["orderblock-backend"]

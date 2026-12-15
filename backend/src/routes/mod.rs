@@ -1,3 +1,4 @@
+pub mod global;
 pub mod health;
 pub mod proxy;
 pub mod snapshot;
@@ -28,8 +29,11 @@ pub fn build_router(state: AppState, cors_origin: &str) -> Router {
 
     let router = Router::new()
         .route("/health", get(health::health_check))
+        .route("/ready", get(health::readiness_check))
         .route("/ws", get(ws::ws_handler))
+        .route("/api/v1/admin/summary", get(health::admin_summary))
         .route("/api/v1/snapshot", get(snapshot::get_rest_snapshot))
+        .route("/api/v1/global", get(global::get_global))
         .route("/api/v1/markets", get(snapshot::get_markets))
         .with_state(state);
 

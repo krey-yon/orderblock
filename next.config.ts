@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
         source: "/health",
         destination: `${backendInternalUrl}/health`,
       },
+      {
+        source: "/ready",
+        destination: `${backendInternalUrl}/ready`,
+      },
     ];
   },
   turbopack: {

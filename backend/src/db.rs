@@ -255,6 +255,125 @@ pub async fn upsert_pools_batch(
     Ok(())
 }
 
+pub async fn upsert_catalog_pools_batch(
+    pool: &SqlitePool,
+    rows: &[(String, String, String, String)],
+    source: &str,
+    now_secs: i64,
+) -> Result<(), sqlx::Error> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await?;
+    for (pool_pubkey, venue, token_x_mint, token_y_mint) in rows {
+        sqlx::query(
+            r#"
+            INSERT OR IGNORE INTO pools (
+                pool_pubkey, venue, token_x_mint, token_y_mint, reserve_x, reserve_y,
+                bin_step, active_id, pair_type, token_x_program_flag, token_y_program_flag,
+                liquidity_usd, source, updated_at
+            )
+            VALUES (?1, ?2, ?3, ?4, '', '', 0, 0, 0, 0, 0, NULL, ?5, ?6)
+            "#,
+        )
+        .bind(pool_pubkey)
+        .bind(venue)
+        .bind(token_x_mint)
+        .bind(token_y_mint)
+        .bind(source)
+        .bind(now_secs)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn upsert_decoded_pools_batch(
+    pool: &SqlitePool,
+    rows: &[(String, String, DecodedLbPair)],
+    source: &str,
+    now_secs: i64,
+) -> Result<(), sqlx::Error> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await?;
+    for (pool_pubkey, venue, decoded) in rows {
+        sqlx::query(
+            r#"
+            INSERT INTO pools (
+                pool_pubkey, venue, token_x_mint, token_y_mint, reserve_x, reserve_y,
+                bin_step, active_id, pair_type, token_x_program_flag, token_y_program_flag,
+                liquidity_usd, source, updated_at
+            )
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, ?12, ?13)
+            ON CONFLICT(pool_pubkey) DO UPDATE SET
+                venue = excluded.venue,
+                token_x_mint = excluded.token_x_mint,
+                token_y_mint = excluded.token_y_mint,
+                reserve_x = excluded.reserve_x,
+                reserve_y = excluded.reserve_y,
+                bin_step = excluded.bin_step,
+                active_id = excluded.active_id,
+                pair_type = excluded.pair_type,
+                token_x_program_flag = excluded.token_x_program_flag,
+                token_y_program_flag = excluded.token_y_program_flag,
+                source = CASE WHEN pools.source = 'program_scan' THEN pools.source ELSE excluded.source END,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(pool_pubkey)
+        .bind(venue)
+        .bind(&decoded.token_x_mint)
+        .bind(&decoded.token_y_mint)
+        .bind(&decoded.reserve_x)
+        .bind(&decoded.reserve_y)
+        .bind(i64::from(decoded.bin_step))
+        .bind(i64::from(decoded.active_id))
+        .bind(i64::from(decoded.pair_type))
+        .bind(i64::from(decoded.token_x_program_flag))
+        .bind(i64::from(decoded.token_y_program_flag))
+        .bind(source)
+        .bind(now_secs)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn upsert_mint_decimals_batch(
+    pool: &SqlitePool,
+    rows: &[(String, u8, String)],
+) -> Result<(), sqlx::Error> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await?;
+    for (mint_pubkey, decimals, token_program) in rows {
+        sqlx::query(
+            r#"
+            INSERT INTO mints (mint_pubkey, decimals, token_program)
+            VALUES (?1, ?2, ?3)
+            ON CONFLICT(mint_pubkey) DO UPDATE SET
+                decimals = excluded.decimals,
+                token_program = CASE
+                    WHEN mints.token_program = 'unknown' THEN excluded.token_program
+                    ELSE mints.token_program
+                END
+            "#,
+        )
+        .bind(mint_pubkey)
+        .bind(i64::from(*decimals))
+        .bind(token_program)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 pub async fn upsert_mint_decimals(
     pool: &SqlitePool,
     mint_pubkey: &str,
@@ -497,6 +616,7 @@ pub async fn commit_block_swaps(
     pool: &SqlitePool,
     scope: &str,
     block: MarketBlock,
+    complete: bool,
     swaps: &[SwapRow],
     unknown_variants: &[UnknownVariantRecord],
     now_secs: i64,
@@ -514,20 +634,31 @@ pub async fn commit_block_swaps(
         insert_unknown_variant_row(&mut tx, unk, now_secs).await?;
     }
 
-    sqlx::query("INSERT OR IGNORE INTO market_blocks (scope, slot, parent_slot, block_time) VALUES (?1, ?2, ?3, ?4)")
+    let mut resolved_gap = false;
+    if complete {
+        let gap_del = sqlx::query("DELETE FROM slot_gaps WHERE scope = ?1 AND slot = ?2")
+            .bind(scope)
+            .bind(block.slot)
+            .execute(&mut *tx)
+            .await?;
+        resolved_gap = gap_del.rows_affected() > 0;
+        sqlx::query("INSERT OR IGNORE INTO market_blocks (scope, slot, parent_slot, block_time) VALUES (?1, ?2, ?3, ?4)")
         .bind(scope)
         .bind(block.slot)
         .bind(block.parent_slot)
         .bind(block.block_time)
         .execute(&mut *tx)
         .await?;
-
+    }
     sqlx::query("DELETE FROM pending_signatures WHERE slot = ?1")
         .bind(block.slot)
         .execute(&mut *tx)
         .await?;
 
     tx.commit().await?;
+    if resolved_gap {
+        crate::ingest::metrics::inc_gap_resolved();
+    }
     Ok(inserted)
 }
 
@@ -659,10 +790,7 @@ pub async fn load_checkpoint(
     }))
 }
 
-pub async fn save_checkpoint(
-    pool: &SqlitePool,
-    cp: &IngestCheckpoint,
-) -> Result<(), sqlx::Error> {
+pub async fn save_checkpoint(pool: &SqlitePool, cp: &IngestCheckpoint) -> Result<(), sqlx::Error> {
     sqlx::query(
         r#"
         INSERT INTO ingest_checkpoints (
@@ -674,13 +802,9 @@ pub async fn save_checkpoint(
             last_covered_slot = excluded.last_covered_slot,
             last_covered_block_time = excluded.last_covered_block_time,
             last_covered_signature = COALESCE(excluded.last_covered_signature, ingest_checkpoints.last_covered_signature),
-            coverage_start_time = CASE
-                WHEN ingest_checkpoints.coverage_start_time = 0 THEN excluded.coverage_start_time
-                WHEN excluded.coverage_start_time > 0 AND excluded.coverage_start_time < ingest_checkpoints.coverage_start_time THEN excluded.coverage_start_time
-                ELSE ingest_checkpoints.coverage_start_time
-            END,
+            coverage_start_time = excluded.coverage_start_time,
             backfill_cursor_signature = COALESCE(excluded.backfill_cursor_signature, ingest_checkpoints.backfill_cursor_signature),
-            backfill_complete = MAX(ingest_checkpoints.backfill_complete, excluded.backfill_complete),
+            backfill_complete = excluded.backfill_complete,
             updated_at = excluded.updated_at
         "#,
     )
@@ -843,4 +967,389 @@ pub async fn load_quote_history_since(
             )
         })
         .collect())
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PruneStats {
+    pub swaps_deleted: u64,
+    pub quotes_deleted: u64,
+    pub unknown_variants_deleted: u64,
+    pub market_blocks_deleted: u64,
+    pub slot_gaps_deleted: u64,
+}
+
+impl PruneStats {
+    pub fn total_deleted(self) -> u64 {
+        self.swaps_deleted
+            + self.quotes_deleted
+            + self.unknown_variants_deleted
+            + self.market_blocks_deleted
+            + self.slot_gaps_deleted
+    }
+}
+
+/// Prune expired historical records in bounded batches so SQLite write locks stay brief.
+pub async fn prune_old_records(
+    pool: &SqlitePool,
+    retain_since: i64,
+    scope: &str,
+    min_slot: u64,
+    max_batch: i64,
+) -> Result<PruneStats, sqlx::Error> {
+    let limit = max_batch.max(1);
+
+    let swaps_deleted = sqlx::query(
+        "DELETE FROM swaps WHERE id IN (SELECT id FROM swaps WHERE block_time < ?1 LIMIT ?2)",
+    )
+    .bind(retain_since)
+    .bind(limit)
+    .execute(pool)
+    .await?
+    .rows_affected();
+
+    let quotes_deleted = sqlx::query(
+        "DELETE FROM quote_history WHERE rowid IN (SELECT rowid FROM quote_history WHERE ts_secs < ?1 LIMIT ?2)",
+    )
+    .bind(retain_since)
+    .bind(limit)
+    .execute(pool)
+    .await?
+    .rows_affected();
+
+    let unknown_variants_deleted = sqlx::query(
+        "DELETE FROM unknown_variants WHERE rowid IN (SELECT rowid FROM unknown_variants WHERE seen_at < ?1 LIMIT ?2)",
+    )
+    .bind(retain_since)
+    .bind(limit)
+    .execute(pool)
+    .await?
+    .rows_affected();
+
+    let market_blocks_deleted = sqlx::query("DELETE FROM market_blocks WHERE block_time < ?1")
+        .bind(retain_since)
+        .execute(pool)
+        .await?
+        .rows_affected();
+
+    let slot_gaps_deleted = sqlx::query("DELETE FROM slot_gaps WHERE scope = ?1 AND slot < ?2")
+        .bind(scope)
+        .bind(min_slot as i64)
+        .execute(pool)
+        .await?
+        .rows_affected();
+
+    Ok(PruneStats {
+        swaps_deleted,
+        quotes_deleted,
+        unknown_variants_deleted,
+        market_blocks_deleted,
+        slot_gaps_deleted,
+    })
+}
+
+/// Ask SQLite to checkpoint the WAL without blocking active readers/writers.
+pub async fn checkpoint_wal(pool: &SqlitePool) {
+    let _ = sqlx::query("PRAGMA wal_checkpoint(PASSIVE);")
+        .execute(pool)
+        .await;
+}
+
+/// Create a consistent online snapshot of the SQLite database using `VACUUM INTO`.
+pub async fn backup_database(pool: &SqlitePool, dest_path: &Path) -> Result<(), sqlx::Error> {
+    if let Some(parent) = dest_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(sqlx::Error::Io)?;
+    }
+    if dest_path.exists() {
+        std::fs::remove_file(dest_path).map_err(sqlx::Error::Io)?;
+    }
+    let path_str = dest_path.to_str().ok_or_else(|| {
+        sqlx::Error::Configuration("backup destination path must be valid UTF-8".into())
+    })?;
+    sqlx::query("VACUUM INTO ?1")
+        .bind(path_str)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Return total on-disk bytes for a file-backed SQLite database (main + WAL + SHM).
+pub fn database_size_bytes(database_url: &str) -> Option<u64> {
+    let raw_path = database_url.strip_prefix("sqlite://")?;
+    let path_part = raw_path.split('?').next().unwrap_or(raw_path);
+    if path_part.is_empty() || path_part == ":memory:" {
+        return None;
+    }
+    let main_len = std::fs::metadata(path_part).ok()?.len();
+    let wal_len = std::fs::metadata(format!("{path_part}-wal"))
+        .map(|m| m.len())
+        .unwrap_or(0);
+    let shm_len = std::fs::metadata(format!("{path_part}-shm"))
+        .map(|m| m.len())
+        .unwrap_or(0);
+    Some(main_len + wal_len + shm_len)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ingest::gaps;
+
+    fn sample_swap(sig: &str, slot: i64, block_time: i64) -> SwapRow {
+        SwapRow {
+            cluster: "mainnet-beta".to_string(),
+            signature: sig.to_string(),
+            instruction_path: "0".to_string(),
+            event_ordinal: 0,
+            slot,
+            tx_index: Some(0),
+            block_time,
+            pool_pubkey: "pool1".to_string(),
+            venue: "dlmm".to_string(),
+            trader_wallet: Some("wallet1".to_string()),
+            variant: "swap".to_string(),
+            swap_for_y: true,
+            mint_in: "mintA".to_string(),
+            mint_out: "mintB".to_string(),
+            raw_amount_in: "100".to_string(),
+            raw_amount_out: "200".to_string(),
+            decimals_in: 6,
+            decimals_out: 6,
+            quote_mint: Some("mintB".to_string()),
+            usd_amount: Some(10.0),
+            quote_price_usd: Some(1.0),
+            quote_source: Some("spot".to_string()),
+            quote_age_secs: Some(0),
+            is_priced: true,
+            fee_raw: "1".to_string(),
+            protocol_fee_raw: "0".to_string(),
+            fee_bps: "10".to_string(),
+            created_at: block_time,
+        }
+    }
+
+    #[tokio::test]
+    async fn prune_old_records_removes_expired_swaps_quotes_and_gaps_in_batches() {
+        let pool = init_db("sqlite::memory:").await.unwrap();
+        let now = 1_700_000_000i64;
+
+        let old_block = MarketBlock {
+            slot: 90,
+            parent_slot: 89,
+            block_time: now - 10_000,
+        };
+        let fresh_block = MarketBlock {
+            slot: 110,
+            parent_slot: 109,
+            block_time: now - 100,
+        };
+        commit_block_swaps(
+            &pool,
+            "scope",
+            old_block,
+            true,
+            &[
+                sample_swap("sig-old-1", 90, now - 10_000),
+                sample_swap("sig-old-2", 90, now - 9_999),
+            ],
+            &[],
+            now,
+        )
+        .await
+        .unwrap();
+        commit_block_swaps(
+            &pool,
+            "scope",
+            fresh_block,
+            true,
+            &[sample_swap("sig-fresh", 110, now - 100)],
+            &[],
+            now,
+        )
+        .await
+        .unwrap();
+
+        sqlx::query("INSERT INTO quote_history (mint_pubkey, ts_secs, price_usd, source) VALUES ('SOL', ?1, 100.0, 'cg'), ('SOL', ?2, 105.0, 'cg')")
+            .bind(now - 10_000)
+            .bind(now - 100)
+            .execute(&pool)
+            .await
+            .unwrap();
+        gaps::record(&pool, "scope", 50).await.unwrap();
+        gaps::record(&pool, "scope", 105).await.unwrap();
+
+        let stats = prune_old_records(&pool, now - 1_000, "scope", 100, 10)
+            .await
+            .unwrap();
+        assert_eq!(stats.swaps_deleted, 2);
+        assert_eq!(stats.quotes_deleted, 1);
+        assert_eq!(stats.market_blocks_deleted, 1);
+        assert_eq!(stats.slot_gaps_deleted, 1);
+
+        let remaining_swaps = load_swaps_since(&pool, 0).await.unwrap();
+        assert_eq!(remaining_swaps.len(), 1);
+        assert_eq!(remaining_swaps[0].signature, "sig-fresh");
+        assert_eq!(gaps::count(&pool, "scope", 0).await.unwrap(), 1);
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn backup_database_and_restore_preserves_checkpoints_gaps_and_swaps() {
+        let dir = std::env::temp_dir().join(format!(
+            "orderblock_backup_test_{}_{}",
+            std::process::id(),
+            chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src_path = dir.join("live.db");
+        let backup_path = dir.join("backup.db");
+        let src_url = format!("sqlite://{}?mode=rwc", src_path.display());
+
+        let pool = init_db(&src_url).await.unwrap();
+        let now = 1_700_000_000i64;
+        let block = MarketBlock {
+            slot: 200,
+            parent_slot: 199,
+            block_time: now,
+        };
+        commit_block_swaps(
+            &pool,
+            "mainnet-beta",
+            block,
+            true,
+            &[sample_swap("sig-live-1", 200, now)],
+            &[],
+            now,
+        )
+        .await
+        .unwrap();
+        gaps::record(&pool, "mainnet-beta", 201).await.unwrap();
+        save_checkpoint(
+            &pool,
+            &IngestCheckpoint {
+                id: "mainnet-beta".to_string(),
+                last_covered_slot: 200,
+                last_covered_block_time: now,
+                last_covered_signature: None,
+                coverage_start_time: now - 300,
+                backfill_cursor_signature: None,
+                backfill_complete: false,
+                updated_at: now,
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(database_size_bytes(&src_url).is_some_and(|s| s > 0));
+        backup_database(&pool, &backup_path).await.unwrap();
+        pool.close().await;
+
+        let backup_url = format!("sqlite://{}?mode=rw", backup_path.display());
+        let restored = init_db(&backup_url).await.unwrap();
+        assert_eq!(load_swaps_since(&restored, 0).await.unwrap().len(), 1);
+        assert_eq!(gaps::count(&restored, "mainnet-beta", 0).await.unwrap(), 1);
+        let cp = load_checkpoint(&restored, "mainnet-beta")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(cp.last_covered_slot, 200);
+        assert_eq!(cp.coverage_start_time, now - 300);
+        restored.close().await;
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn batch_pool_and_mint_upserts_preserve_higher_priority_sources() {
+        let pool = init_db("sqlite::memory:").await.unwrap();
+        let now = 1_700_000_000i64;
+
+        upsert_mint_decimals_batch(
+            &pool,
+            &[
+                ("MintUnknown".to_string(), 6, "unknown".to_string()),
+                ("MintSpl".to_string(), 9, "spl-token".to_string()),
+            ],
+        )
+        .await
+        .unwrap();
+        upsert_mint_decimals_batch(
+            &pool,
+            &[("MintUnknown".to_string(), 6, "token-2022".to_string())],
+        )
+        .await
+        .unwrap();
+
+        let mints = load_all_mints(&pool).await.unwrap();
+        let m_unk = mints
+            .iter()
+            .find(|m| m.mint_pubkey == "MintUnknown")
+            .unwrap();
+        assert_eq!(m_unk.token_program, "token-2022");
+        assert_eq!(mints.len(), 2);
+
+        // Seed swap_fallback pools, then verify upgrade -> on_demand and non-clobbering by swap_fallback.
+        upsert_catalog_pools_batch(
+            &pool,
+            &[(
+                "PoolUpgrade".to_string(),
+                "dlmm".to_string(),
+                "MintX".to_string(),
+                "MintY".to_string(),
+            )],
+            "swap_fallback",
+            now,
+        )
+        .await
+        .unwrap();
+
+        let decoded = DecodedLbPair {
+            token_x_mint: "MintX".to_string(),
+            token_y_mint: "MintY".to_string(),
+            reserve_x: "ResX".to_string(),
+            reserve_y: "ResY".to_string(),
+            bin_step: 25,
+            active_id: -42,
+            pair_type: 1,
+            token_x_program_flag: 0,
+            token_y_program_flag: 1,
+        };
+        upsert_decoded_pools_batch(
+            &pool,
+            &[("PoolUpgrade".to_string(), "dlmm".to_string(), decoded)],
+            "on_demand",
+            now + 10,
+        )
+        .await
+        .unwrap();
+
+        // Trying to insert swap_fallback again must not overwrite on_demand reserves/bin_step/active_id.
+        upsert_catalog_pools_batch(
+            &pool,
+            &[(
+                "PoolUpgrade".to_string(),
+                "dlmm".to_string(),
+                "WrongX".to_string(),
+                "WrongY".to_string(),
+            )],
+            "swap_fallback",
+            now + 20,
+        )
+        .await
+        .unwrap();
+
+        let pools = load_all_pools(&pool).await.unwrap();
+        let p = pools
+            .iter()
+            .find(|p| p.pool_pubkey == "PoolUpgrade")
+            .unwrap();
+        assert_eq!(p.source, "on_demand");
+        assert_eq!(p.reserve_x, "ResX");
+        assert_eq!(p.bin_step, 25);
+        assert_eq!(p.active_id, -42);
+        assert_eq!(p.token_x_mint, "MintX");
+
+        pool.close().await;
+    }
 }

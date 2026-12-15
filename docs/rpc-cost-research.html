@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderBlock Indexer — RPC Cost Reduction Research</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#12151a; --panel2:#171b21; --ink:#e7e9ec; --muted:#9aa3ad;
+    --line:#262c34; --accent:#7ee787; --accent2:#79c0ff; --warn:#f0b72f; --bad:#ff7b72;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);}
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 120px}
+  header.hero{border-bottom:1px solid var(--line);padding-bottom:36px;margin-bottom:44px}
+  .kicker{font:600 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:44px;line-height:1.15;margin:14px 0 12px;letter-spacing:-.02em}
+  h1 span{color:var(--muted)}
+  .sub{color:var(--muted);max-width:760px}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font:12px var(--mono);color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  h2{font-size:26px;margin:52px 0 14px;letter-spacing:-.01em}
+  h2 .num{font:600 13px var(--mono);color:var(--accent);margin-right:10px}
+  h3{font-size:18px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .muted{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card .k{font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .card .v{font-size:24px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em}
+  .card .d{font-size:13px;color:var(--muted)}
+  .good{color:var(--accent)} .info{color:var(--accent2)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  td.num,th.num{text-align:right;font-family:var(--mono)}
+  code{font-family:var(--mono);font-size:.9em;background:#1b2027;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:13px/1.5 var(--mono)}
+  .rec{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:20px 22px;margin:18px 0}
+  .rec.mid{border-left-color:var(--accent2)}
+  .rec.low{border-left-color:var(--warn)}
+  .rec h3{margin:0 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .rank{font:700 12px var(--mono);color:var(--bg);background:var(--accent);border-radius:999px;padding:2px 9px}
+  .rec.mid .rank{background:var(--accent2)} .rec.low .rank{background:var(--warn)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+  .tag{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
+  .tag.hi{color:var(--accent);border-color:#2d4a33} .tag.me{color:var(--accent2);border-color:#243d52} .tag.lo{color:var(--warn);border-color:#4a3d1f}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .src{font:12px var(--mono);color:var(--muted);margin-top:10px}
+  a{color:var(--accent2);text-decoration:none} a:hover{text-decoration:underline}
+  .callout{border:1px solid #4a3d1f;background:#1a170f;border-radius:10px;padding:14px 16px;margin:16px 0}
+  .callout.good{border-color:#2d4a33;background:#0f1a12}
+  .callout.bad{border-color:#4a2420;background:#1a100f}
+  .callout .t{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+  summary{cursor:pointer;font-weight:600}
+  details[open] summary{margin-bottom:8px}
+  .cols{columns:2;column-gap:28px}
+  @media(max-width:760px){.cols{columns:1}h1{font-size:32px}}
+  footer{margin-top:64px;border-top:1px solid var(--line);padding-top:20px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">Research synthesis · 20 parallel agents</div>
+  <h1>OrderBlock Indexer<br><span>How to cut RPC cost by 96–99%</span></h1>
+  <p class="sub">Independent research across official docs, GitHub source, engineering blogs and social posts, reconciled against the actual ingest code in <code>backend/src/ingest/mod.rs</code>. Goal: fewest RPC calls for the same market data.</p>
+  <div class="meta">
+    <span><b>Date</b> 2026-12-15</span>
+    <span><b>Target</b> Meteora DLMM / DAMM / DBC indexer</span>
+    <span><b>Current path</b> getSlot → getBlocks → getBlock</span>
+    <span><b>Inputs</b> 20 agent reports</span>
+  </div>
+</header>
+
+<h2><span class="num">01</span>Executive summary</h2>
+<div class="grid">
+  <div class="card"><div class="k">Calls today</div><div class="v">~13M<span class="muted">/mo</span></div><div class="d">2 calls per produced slot at ~2.5 slots/s (getBlocks + getBlock), plus getSlot polls.</div></div>
+  <div class="card"><div class="k">Data today</div><div class="v">~26 TB<span class="muted">/mo</span></div><div class="d">Full JSON blocks at ~4 MB each, most of it irrelevant to your 17 DEX programs.</div></div>
+  <div class="card"><div class="k">After filtered streaming</div><div class="v good">−96–99%</div><div class="d">~36k–360k credits/mo and ~2–18 GB for 100k–1M DLMM tx/day.</div></div>
+  <div class="card"><div class="k">Latency</div><div class="v info">~10×</div><div class="d">Tens of ms from a stream vs poll interval + 60–150 ms getBlock.</div></div>
+</div>
+
+<p><b>Bottom line.</b> The expensive part is not how you parse blocks, it is that you fetch every block. Everything else (encoding, filters, checkpointing, gPA) is a multiplier on top of that one decision. The highest-value architecture is:</p>
+<ul>
+  <li><b>Live tail:</b> filtered transaction stream on your DEX program IDs (<code>account_include</code>, <code>vote:false</code>, <code>failed:false</code>), decode <code>Program data:</code> events, and call <code>getTransaction</code> only when logs are truncated or for sampled audits.</li>
+  <li><b>Backfill/repair:</b> <code>getBlocks</code> enumeration → <code>getBlock</code> only for holes, driven by a coverage ledger.</li>
+  <li><b>State:</b> per-slot checkpoint <code>(slot, blockhash)</code> committed in the same SQLite transaction as the data, advancing only a contiguous watermark.</li>
+  <li><b>Registry:</b> seed once with <code>getProgramAccountsV2</code>, then maintain from <code>LbPairCreate</code> events forever.</li>
+</ul>
+
+<div class="callout good">
+  <div class="t">The one number that decides the architecture</div>
+  A full block on a byte-metered stream is ~4 MB ≈ <b>80 credits</b> at Helius's 20 credits/MB, versus <b>1 credit</b> for <code>getBlock</code>. A single transaction is ~0.0006 MB ≈ <b>0.012 credits</b>, versus <b>1 credit</b> for <code>getTransaction</code>. So: stream <i>filtered transactions</i>, never unfiltered blocks; and let logs carry the event payload.
+</div>
+
+<h2><span class="num">02</span>What the indexer does today</h2>
+<pre>getSlot(finalized) ─► getBlocks(cursor+1, cursor+20) ─► getBlock(slot, full JSON) × N
+        ▲                                                        │
+        └── logsSubscribe (wakeup only) ◄── decode DLMM/DAMM/DBC ─┘
+startup: getProgramAccounts(DLMM) + getProgramAccounts(Whirlpool) × 2 programs
+limits : 4 Helius endpoints × 6 concurrent × 280 ms min interval ≈ 14 req/s ceiling</pre>
+<p>Observable inefficiencies, confirmed against the source:</p>
+<ul>
+  <li><b>20-slot discovery windows</b> every 1.6–5 s. At 200 ms slots this actually lags the chain, and it wastes one <code>getBlocks</code> per window when a single call can cover 500,000 slots.</li>
+  <li><b>Every produced slot is fetched in full</b>, including blocks with no watched program invocation.</li>
+  <li><b>Restarts re-fetch</b> already-committed slots: <code>seen_slots</code> is in-memory only.</li>
+  <li><b>Skipped/pruned slots are retried</b> (3 attempts + up to 1 h gap backoff) even though they can never resolve.</li>
+  <li><b>Double JSON parse:</b> body → <code>serde_json::Value</code> → <code>from_value</code> into typed block structs.</li>
+  <li><b>gPA seeds are full scans</b> (10 credits each, &gt;160k DLMM pool accounts) repeated at startup.</li>
+</ul>
+
+<h2><span class="num">03</span>The economics</h2>
+<h3>Helius credit rates (the plan this repo targets)</h3>
+<table>
+<thead><tr><th>Item</th><th class="num">Credits</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Standard RPC (getSlot, getBlocks, getBlock, getTransaction, getSignaturesForAddress)</td><td class="num">1</td><td>Per call, not per byte.</td></tr>
+<tr><td><code>getProgramAccounts</code></td><td class="num">10</td><td><code>getProgramAccountsV2</code> is 1.</td></tr>
+<tr><td>DAS API</td><td class="num">10</td><td></td></tr>
+<tr><td>Enhanced Transactions (legacy)</td><td class="num">100</td><td>Superseded by Parsed Events (10).</td></tr>
+<tr><td>WebSocket / gRPC streaming</td><td class="num">20 / MB</td><td>Uncompressed bytes; block ≈ 4 MB ≈ 80 credits, tx ≈ 0.0006 MB ≈ 0.012.</td></tr>
+<tr><td>Webhook delivery</td><td class="num">1 / event</td><td>Charged even if your endpoint fails.</td></tr>
+</tbody>
+</table>
+<p class="muted">Plans: Free 1M credits / $0; Developer 10M / $49; Business 100M / $499; Professional 200M / $999; overage $5 per million. Mainnet LaserStream gRPC requires Business; WSS <code>transactionSubscribe</code> works from Developer.</p>
+
+<div class="callout">
+  <div class="t">Known documentation conflict</div>
+  Helius's credits page lists <code>getBlock</code> at 1 credit, while its API reference and third-party trackers describe archival reads at 10. Both were observed in December 2026. Verify against your dashboard meter before sizing a plan.
+</div>
+
+<h3>Current monthly shape (estimate)</h3>
+<table>
+<thead><tr><th>Path</th><th class="num">Calls/mo</th><th class="num">Credits/mo</th><th class="num">Data/mo</th></tr></thead>
+<tbody>
+<tr><td>getSlot + getBlocks + getBlock polling</td><td class="num">~13M+</td><td class="num">~13M (1×) / ~65M (10×)</td><td class="num">~26 TB</td></tr>
+<tr><td>gPA seeds (startup)</td><td class="num">small</td><td class="num">10 per call</td><td class="num">~75–80 MB per full DLMM scan</td></tr>
+<tr><td class="good">Filtered transaction stream</td><td class="num">0 polling</td><td class="num">~36k–360k</td><td class="num">~2–18 GB</td></tr>
+</tbody>
+</table>
+
+<h2><span class="num">04</span>Recommendations, ranked</h2>
+
+<div class="rec">
+  <h3><span class="rank">R1</span> Move the live tail to a filtered transaction stream</h3>
+  <div class="tags"><span class="tag hi">Highest impact</span><span class="tag me">Medium effort</span><span class="tag">Streaming</span></div>
+  <p>Subscribe to <code>transactions</code> with <code>account_include = [all DEX program IDs]</code>, <code>vote:false</code>, <code>failed:false</code> via Yellowstone gRPC / Helius LaserStream, or WSS <code>transactionSubscribe</code> on Developer. Feed matches into your existing decode → price → commit stages. Decode <code>Swap</code>/<code>Swap2Evt</code> from <code>Program data:</code> log lines using an invoke/exit depth stack; escalate to one <code>getTransaction</code> only when logs are truncated, unparseable, or for a 1-in-N audit.</p>
+  <ul>
+    <li><b>Impact:</b> removes ~100% of steady-state polling: ~13M calls and ~26 TB → a few hundred thousand credits and gigabytes.</li>
+    <li><b>Why it beats alternatives:</b> a filtered stream costs ~0.012 credits per transaction; a full-block stream costs ~80 credits per block; per-slot polling costs 2 calls per slot regardless of relevance.</li>
+    <li><b>Caveats:</b> subscription writes <i>replace</i> filters (merge client-side); persist the cursor and use <code>from_slot</code> replay (Helius keeps ~48 h; rewind 31 slots at <code>processed</code>, exact at confirmed/finalized); keep a coverage ledger and reconcile holes with the backfill path.</li>
+  </ul>
+  <div class="src">yellowstone-grpc · helius-laserstream · laserstream-sdk · transfer-lens · contra INDEXER.md</div>
+</div>
+
+<div class="rec">
+  <h3><span class="rank">R2</span> Fix slot discovery and hole repair</h3>
+  <div class="tags"><span class="tag hi">High impact</span><span class="tag lo">Low effort</span><span class="tag">HTTP</span></div>
+  <p>Call <code>getBlocks(cursor+1, cursor+500_000)</code> once per poll instead of a 20-slot window (Agave clamps to the finalized root automatically). Check SQLite for already-committed slots before enqueueing. Classify <code>null</code> / <code>-32007</code> / <code>-32009</code> as <i>skipped or pruned</i> once below the finalized root instead of retrying them into permanent gaps; retry only transport errors and near-head <code>BlockNotAvailable</code>.</p>
+  <ul>
+    <li><b>Impact:</b> ~50× fewer discovery calls in backfill, ~2× steady state, and up to ~100k redundant <code>getBlock</code> calls avoided per restart.</li>
+    <li><b>Correctness:</b> a <code>null</code> from <code>getBlock</code> is ambiguous (skipped / not yet confirmed / pruned). Only "absent from a successful <code>getBlocks</code> page" proves a skip.</li>
+  </ul>
+  <div class="src">Agave rpc.rs · onfinality skipped-slot guide · commitment research</div>
+</div>
+
+<div class="rec">
+  <h3><span class="rank">R3</span> Per-slot checkpoint committed with the data</h3>
+  <div class="tags"><span class="tag hi">High impact</span><span class="tag lo">Low effort</span><span class="tag">SQLite</span></div>
+  <p>Store <code>(slot, blockhash)</code> and advance only a <b>contiguous watermark</b> (never "highest slot seen") inside the same <code>BEGIN IMMEDIATE</code> transaction that writes the swaps. Keep idempotent upsert keys (<code>signature + ix_path</code>, <code>(slot, blockhash)</code>) so overlap and replay are free. Persist negative results (<code>skipped</code>, <code>outside_retention</code>) so empty slots are not retried after every restart.</p>
+  <ul>
+    <li><b>Impact:</b> restart re-fetch drops from "everything since last batch" to at most the in-flight concurrency window. This is the single largest avoidable multiplier today.</li>
+    <li><b>Fork safety:</b> a height-only checkpoint cannot detect a same-height replacement; the blockhash can. Model reorgs as explicit undo/rewind.</li>
+  </ul>
+  <div class="src">Carbon backfill guide · Substreams cursors · SubQuery idempotent replay</div>
+</div>
+
+<div class="rec">
+  <h3><span class="rank">R4</span> Make pool discovery incremental and stop re-scanning</h3>
+  <div class="tags"><span class="tag hi">High impact</span><span class="tag me">Medium effort</span><span class="tag">gPA</span></div>
+  <p>Switch both seeds to <code>getProgramAccountsV2</code> (<code>limit: 10000</code>, <code>paginationKey</code>, <code>changedSinceSlot</code>) and persist the low-water slot. Thereafter maintain the registry from <code>LbPairCreate</code> events (append-only: DLMM 0.12.0 has no <code>close_lb_pair</code>), and on a cache miss fetch the single LbPair instead of scanning. For single-market lookups use <code>memcmp</code> on mint offsets (DLMM 88/120, Whirlpool 101/181) or <code>getMultipleAccounts</code>.</p>
+  <ul>
+    <li><b>Impact:</b> warm restart goes from 10 credits and ~75 MB to 1–2 credits and ~1 MB; a one-pool query returns ~114 accounts instead of 160k (~1,400× fewer rows).</li>
+    <li><b>Durability:</b> Agave v4.5 (Dec 2026) deprecates gPA with removal planned in v5.0, so a stream-maintained registry is the only future-proof path.</li>
+    <li><b>Bug found:</b> the current DLMM <code>dataSlice</code> of 216 bytes can never read <code>token_x/y_program_flag</code> at 880/881; use ≥882 if Token-2022 pools matter.</li>
+  </ul>
+  <div class="src">Helius gPA V2 · Carbon load-account-state · Agave 4.5 changelog</div>
+</div>
+
+<div class="rec mid">
+  <h3><span class="rank">R5</span> Shrink the payload and the parse work</h3>
+  <div class="tags"><span class="tag me">Medium impact</span><span class="tag lo">Low effort</span><span class="tag">Serialization</span></div>
+  <p>Use <code>encoding:"base64"</code>, <code>rewards:false</code>, explicit <code>maxSupportedTransactionVersion:1</code>, and <code>Accept-Encoding: zstd</code>. Deserialize once from the body slice into a minimal borrowed shape that keeps only <code>meta.err</code> (as <code>IgnoredAny</code>), <code>loadedAddresses</code>, static account keys, signatures and block time; re-parse only matching transactions. Decode transaction blobs with wincode.</p>
+  <ul>
+    <li><b>Impact:</b> <code>full</code> ≈ 5.9–9.4 MB vs <code>signatures</code> ≈ 0.12 MB (−98%); jsonParsed 16 MB → base64 6.3 MB → gzip/zstd a further −70–90%; wincode reported 4.36× faster than bincode.</li>
+    <li><b>Correctness trap:</b> one v1 transaction rejects the whole <code>getBlock</code> with <code>-32015</code> if the version is omitted.</li>
+    <li><b>Cheapest reject:</b> check <code>meta.err</code> first; 41.8% of sampled mainnet transactions fail.</li>
+  </ul>
+  <div class="src">getBlock docs · Chainstack optimization · tape-blocks wire.rs · sol-parser-sdk</div>
+</div>
+
+<div class="rec mid">
+  <h3><span class="rank">R6</span> Split providers by workload instead of buying one bigger plan</h3>
+  <div class="tags"><span class="tag me">Medium impact</span><span class="tag lo">Low effort</span><span class="tag">Billing</span></div>
+  <p>Live streaming and historical backfill have opposite cost curves. Stream on a byte-metered provider (Triton $0.08/GB, or Helius WSS/gRPC at 20 credits/MB), and run backfill on a flat-rate or credit-generous one (Chainstack 1 RU for every method, Helius Developer + overage, Alchemy for cheap gPA). Avoid QuickNode (30 credits per Solana call) and Ankr (500 credits per WSS notification) as primary.</p>
+  <ul>
+    <li><b>Impact:</b> the same indexer mix was modelled at $45.50/M calls on Helius vs $6.00/M on dRPC; a 50 GB filtered log stream is ~$4/mo on Triton.</li>
+    <li><b>Trap:</b> Triton meters uncompressed HTTP bytes, so a 4 MB <code>getBlock</code> costs $0.32 in bandwidth alone; signatures-only cuts that ~20×.</li>
+  </ul>
+  <div class="src">Triton pricing · Helius pricing · RPC Plane indexer analysis · QuickNode/Ankr/Chainstack docs</div>
+</div>
+
+<div class="rec low">
+  <h3><span class="rank">R7</span> Do not self-host an RPC node</h3>
+  <div class="tags"><span class="tag lo">Low priority</span><span class="tag">Infrastructure</span></div>
+  <p>A production-grade self-hosted RPC is ~$2,500–5,000/mo all-in (Hetzner-class box €259–1,000 + ops) and only breaks even against managed credits at ~300–500M requests/month, or ~1B with conservative ops costing. Running your own Geyser tap still requires a full block-replaying node. Managed gRPC starts at $99–499/mo.</p>
+  <div class="src">Anza requirements · Hetzner · Triton RPC 2.0 · TierZero · Cherry Servers</div>
+</div>
+
+<h2><span class="num">05</span>Deep dives</h2>
+
+<details>
+<summary>5.1 Streaming options compared</summary>
+<table>
+<thead><tr><th>Option</th><th>Filtering</th><th>Cost shape</th><th>Best for</th></tr></thead>
+<tbody>
+<tr><td>Yellowstone gRPC (Dragon's Mouth / LaserStream)</td><td>account include/required/exclude, vote, failed, signature; accounts by owner + memcmp + dataSlice</td><td>Business $499+ (Helius mainnet) or $99–499 managed; bytes metered</td><td>Live tail, replay, lowest latency</td></tr>
+<tr><td>WSS <code>transactionSubscribe</code> (Helius)</td><td>server-side transaction filters</td><td>Developer+ at 20 credits/MB</td><td>Same win without the $450 plan jump</td></tr>
+<tr><td><code>logsSubscribe</code></td><td>one <code>mentions</code> address only</td><td>standard plan</td><td>Trigger + event decode; needs reconcile (silent ~3% gaps at finalized)</td></tr>
+<tr><td>Helius webhooks</td><td>address list up to 100k, type filter</td><td>1 credit/event, 100 per management call</td><td>Push into Axum; no replay, 1 s ack, auto-disable</td></tr>
+<tr><td>Substreams</td><td>program/account block filter + module-level</td><td>$100–500/mo + egress</td><td>Deterministic replay, parallel backfill</td></tr>
+<tr><td>Bitquery Meteora DLMM API</td><td>provider-decoded swaps</td><td>$99/mo real-time (+~$210 for older history)</td><td>Turnkey market data; documented decode gaps</td></tr>
+<tr><td>Self-hosted Geyser</td><td>full</td><td>€700–1,000/mo box + ops</td><td>Only for control or co-location</td></tr>
+</tbody>
+</table>
+<p class="muted">Meteora's own Data API has no per-swap feed (pools, OHLCV, positions only). Jupiter has no trade history. Flipside's self-serve platform is retired; the BigQuery public dataset is stale.</p>
+</details>
+
+<details>
+<summary>5.2 Meteora DLMM decode notes</summary>
+<ul>
+<li>Program <code>LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo</code> (mainnet and devnet). Canonical repo is <code>MeteoraAg/dlmm-sdk</code> (the <code>meteora-ag/dlmm</code> URL is 404).</li>
+<li>Events are Anchor event-CPI: a nested self-invoke of the program followed by <code>Program data: &lt;base64&gt;</code>. Attribute by the invoke stack, not by string matching (aggregators log lookalikes).</li>
+<li>Discriminators are <code>sha256("event:&lt;Name&gt;")[0..8]</code>: <code>Swap</code> = <code>51 6c e3 be cd d0 0a c4</code>, <code>Swap2Evt</code> = <code>2e 74 52 d7 94 1b 54 4d</code>, <code>LbPairCreate</code> = <code>b9 4a fc 7d 1b d7 bc 6f</code>.</li>
+<li><code>swap2</code> emits both <code>Swap</code> and <code>Swap2Evt</code>; prefer <code>Swap2Evt</code> (fee split, <code>amount_left</code>, <code>start/end_bin_id</code>) and dedupe the pair.</li>
+<li>Bin arrays: 70 bins each, index <code>floor(bin_id/70)</code>; ≤5 touched per swap, usually 1–2 → fetch lazily from <code>start_bin_id</code>/<code>end_bin_id</code>.</li>
+<li>Registry: every pool-creation instruction emits <code>LbPairCreate</code>; no close instruction exists → append-only, seed once and stream forever.</li>
+<li>One open conflict: Anchor's docs say CPI events can't be consumed by its log listener, while a real mainnet transaction shows the <code>Program data:</code> line. The safe pattern is decode-from-logs plus a sampled <code>getTransaction</code> audit and truncation fallback.</li>
+</ul>
+</details>
+
+<details>
+<summary>5.3 Commitment and slot semantics (post-Alpenglow)</summary>
+<ul>
+<li>Alpenglow went live 2026-10-21: <code>confirmed</code> and <code>finalized</code> now report the same block at ~150 ms; the old "~13 s / 32 slots behind" guidance is obsolete. <code>confirmed</code> is planned for removal.</li>
+<li><code>getBlock</code>/<code>getBlocks</code> reject <code>processed</code> (<code>-32602</code>) and only serve confirmed/finalized.</li>
+<li><code>getBlocks</code> returns only produced slots, is clamped to the finalized root, caps at 500,000 slots per call, and its order is not a contract (sort defensively).</li>
+<li>Skip rate today is ~0.1% of leader slots; lifetime ~4.7%. Skipped-slot errors (<code>-32004/-32007/-32009</code>) are normal data, not failures.</li>
+</ul>
+</details>
+
+<details>
+<summary>5.4 Reliability rules for any stream</summary>
+<ul>
+<li>At-least-once delivery everywhere: dedupe on <code>signature</code> (or <code>signature + ix_path</code>) in the database, not in memory.</li>
+<li>No replay across reconnect: resubscribe, then backfill from a durable cursor with an overlap window; reconcile against <code>getSignaturesForAddress</code> or <code>getBlocks</code>.</li>
+<li>Keepalive: ping ~30–60 s (Helius closes idle sockets at 10 min); handle slow-consumer close <code>1013</code> with backpressure, not drops.</li>
+<li>Prefer <code>confirmed</code> for the tail with a trailing finalized reconciliation window; store finalized data only after the commitment advances (promote/retract model).</li>
+<li>gRPC writes replace the whole filter set; merge requests client-side before sending.</li>
+</ul>
+</details>
+
+<details>
+<summary>5.5 Provider cheat sheet</summary>
+<table>
+<thead><tr><th>Provider</th><th>getBlock</th><th>gPA</th><th>Streaming</th><th>Cheapest paid</th></tr></thead>
+<tbody>
+<tr><td>Helius</td><td>1 (or 10)</td><td>10 (V2: 1)</td><td>20 cr/MB</td><td>$49 / 10M</td></tr>
+<tr><td>Triton</td><td>$10/M + bytes</td><td>$10/M + bytes</td><td>$0.08/GB</td><td>PAYG, $50 min</td></tr>
+<tr><td>QuickNode</td><td>30 cr</td><td>30 cr</td><td>15 cr/0.1 MB</td><td>$49 / 80M</td></tr>
+<tr><td>Alchemy</td><td>40 CU</td><td>20 CU</td><td>0.0002 CU/B</td><td>PAYG $0.50/M CU</td></tr>
+<tr><td>Chainstack</td><td>1 RU</td><td>1 RU</td><td>WSS included</td><td>$49 / 20M</td></tr>
+<tr><td>GetBlock</td><td>50 CU</td><td>50 CU</td><td>CU model</td><td>$49 / 90M</td></tr>
+<tr><td>Ankr</td><td>500 cr</td><td>500 cr</td><td>500 cr/notification</td><td>$0.10/M credits</td></tr>
+</tbody>
+</table>
+</details>
+
+<details>
+<summary>5.6 Implementation roadmap</summary>
+<ol>
+<li><b>Phase 0 — measure.</b> Add per-method counters (calls, bytes, retries, credits) and a per-slot ledger. Do not optimize before this exists.</li>
+<li><b>Phase 1 — cheap HTTP wins.</b> Wide <code>getBlocks</code>, skip persisted slots, terminal classification for skipped/pruned, <code>base64</code>+zstd, <code>rewards:false</code>, single-pass serde, per-slot checkpoint in the SQLite transaction.</li>
+<li><b>Phase 2 — logs-gated fetching.</b> Keep the per-program <code>logsSubscribe</code>; fetch full blocks only for slots with a mention; record provably-empty slots as metadata-only rows; add a 1-in-N audit and let <code>slot_gaps</code> repair mismatches.</li>
+<li><b>Phase 3 — filtered stream.</b> Add the gRPC/WSS tail with a coverage ledger; demote <code>getBlock</code> to hole repair; use <code>from_slot</code> replay on reconnect.</li>
+<li><b>Phase 4 — state.</b> <code>getProgramAccountsV2</code> seed + <code>LbPairCreate</code>-maintained registry; consider a gRPC accounts subscription for bin arrays you actively quote.</li>
+</ol>
+<p class="muted">Phases 1–2 need no new provider and no plan change. Phase 3 is where the 96–99% reduction lands.</p>
+</details>
+
+<h2><span class="num">06</span>Pitfall checklist</h2>
+<div class="cols">
+<ul>
+<li><code>null</code> from getBlock ≠ skipped slot.</li>
+<li>Above the finalized root getBlock <i>errors</i>, it does not return null.</li>
+<li>Empty/short getBlocks page near tip ≠ absence.</li>
+<li>getBlocks order is not guaranteed.</li>
+<li>logsSubscribe at finalized silently missed ~3% of slots in measurement; duplicates ~50% on public endpoints.</li>
+<li>A reconnect never replays the gap.</li>
+<li>blockSubscribe is unstable, flag-gated, unsupported on Helius.</li>
+<li>An empty gRPC filter streams everything; <code>token_accounts: 0</code> means ALL.</li>
+<li>Unfiltered block stream ≈ 80 credits/block, not 1.</li>
+<li>WebSocket billing is on uncompressed bytes.</li>
+<li>getBlock fails entirely on one unsupported tx version.</li>
+<li>ALT-loaded addresses live after static keys: <code>static ++ writable ++ readonly</code>.</li>
+<li>gPA cost scales with the program's account count, not result size.</li>
+<li>dataSlice trims payload, not the match set.</li>
+<li>Batch members count individually for credits and rate limits.</li>
+<li>Webhook events can be lost after ~3 s of retries; no replay.</li>
+<li>Auto-disabled webhooks stop indexing silently.</li>
+<li>Checkpointing past an unproven slot loses it forever.</li>
+<li>Indexing from the highest seen slot leaves holes under concurrency.</li>
+<li>Agave 4.5 deprecates gPA; 5.0 removes it.</li>
+</ul>
+</div>
+
+<h2><span class="num">07</span>Evidence base</h2>
+<p class="muted">Twenty independent research reports were produced in parallel, each with its own sources. Areas covered:</p>
+<table>
+<thead><tr><th>#</th><th>Area</th><th>Headline finding</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Helius credit pricing</td><td>1 credit standard; gPA 10; streaming 20 credits/MB; block ≈ 80 credits</td></tr>
+<tr><td>2</td><td>LaserStream gRPC</td><td>Filtered tx stream: ~13M calls → 0, ~26 TB → GBs; gRPC mainnet needs Business</td></tr>
+<tr><td>3</td><td>WebSocket subscriptions</td><td>Only blockSubscribe carries whole txs; DLMM events are event-CPI; logs have gaps</td></tr>
+<tr><td>4</td><td>getBlock tuning</td><td>Payload dials cut bytes, not credits; call count is the cost driver</td></tr>
+<tr><td>5</td><td>getProgramAccounts</td><td>&gt;160k DLMM pools; V2 + changedSinceSlot; deprecated in Agave 4.5</td></tr>
+<tr><td>6</td><td>JSON-RPC batching</td><td>Batches are N billable calls; keep-alive saves latency only</td></tr>
+<tr><td>7</td><td>Meteora DLMM specifics</td><td>Event discriminators, borsh layouts, LbPairCreate registry, bin arrays</td></tr>
+<tr><td>8</td><td>Carbon framework</td><td>Filters after fetch save processing, not calls; density decides gSFA vs getBlock</td></tr>
+<tr><td>9</td><td>Substreams</td><td>Program-filtered block stream; $100–500/mo; cursor persistence mandatory</td></tr>
+<tr><td>10</td><td>Geyser self-hosting</td><td>Full node required; €700–1,000/mo vs $99–499 managed; Richat relay</td></tr>
+<tr><td>11</td><td>Provider pricing</td><td>Helius ~$136/mo for this mix; Chainstack flat floor; avoid QuickNode/Ankr</td></tr>
+<tr><td>12</td><td>Self-host economics</td><td>Break-even ~300–500M req/mo; below that managed wins 10–50×</td></tr>
+<tr><td>13</td><td>Cursor/dedup design</td><td>Per-slot watermark in the same txn; (slot, blockhash); idempotent keys</td></tr>
+<tr><td>14</td><td>Tx prefiltering</td><td>Double parse today; base64 + wincode; 41.8% failed txs; ALT ordering</td></tr>
+<tr><td>15</td><td>logsSubscribe as data path</td><td>Trigger + getTransaction: 96–99% fewer calls than per-slot polling</td></tr>
+<tr><td>16</td><td>Social/practitioner tips</td><td>Stream don't poll; filter breadth is the bill; backfill ≠ live</td></tr>
+<tr><td>17</td><td>Real indexer code</td><td>Push live + RPC reconcile; logs-gated fetch is viable without a new provider</td></tr>
+<tr><td>18</td><td>Commitment levels</td><td>Wide getBlocks; skip persisted slots; classify nulls; post-Alpenglow finality</td></tr>
+<tr><td>19</td><td>Webhooks</td><td>1 credit/event; 1 s ack; no replay; DLMM volume ≈ 87M credits/mo unscoped</td></tr>
+<tr><td>20</td><td>Data providers</td><td>Bitquery $99/mo turnkey; Helius Parsed Streams $49; Substreams $100</td></tr>
+</tbody>
+</table>
+
+<footer>
+  Compiled from 20 parallel research agents, reconciled against <code>backend/src/ingest/mod.rs</code>, <code>backend/src/ingest/gaps.rs</code> and <code>backend/src/decoder/dlmm.rs</code>.
+  Prices and provider policies were read on 2026-12-15 and change often. Estimates marked as such are assumptions, not vendor quotes.
+</footer>
+
+</div>
+</body>
+</html>

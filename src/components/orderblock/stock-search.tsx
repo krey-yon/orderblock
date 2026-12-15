@@ -15,6 +15,8 @@ interface StockSearchProps {
   openSignal: number;
   visible: boolean;
   onClose: () => void;
+  loading?: boolean;
+  disconnected?: boolean;
 }
 
 /**
@@ -58,7 +60,10 @@ function StockSearchContent({
   onQueryChange,
   activeIndex,
   onActiveIndexChange,
+  loading = false,
+  disconnected = false,
 }: StockSearchContentProps) {
+  "use no memo";
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -82,6 +87,7 @@ function StockSearchContent({
     [filteredRows, trimmedQuery],
   );
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
     count: visibleRows.length,
     getScrollElement: () => listRef.current,
@@ -170,12 +176,16 @@ function StockSearchContent({
         <kbd>ESC</kbd>
       </div>
 
-      <div className="obf-l" ref={listRef} role="listbox" id={LISTBOX_ID}>
+      <div className="obf-l" ref={listRef} role="listbox" id={LISTBOX_ID} aria-busy={loading || undefined}>
         {visibleRows.length === 0 ? (
           <div className="obf-none" role="status">
-            {items.length === 0
-              ? "Waiting for indexed tokens in window…"
-              : "No matching mint or symbol"}
+            {loading
+              ? "Loading indexed tokens…"
+              : items.length === 0
+                ? disconnected
+                  ? "Offline · waiting for indexed tokens"
+                  : "No indexed tokens in this window yet"
+                : "No matching mint or symbol"}
           </div>
         ) : (
           <div

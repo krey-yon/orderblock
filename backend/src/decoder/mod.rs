@@ -1,13 +1,19 @@
+mod amm;
+mod classic;
+mod concentrated;
 pub mod damm_v1;
 pub mod damm_v2;
 pub mod dbc;
 pub mod dlmm;
 pub mod dlmm_pro;
+mod fallback;
 pub(crate) mod orca;
+pub(crate) mod pumpswap;
 pub(crate) mod raydium;
 mod swap_context;
+mod vault_swaps;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use damm_v1::{
     DAMM_V1_PROGRAM_ID, extract_swap_accounts as extract_damm_v1_accounts,
@@ -38,15 +44,30 @@ use dlmm_pro::{
 
 pub fn decode_trade_transaction(signature: &str, tx: &RpcTransaction) -> TxDecodeOutput {
     let mut output = decode_meteora_transaction(signature, tx);
-    let mut needs_sort = false;
     for other in [
         orca::decode_orca_swaps(signature, tx),
         raydium::decode_raydium_swaps(signature, tx),
+        vault_swaps::decode(signature, tx),
     ] {
-        needs_sort |= !output.swaps.is_empty() && !other.is_empty();
         output.swaps.extend(other);
     }
-    if needs_sort {
+
+    let decoded_paths: HashSet<String> = output
+        .swaps
+        .iter()
+        .map(|swap| swap.instruction_path.clone())
+        .collect();
+    let known_unknown_paths: HashSet<String> = output
+        .unknown_variants
+        .iter()
+        .map(|unk| unk.instruction_path.clone())
+        .collect();
+    let (fallback_swaps, fallback_unknowns) =
+        fallback::decode_unhandled_swaps(signature, tx, &decoded_paths, &known_unknown_paths);
+    output.swaps.extend(fallback_swaps);
+    output.unknown_variants.extend(fallback_unknowns);
+
+    if output.swaps.len() > 1 {
         output.swaps.sort_by_cached_key(|swap| {
             let mut path = swap.instruction_path.split('.');
             let outer = path
@@ -82,6 +103,14 @@ impl MeteoraVenue {
 }
 
 #[derive(Debug, Clone)]
+struct MeteoraChildTransfer {
+    mint: String,
+    src_owner: Option<String>,
+    dst_owner: Option<String>,
+    amount: u64,
+}
+
+#[derive(Debug, Clone)]
 struct SwapFrame {
     venue: MeteoraVenue,
     instruction_path: String,
@@ -97,6 +126,8 @@ struct SwapFrame {
     damm_v1_dst_token: String,
     damm_v1_in: u64,
     damm_v1_out: u64,
+    child_transfers: Vec<MeteoraChildTransfer>,
+    has_malformed_cpi_event: bool,
 }
 
 impl SwapFrame {
@@ -126,6 +157,8 @@ impl SwapFrame {
             damm_v1_dst_token: String::new(),
             damm_v1_in: 0,
             damm_v1_out: 0,
+            child_transfers: Vec::new(),
+            has_malformed_cpi_event: false,
         }
     }
 }
@@ -135,7 +168,7 @@ fn flush_frame(
     signature: &str,
     slot: u64,
     block_time: i64,
-    out: &mut Vec<DecodedSwapEvent>,
+    output: &mut TxDecodeOutput,
 ) {
     if frame.venue == MeteoraVenue::DammV1 {
         if frame.damm_v1_in == 0
@@ -146,7 +179,7 @@ fn flush_frame(
         {
             return;
         }
-        out.push(DecodedSwapEvent {
+        output.swaps.push(DecodedSwapEvent {
             venue: frame.venue.as_str().to_string(),
             signature: signature.to_string(),
             instruction_path: frame.instruction_path,
@@ -171,51 +204,144 @@ fn flush_frame(
     }
 
     // `swap2` on DLMM emits both `Swap` and `Swap2Evt` inside one invocation; prefer `swap_v2`.
-    let Some(evt) = frame.swap_v2.or(frame.swap_v1) else {
-        return;
-    };
+    if let Some(evt) = frame.swap_v2.or(frame.swap_v1) {
+        let pool_pubkey = if evt.lb_pair.is_empty() {
+            frame.pool_pubkey
+        } else {
+            evt.lb_pair
+        };
+        let trader_wallet = if evt.from.is_empty() {
+            frame.fallback_user
+        } else {
+            evt.from
+        };
 
-    let pool_pubkey = if evt.lb_pair.is_empty() {
-        frame.pool_pubkey
-    } else {
-        evt.lb_pair
-    };
-    let trader_wallet = if evt.from.is_empty() {
-        frame.fallback_user
-    } else {
-        evt.from
-    };
+        let (mint_in, mint_out) = if evt.swap_for_y {
+            (frame.token_x_mint, frame.token_y_mint)
+        } else {
+            (frame.token_y_mint, frame.token_x_mint)
+        };
 
-    let (mint_in, mint_out) = if evt.swap_for_y {
-        (frame.token_x_mint, frame.token_y_mint)
-    } else {
-        (frame.token_y_mint, frame.token_x_mint)
-    };
+        if evt.amount_in == 0 || evt.amount_out == 0 || mint_in.is_empty() || mint_out.is_empty() {
+            return;
+        }
 
-    if evt.amount_in == 0 || evt.amount_out == 0 || mint_in.is_empty() || mint_out.is_empty() {
+        output.swaps.push(DecodedSwapEvent {
+            venue: frame.venue.as_str().to_string(),
+            signature: signature.to_string(),
+            instruction_path: frame.instruction_path,
+            event_ordinal: 0,
+            slot,
+            block_time,
+            pool_pubkey,
+            trader_wallet,
+            variant: frame.variant.to_string(),
+            swap_for_y: evt.swap_for_y,
+            token_x_mint: String::new(),
+            token_y_mint: String::new(),
+            mint_in,
+            mint_out,
+            raw_amount_in: evt.amount_in,
+            raw_amount_out: evt.amount_out,
+            fee_raw: evt.fee,
+            protocol_fee_raw: evt.protocol_fee,
+            fee_bps: evt.fee_bps,
+        });
         return;
     }
 
-    out.push(DecodedSwapEvent {
+    // Layer 2 resilience: if Anchor CPI event was missing or drifted, fall back to direct child SPL transfers.
+    if frame.token_x_mint.is_empty()
+        || frame.token_y_mint.is_empty()
+        || frame.token_x_mint == frame.token_y_mint
+    {
+        return;
+    }
+
+    let mut x_amount = 0u64;
+    let mut y_amount = 0u64;
+    let mut x_from_user = false;
+    let mut y_to_user = false;
+    let mut y_from_user = false;
+    let mut x_to_user = false;
+    let mut first_seen_mint: Option<&str> = None;
+
+    for t in &frame.child_transfers {
+        if t.amount == 0 {
+            continue;
+        }
+        if t.mint == frame.token_x_mint {
+            if first_seen_mint.is_none() {
+                first_seen_mint = Some(frame.token_x_mint.as_str());
+            }
+            x_amount = x_amount.saturating_add(t.amount);
+            if t.src_owner.as_deref() == Some(frame.fallback_user.as_str()) {
+                x_from_user = true;
+            }
+            if t.dst_owner.as_deref() == Some(frame.fallback_user.as_str()) {
+                x_to_user = true;
+            }
+        } else if t.mint == frame.token_y_mint {
+            if first_seen_mint.is_none() {
+                first_seen_mint = Some(frame.token_y_mint.as_str());
+            }
+            y_amount = y_amount.saturating_add(t.amount);
+            if t.src_owner.as_deref() == Some(frame.fallback_user.as_str()) {
+                y_from_user = true;
+            }
+            if t.dst_owner.as_deref() == Some(frame.fallback_user.as_str()) {
+                y_to_user = true;
+            }
+        }
+    }
+
+    if x_amount == 0 || y_amount == 0 {
+        return;
+    }
+
+    let swap_for_y = if x_from_user || y_to_user {
+        true
+    } else if y_from_user || x_to_user {
+        false
+    } else {
+        first_seen_mint == Some(frame.token_x_mint.as_str())
+    };
+
+    let (mint_in, mint_out, raw_amount_in, raw_amount_out) = if swap_for_y {
+        (frame.token_x_mint, frame.token_y_mint, x_amount, y_amount)
+    } else {
+        (frame.token_y_mint, frame.token_x_mint, y_amount, x_amount)
+    };
+
+    output.unknown_variants.push(UnknownVariantRecord {
+        signature: signature.to_string(),
+        instruction_path: frame.instruction_path.clone(),
+        discriminator_hex: format!("{}:event_cpi_drift", frame.venue.as_str()),
+        slot,
+        block_time: Some(block_time),
+        raw_b64: String::new(),
+    });
+
+    output.swaps.push(DecodedSwapEvent {
         venue: frame.venue.as_str().to_string(),
         signature: signature.to_string(),
         instruction_path: frame.instruction_path,
         event_ordinal: 0,
         slot,
         block_time,
-        pool_pubkey,
-        trader_wallet,
-        variant: frame.variant.to_string(),
-        swap_for_y: evt.swap_for_y,
+        pool_pubkey: frame.pool_pubkey,
+        trader_wallet: frame.fallback_user,
+        variant: format!("{}_spl_fallback", frame.variant),
+        swap_for_y,
         token_x_mint: String::new(),
         token_y_mint: String::new(),
         mint_in,
         mint_out,
-        raw_amount_in: evt.amount_in,
-        raw_amount_out: evt.amount_out,
-        fee_raw: evt.fee,
-        protocol_fee_raw: evt.protocol_fee,
-        fee_bps: evt.fee_bps,
+        raw_amount_in,
+        raw_amount_out,
+        fee_raw: 0,
+        protocol_fee_raw: 0,
+        fee_bps: 0,
     });
 }
 
@@ -236,6 +362,7 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
     };
 
     let mut acct_to_mint: HashMap<usize, String> = HashMap::new();
+    let mut acct_to_owner: HashMap<usize, String> = HashMap::new();
     for bal in meta
         .pre_token_balances
         .iter()
@@ -248,6 +375,11 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
         acct_to_mint
             .entry(bal.account_index)
             .or_insert_with(|| bal.mint.clone());
+        if let Some(owner) = bal.owner.as_deref().filter(|o| !o.is_empty()) {
+            acct_to_owner
+                .entry(bal.account_index)
+                .or_insert_with(|| owner.to_string());
+        }
     }
 
     let mut keys = tx.transaction.message.account_keys.clone();
@@ -270,6 +402,7 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
             &outer_path,
             &keys,
             &acct_to_mint,
+            &acct_to_owner,
             signature,
             tx.slot,
             block_time,
@@ -283,7 +416,7 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
                 while let Some(top) = stack.last() {
                     if sh <= top.stack_height {
                         let popped = stack.pop().unwrap();
-                        flush_frame(popped, signature, tx.slot, block_time, &mut output.swaps);
+                        flush_frame(popped, signature, tx.slot, block_time, &mut output);
                     } else {
                         break;
                     }
@@ -295,6 +428,7 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
                     &path,
                     &keys,
                     &acct_to_mint,
+                    &acct_to_owner,
                     signature,
                     tx.slot,
                     block_time,
@@ -305,7 +439,7 @@ pub fn decode_meteora_transaction(signature: &str, tx: &RpcTransaction) -> TxDec
         }
 
         while let Some(popped) = stack.pop() {
-            flush_frame(popped, signature, tx.slot, block_time, &mut output.swaps);
+            flush_frame(popped, signature, tx.slot, block_time, &mut output);
         }
     }
 
@@ -329,6 +463,7 @@ fn process_instruction(
     path: &str,
     keys: &[String],
     acct_to_mint: &HashMap<usize, String>,
+    acct_to_owner: &HashMap<usize, String>,
     signature: &str,
     slot: u64,
     block_time: i64,
@@ -339,16 +474,30 @@ fn process_instruction(
         return;
     };
 
-    // Track SPL Token / Token-2022 inner transfers for an active DAMM v1 swap frame.
+    // Track SPL Token / Token-2022 inner transfers for an active Meteora swap frame.
     if let Some(frame) = stack.last_mut()
-        && frame.venue == MeteoraVenue::DammV1
-        && stack_height > frame.stack_height
-        && let Some((src, dst, amt)) = parse_spl_token_transfer(program_id, ix, keys)
+        && ((frame.venue == MeteoraVenue::DammV1 && stack_height > frame.stack_height)
+            || stack_height == frame.stack_height + 1)
+        && let Some(transfer) = parse_spl_token_transfer(program_id, ix, keys)
     {
-        if src == frame.damm_v1_src_token {
-            frame.damm_v1_in = frame.damm_v1_in.saturating_add(amt);
-        } else if dst == frame.damm_v1_dst_token {
-            frame.damm_v1_out = frame.damm_v1_out.saturating_add(amt);
+        if frame.venue == MeteoraVenue::DammV1 {
+            if transfer.source == frame.damm_v1_src_token {
+                frame.damm_v1_in = frame.damm_v1_in.saturating_add(transfer.amount);
+            } else if transfer.destination == frame.damm_v1_dst_token {
+                frame.damm_v1_out = frame.damm_v1_out.saturating_add(transfer.amount);
+            }
+        } else if transfer.amount > 0
+            && let Some(mint) = transfer
+                .mint
+                .or_else(|| acct_to_mint.get(&transfer.source_index).cloned())
+                .or_else(|| acct_to_mint.get(&transfer.dest_index).cloned())
+        {
+            frame.child_transfers.push(MeteoraChildTransfer {
+                mint,
+                src_owner: acct_to_owner.get(&transfer.source_index).cloned(),
+                dst_owner: acct_to_owner.get(&transfer.dest_index).cloned(),
+                amount: transfer.amount,
+            });
         }
         return;
     }
@@ -386,30 +535,40 @@ fn process_instruction(
                     if ev_disc == SWAP_EVENT_DISCRIMINATOR {
                         if let Some(parsed) = parse_swap_v1_event(payload) {
                             frame.swap_v1 = Some(parsed);
+                        } else {
+                            frame.has_malformed_cpi_event = true;
                         }
-                    } else if ev_disc == SWAP2_EVENT_DISCRIMINATOR
-                        && let Some(parsed) = parse_swap_v2_event(payload)
-                    {
-                        frame.swap_v2 = Some(parsed);
+                    } else if ev_disc == SWAP2_EVENT_DISCRIMINATOR {
+                        if let Some(parsed) = parse_swap_v2_event(payload) {
+                            frame.swap_v2 = Some(parsed);
+                        } else {
+                            frame.has_malformed_cpi_event = true;
+                        }
                     }
                 }
                 MeteoraVenue::DammV2 => {
-                    if ev_disc == EVT_SWAP2_DISCRIMINATOR
-                        && let Some(parsed) = parse_evt_swap2(payload)
-                    {
-                        frame.swap_v2 = Some(parsed);
+                    if ev_disc == EVT_SWAP2_DISCRIMINATOR {
+                        if let Some(parsed) = parse_evt_swap2(payload) {
+                            frame.swap_v2 = Some(parsed);
+                        } else {
+                            frame.has_malformed_cpi_event = true;
+                        }
                     }
                 }
                 MeteoraVenue::DlmmPro => {
-                    if ev_disc == DLMM_PRO_EVT_SWAP_DISC
-                        && let Some(parsed) = parse_dlmm_pro_evt_swap(payload)
-                    {
-                        frame.swap_v2 = Some(parsed);
+                    if ev_disc == DLMM_PRO_EVT_SWAP_DISC {
+                        if let Some(parsed) = parse_dlmm_pro_evt_swap(payload) {
+                            frame.swap_v2 = Some(parsed);
+                        } else {
+                            frame.has_malformed_cpi_event = true;
+                        }
                     }
                 }
                 MeteoraVenue::Dbc => {
                     if let Some(parsed) = parse_dbc_cpi_event(ev_disc, payload) {
                         frame.swap_v2 = Some(parsed);
+                    } else {
+                        frame.has_malformed_cpi_event = true;
                     }
                 }
                 MeteoraVenue::DammV1 => {}

@@ -1,17 +1,22 @@
+use super::snapshot::SnapshotInput;
 use super::{
     AnalyticsEngine, OhlcvCandle, PoolContribution, RankedSnapshot, RankingMode, TimeWindow,
     TokenDetailPayload, short_mint,
 };
+use crate::db::SwapRow;
 use crate::venues::Market;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 impl AnalyticsEngine {
     pub fn build_token_detail(&self, mint: &str, window: TimeWindow) -> TokenDetailPayload {
         let market = Market::default();
-        let ranked = self.rank_snapshot(market, window, RankingMode::MostTraded);
-        self.token_detail(market, mint, window, &ranked)
+        let input = SnapshotInput::from_engine(self, market, window);
+        let ranked = input.rank_snapshot(market, window, RankingMode::MostTraded);
+        input.token_detail(market, mint, window, &ranked)
     }
+}
 
+impl SnapshotInput {
     pub(crate) fn token_detail(
         &self,
         market: Market,
@@ -19,8 +24,7 @@ impl AnalyticsEngine {
         window: TimeWindow,
         ranked: &RankedSnapshot,
     ) -> TokenDetailPayload {
-        let as_of = self.as_of_watermark();
-        let cutoff = as_of - window.secs();
+        let as_of = self.as_of;
         let candle_secs = window.candle_secs();
 
         let mut buy_usd = 0.0_f64;
@@ -34,8 +38,14 @@ impl AnalyticsEngine {
         let mut pool_acc: HashMap<String, (usize, f64, f64, f64)> = HashMap::new();
         let mut candle_acc: HashMap<i64, OhlcvCandle> = HashMap::new();
         let mut recent = VecDeque::with_capacity(50);
+        let window_swaps: Vec<&SwapRow> = self
+            .window_swaps()
+            .iter()
+            .map(|swap| swap.as_ref())
+            .collect();
+        let flow_flags = super::microstructure::classify_swaps(&window_swaps);
 
-        for swap in self.swaps_in_window(cutoff, as_of) {
+        for &swap in &window_swaps {
             let is_buy = swap.mint_out == mint;
             let is_sell = swap.mint_in == mint;
             if (!is_buy && !is_sell) || !market.includes(&swap.venue) {
@@ -51,9 +61,9 @@ impl AnalyticsEngine {
             }
 
             let token_qty = if is_buy {
-                Self::swap_ui_qty(&swap.raw_amount_out, swap.decimals_out)
+                AnalyticsEngine::swap_ui_qty(&swap.raw_amount_out, swap.decimals_out)
             } else {
-                Self::swap_ui_qty(&swap.raw_amount_in, swap.decimals_in)
+                AnalyticsEngine::swap_ui_qty(&swap.raw_amount_in, swap.decimals_in)
             };
 
             let usd = if swap.is_priced {
@@ -85,7 +95,7 @@ impl AnalyticsEngine {
                 }
             }
 
-            if let Some(p) = Self::swap_token_price_usd(swap, mint) {
+            if let Some(p) = AnalyticsEngine::swap_token_price_usd(swap, mint) {
                 let c_ts = swap.block_time.div_euclid(candle_secs) * candle_secs;
                 candle_acc
                     .entry(c_ts)
@@ -170,6 +180,12 @@ impl AnalyticsEngine {
             price_usd: row_match.and_then(|r| r.price_usd),
             return_pct: row_match.and_then(|r| r.return_pct),
             vwap_usd,
+            directional_cvd_usd: row_match.map_or(0.0, |r| r.directional_cvd_usd),
+            ofi_score: row_match.map_or(0.0, |r| r.ofi_score),
+            arb_volume_usd: row_match.map_or(0.0, |r| r.arb_volume_usd),
+            whale_net_flow_usd: row_match.map_or(0.0, |r| r.whale_net_flow_usd),
+            sweep_count: row_match.map_or(0, |r| r.sweep_count),
+            sandwich_count: row_match.map_or(0, |r| r.sandwich_count),
             buy_usd,
             sell_usd,
             volume_usd: buy_usd + sell_usd,
@@ -184,7 +200,17 @@ impl AnalyticsEngine {
             recent_swaps: recent
                 .into_iter()
                 .rev()
-                .map(|swap| self.to_tape_item(swap))
+                .map(|swap| {
+                    let flags = flow_flags
+                        .get(&(
+                            swap.signature.as_str(),
+                            swap.instruction_path.as_str(),
+                            swap.event_ordinal,
+                        ))
+                        .copied()
+                        .unwrap_or_default();
+                    self.to_tape_item_with_flags(swap, flags)
+                })
                 .collect(),
         }
     }

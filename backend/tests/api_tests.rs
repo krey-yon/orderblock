@@ -34,11 +34,59 @@ async fn health_and_rest_snapshot_return_expected_metadata() {
     let body = response.into_body().collect().await.unwrap().to_bytes();
     let json: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["status"], "ok");
+    assert!(matches!(
+        json["commitment"].as_str(),
+        Some("finalized" | "confirmed")
+    ));
     assert_eq!(json["programId"], DLMM_PROGRAM_ID);
     assert_eq!(json["sdkCommit"], DLMM_SDK_COMMIT);
     assert_eq!(json["idlVersion"], DLMM_IDL_VERSION);
     assert_eq!(json["dammV2ProgramId"], DAMM_V2_PROGRAM_ID);
     assert_eq!(json["dammV2IdlVersion"], DAMM_V2_IDL_REVISION);
+    assert_eq!(json["providers"]["rpcEndpoints"], 1);
+    assert_eq!(
+        json["providers"]["rpcEndpointStats"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let ready_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ready_res.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+    let admin_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/admin/summary?window=5m")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(admin_res.status(), StatusCode::OK);
+    let admin_bytes = admin_res.into_body().collect().await.unwrap().to_bytes();
+    let admin: Value = serde_json::from_slice(&admin_bytes).unwrap();
+    assert_eq!(admin["markets"][0]["id"], "all");
+    assert!(matches!(
+        admin["commitment"].as_str(),
+        Some("finalized" | "confirmed")
+    ));
+    assert!(admin["metrics"]["decodedPrimary"].is_u64());
+    assert!(admin["metrics"]["decodedFallback"].is_u64());
+    assert!(admin["metrics"]["decodedFeeEnriched"].is_u64());
+    // 1 aggregate row + all 17 DEX brands = 18 rows
+    assert_eq!(admin["markets"].as_array().unwrap().len(), 18);
 
     let snap_res = app
         .clone()
@@ -60,11 +108,33 @@ async fn health_and_rest_snapshot_return_expected_metadata() {
         "Solana Mainnet · Meteora Aggregated (DLMM · DAMM v2 · DLMM Pro · DAMM v1 · DBC)"
     );
 
-    let response = app.oneshot(Request::builder().uri("/api/v1/markets").body(Body::empty()).unwrap()).await.unwrap();
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/markets")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let body = response.into_body().collect().await.unwrap().to_bytes();
     let markets: Vec<Value> = serde_json::from_slice(&body).unwrap();
-    let raydium: Vec<_> = markets.iter().filter(|market| market["protocol"] == "raydium").collect();
-    assert_eq!(raydium.iter().map(|market| market["id"].as_str().unwrap()).collect::<Vec<_>>(),
-        ["raydium_amm_v4", "raydium_cpmm", "raydium_clmm", "raydium_launchlab", "raydium_stable"]);
+    let raydium: Vec<_> = markets
+        .iter()
+        .filter(|market| market["protocol"] == "raydium")
+        .collect();
+    assert_eq!(
+        raydium
+            .iter()
+            .map(|market| market["id"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "raydium_amm_v4",
+            "raydium_cpmm",
+            "raydium_clmm",
+            "raydium_launchlab",
+            "raydium_stable"
+        ]
+    );
 }

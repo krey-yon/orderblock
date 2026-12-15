@@ -35,6 +35,7 @@ async fn main() {
 
     spawn_ingest_pipeline(
         config.clone(),
+        state.rpc.clone(),
         state.db.clone(),
         state.analytics.clone(),
         state.pricing.clone(),

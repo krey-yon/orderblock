@@ -27,11 +27,14 @@ fn decodes_mainnet_legacy_routes_and_wavebreak_by_execution() {
 
     let legacy_v2 = fixture(include_str!("fixtures/orca_swap_v2.json"));
     let v2 = decode(&legacy_v2);
-    assert_eq!(v2.len(), 3);
+    assert_eq!(v2.len(), 4);
     assert_eq!(v2[0].venue, "orca_swap_v2");
     assert_eq!(v2[0].raw_amount_in, 551_059);
     assert_eq!(v2[0].raw_amount_out, 535_329);
-    assert!(v2[1..].iter().all(|swap| swap.venue == "orca_whirlpool"));
+    assert!(v2[1..3].iter().all(|swap| swap.venue == "orca_whirlpool"));
+    assert_eq!(v2[3].venue, "manifest");
+    assert_eq!(v2[3].raw_amount_in, v2[2].raw_amount_out);
+    assert_eq!(v2[3].raw_amount_out, 561_581);
     assert_eq!(v2[0].mint_out, v2[1].mint_in);
 
     let wavebreak = fixture(include_str!("fixtures/orca_wavebreak.json"));

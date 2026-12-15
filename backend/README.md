@@ -27,7 +27,15 @@ All RPC URLs and CoinGecko keys stay strictly server-side:
 | `DATABASE_URL` | SQLite file URI (WAL auto-enabled) | `sqlite://data/orderblock.db?mode=rwc` |
 | `SOLANA_CLUSTER` | Cluster label in event keys | `mainnet-beta` |
 | `SOLANA_HTTP_URL` | Finalized JSON-RPC endpoint (`maxSupportedTransactionVersion: 1`) | `https://api.mainnet-beta.solana.com` |
+| `SOLANA_HTTP_URLS` | Comma-separated JSON-RPC endpoints for round-robin pooling & failover | `""` |
 | `SOLANA_WS_URL` | Solana WebSocket `logsSubscribe` endpoint | `wss://api.mainnet-beta.solana.com` |
+| `SOLANA_WS_URLS` | Comma-separated WebSocket endpoints rotated on reconnect | `""` |
+| `HELIUS_API_KEYS` | Comma-separated Helius API keys auto-expanded for HTTP & WS pooling | `""` |
+| `RPC_MAX_CONCURRENCY` | Maximum concurrent RPC requests allowed per endpoint | `2` |
+| `RPC_MIN_INTERVAL_MS` | Minimum interval (ms) between RPC requests per endpoint | `350` |
+| `RPC_GLOBAL_MAX_RPS` | Optional aggregate requests/sec cap across all RPC endpoints | `""` |
+| `RPC_DAILY_CREDIT_BUDGET` | Optional daily RPC request cap (pauses historical backfill when reached) | `""` |
+| `DB_RETENTION_HOURS` | Hours of swap/quote/block history retained in SQLite | `max(BACKFILL_HOURS + 2, 8)` |
 | `WS_BATCH_INTERVAL_MS` | Maximum delay for coalescing dirty WebSocket snapshots | `50` |
 | `COINGECKO_PLAN` | `pro` or `demo` | `pro` |
 | `COINGECKO_BASE_URL` | CoinGecko v3 API base URL | `https://pro-api.coingecko.com/api/v3` |
@@ -43,7 +51,9 @@ Migrations in `backend/migrations/` run on startup via `sqlx::migrate!()`.
 
 ## Endpoints
 
-- `GET /health` — Backend health, decoder revision, and live ingest telemetry.
+- `GET /health` — Backend health, decoder revision, provider stats, and live ingest telemetry.
+- `GET /ready` — Readiness probe returning HTTP `200` when ready or `503` with failing reasons.
+- `GET /api/v1/admin/summary?window=5m` — Operational summary across `"all"` and all 17 DEX brands, RPC keys, gap metrics, and SQLite size.
 - `GET /api/v1/markets` returns the program registry and tab labels.
 - `GET /api/v1/snapshot?market=all&window=1h&ranking=gainers` returns a combined snapshot. Use `market=orca`, `market=meteora`, or a venue ID from the registry to filter it. Callers that omit `market` receive Meteora.
 - WebSocket subscriptions accept the same `market` filter. Token inspection inherits the active subscription's market.

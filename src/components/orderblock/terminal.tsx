@@ -1,26 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { StreamContext, TradeRate } from "./live-trades";
+import type { TradeStream } from "@/lib/orderblock/trade-stream";
+import { PanelLeft, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
-  drawAxisCanvas,
   drawLadderCanvas,
   drawLensCanvas,
   drawPlumeCanvas,
-  drawPulseCanvas,
   drawSpineCanvas,
-  drawWallsCanvas,
 } from "@/components/orderblock/canvas-drawers";
+import type { PaletteMarketOption } from "@/components/orderblock/command-palette";
 import { FloatingDock } from "@/components/orderblock/floating-dock";
 import type { InspectorState } from "@/components/orderblock/inspector-popup";
+import { MobileTerminal } from "@/components/orderblock/mobile-terminal";
+import { GlobalMarketStats } from "./global-market-stats";
 import { StockSearch } from "@/components/orderblock/stock-search";
 import { TicketList } from "@/components/orderblock/ticket-list";
 import { TileGrid } from "@/components/orderblock/tile-grid";
+import { LiveStatusChip, StageEmpty, StageSkeleton } from "@/components/orderblock/terminal-states";
 import { drawTrades, enqueueTrades, type TradePulse } from "./trade-pulses";
-import { TradeStrip, TradeTapeDrawer } from "@/components/orderblock/trade-tape-drawer";
+import { RecentTrades, TradeStrip, TradeTapeDrawer } from "@/components/orderblock/trade-tape-drawer";
 import {
   adaptMeteoraSnapshot,
   formatSignedPct,
+  formatUsdCompact,
+  formatVenueName,
   formatUtcClock,
   GATE_X,
   type LivePlumeItem,
@@ -33,32 +39,39 @@ import type {
   SnapshotPayload,
   TimeWindow,
   TokenDetailPayload,
-  TradeTapeItem,
 } from "@/types/meteora";
 import type { ThemeMode } from "@/types/orderblock";
 
 const loadInspectorPopup = () =>
   import("@/components/orderblock/inspector-popup").then((m) => m.InspectorPopup);
-const loadMobileTerminal = () =>
-  import("@/components/orderblock/mobile-terminal").then((m) => m.MobileTerminal);
+const loadCommandPalette = () =>
+  import("@/components/orderblock/command-palette").then((m) => m.CommandPalette);
 
-// Hover-only and mobile-only surfaces stay out of the first-load chunk.
+// Hover-only surface stays out of the first-load chunk; it is warmed on idle.
 const InspectorPopup = dynamic(loadInspectorPopup, {
   ssr: false,
   loading: () => <div id="inspector" />,
 });
-const MobileTerminal = dynamic(loadMobileTerminal, { ssr: false });
+const CommandPalette = dynamic(loadCommandPalette, {
+  ssr: false,
+  loading: () => null,
+});
 
 interface OrderBlockTerminalProps {
   marketControls: React.ReactNode;
   marketLabel: string;
-  tradeQueue: React.RefObject<TradeTapeItem[]>;
+  availableMarkets?: PaletteMarketOption[];
+  stream: TradeStream;
   snapshot: SnapshotPayload;
   detail: TokenDetailPayload | null;
   connectionState: FeedConnectionState;
   lastUpdatedAt: number | null;
+  reconnectAttempt?: number;
+  loading?: boolean;
+  onRetry?: () => void;
   activeWindow: TimeWindow;
   activeRanking: RankingMode;
+  onChangeMarket?: (market: string) => void;
   onChangeWindow: (w: TimeWindow) => void;
   onChangeRanking: (r: RankingMode) => void;
   onInspectMint: (mint: string | null) => void;
@@ -91,19 +104,22 @@ function findFlowLineAt(
   let bestDist = 13;
 
   if (sx >= 66 && sx <= 592 && sy >= 90 && sy <= 1185) {
+    // Routes fan along a deterministic bend from the beacon to nowY, so only the
+    // three segments near the pointer can be the closest hit.
+    const zeroY = 702.857;
+    const center = Math.floor(((sx - 66) / 526) * 32);
+    const first = Math.max(0, center - 1);
+    const last = Math.min(31, center + 1);
     for (const st of items) {
-      const pts = st.ptsPath;
-      for (let i = 0; i < pts.length - 1; i++) {
-        if (pts[i].isGap || pts[i + 1].isGap) continue;
-        if (sx < pts[i].x - 16 || sx > pts[i + 1].x + 16) continue;
-        const d = distToSegment(
-          sx,
-          sy,
-          pts[i].x,
-          pts[i].y,
-          pts[i + 1].x,
-          pts[i + 1].y,
-        );
+      for (let k = first; k <= last; k++) {
+        const t0 = k / 32;
+        const t1 = (k + 1) / 32;
+        const x1 = 66 + 526 * t0;
+        const x2 = 66 + 526 * t1;
+        if (sx < x1 - 16 || sx > x2 + 16) continue;
+        const y1 = zeroY + (st.nowY - zeroY) * t0 * (2 - t0);
+        const y2 = zeroY + (st.nowY - zeroY) * t1 * (2 - t1);
+        const d = distToSegment(sx, sy, x1, y1, x2, y2);
         if (d < bestDist) {
           bestDist = d;
           best = st;
@@ -154,13 +170,18 @@ function findFlowLineAt(
 export function OrderBlockTerminal({
   marketControls,
   marketLabel,
-  tradeQueue,
+  availableMarkets = [],
+  stream,
   snapshot,
   detail,
   connectionState,
   lastUpdatedAt,
+  reconnectAttempt = 0,
+  loading = false,
+  onRetry,
   activeWindow,
   activeRanking,
+  onChangeMarket,
   onChangeWindow,
   onChangeRanking,
   onInspectMint,
@@ -172,33 +193,27 @@ export function OrderBlockTerminal({
   const lightRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const cvPulseRef = useRef<HTMLCanvasElement | null>(null);
-  const cvAxisRef = useRef<HTMLCanvasElement | null>(null);
   const cvPlumeRef = useRef<HTMLCanvasElement | null>(null);
-  const cvWallsRef = useRef<HTMLCanvasElement | null>(null);
   const cvLadderRef = useRef<HTMLCanvasElement | null>(null);
   const cvLensRef = useRef<HTMLCanvasElement | null>(null);
   const cvSpineRef = useRef<HTMLCanvasElement | null>(null);
   const pulses = useRef<TradePulse[]>([]);
   const cvFxRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Shifted left (`left: 0`) to reserve space for Floating Dock cleanly
   const [stageLayout, setStageLayout] = useState<{
     left: number;
     top: number;
     scale: number;
     tx: number;
     isMobile: boolean;
-    dockLeft: number | null;
-    drawerRight: number | null;
+    tapeWidth: number;
   }>({
     left: 0,
     top: 0,
     scale: 1,
     tx: 1.35277,
     isMobile: false,
-    dockLeft: null,
-    drawerRight: null,
+    tapeWidth: 0,
   });
 
   const [pinnedMint, setPinnedMint] = useState<string | null>(null);
@@ -210,14 +225,21 @@ export function OrderBlockTerminal({
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchSignal, setSearchSignal] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showFeed, setShowFeed] = useState(true);
   const [tapeOpen, setTapeOpen] = useState(false);
+  const closeTape = useCallback(() => setTapeOpen(false), []);
 
   const flowHoverMintRef = useRef<string | null>(null);
+  const flowCursorRef = useRef(false);
   const activeTraceRef = useRef<LivePlumeItem[]>([]);
+  const wakeFxRef = useRef<() => void>(() => {});
+  const drawnGeometryRef = useRef("");
   const themeRef = useRef<ThemeMode>(theme);
-  const stageHiddenRef = useRef(false);
   const stageRectRef = useRef<DOMRect | null>(null);
   const drawDataRef = useRef<() => void>(() => {});
+  const tapeUserWidthRef = useRef<number | null>(null);
+  const relayoutRef = useRef<() => void>(() => {});
   const moveRafRef = useRef(0);
   const pendingMoveRef = useRef<{
     x: number;
@@ -230,21 +252,69 @@ export function OrderBlockTerminal({
   const adapted = useMemo(
     () => adaptMeteoraSnapshot(snapshot),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adapter reads exactly these fields
-    [snapshot.rows, snapshot.cards, snapshot.groups, snapshot.searchUniverse],
+    [snapshot.rows, snapshot.cards, snapshot.groups, snapshot.searchUniverse, snapshot.breadth],
   );
+
+  const noData = snapshot.rows.length === 0 && snapshot.cards.length === 0;
+  const showSkeleton =
+    noData &&
+    connectionState !== "disconnected" &&
+    (loading ||
+      connectionState === "connecting" ||
+      connectionState === "synchronizing");
+  const showEmptyPanel = !showSkeleton && noData;
+  const statusText = showSkeleton
+    ? "Loading live market data"
+    : connectionState === "disconnected"
+      ? "Connection lost. Reconnecting."
+      : showEmptyPanel
+        ? `No swaps in the last ${snapshot.window}`
+        : connectionState === "connecting" || connectionState === "synchronizing"
+          ? "Updating live market data"
+          : "";
+
+  const routes = useRef(adapted.byMint);
+  const plumeItemsRef = useRef(adapted.plumeItems);
+  const tileByMintRef = useRef(adapted.tileByMint);
+  const pinnedMintRef = useRef<string | null>(pinnedMint);
+  const onInspectMintRef = useRef(onInspectMint);
+  useLayoutEffect(() => {
+    routes.current = adapted.byMint;
+    plumeItemsRef.current = adapted.plumeItems;
+    tileByMintRef.current = adapted.tileByMint;
+    pinnedMintRef.current = pinnedMint;
+    onInspectMintRef.current = onInspectMint;
+  }, [adapted, pinnedMint, onInspectMint]);
+
+  const plumeGeometryKey = useMemo(() => {
+    let key = `${snapshot.window}|${theme}`;
+    for (const item of adapted.plumeItems) {
+      key += `|${item.mint}:${item.side}:${item.isTop ? 1 : 0}:${item.isCard ? 1 : 0}:${Math.round(item.nowY * 100)}:${item.lens ? `${Math.round(item.lens.ex)}:${Math.round(item.lens.ey)}` : ""}`;
+    }
+    return key;
+  }, [adapted.plumeItems, snapshot.window, theme]);
 
   useEffect(() => {
     pulses.current = [];
   }, [activeWindow, activeRanking, snapshot.subscriptionId]);
 
   useEffect(() => {
-    const trades = tradeQueue.current.splice(0);
-    if (trades.length) enqueueTrades(pulses.current, trades, adapted.byMint);
-  }, [adapted, tradeQueue, snapshot.tape]);
+    const timer = window.setInterval(() => {
+      const rate = stream.getRate();
+      const speed = Math.min(3, Math.sqrt(1 + rate / 10));
+      stageRef.current?.querySelectorAll(".beacon .ring").forEach(ring => {
+        for (const animation of ring.getAnimations()) {
+          animation.updatePlaybackRate(animation.playbackRate * .7 + speed * .3);
+        }
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [stream]);
 
   useEffect(() => {
-    activeTraceRef.current = activeTrace;
-  }, [activeTrace]);
+    activeTraceRef.current = activeTrace.flatMap(item => adapted.byMint.get(item.mint) ?? []);
+    wakeFxRef.current();
+  }, [activeTrace, adapted.byMint]);
 
   useEffect(() => {
     themeRef.current = theme;
@@ -264,45 +334,59 @@ export function OrderBlockTerminal({
     [onChangeWindow, onInspectMint],
   );
 
-  // Keyboard shortcut Cmd+K / Ctrl+K for token search
+  // Keyboard shortcut Cmd+K / Ctrl+K opens the Command Palette
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearchOpen((prev) => !prev);
-        setSearchSignal((s) => s + 1);
+        setSearchOpen(false);
+        setPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // 1. Scale #stage uniformly shifted left (`left: 0`) with right reserve for Floating Dock
+  // Warm hover and command-palette chunks after first paint
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void loadInspectorPopup();
+      void loadCommandPalette();
+    }, 1500);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Fit the stage between the trade feed and the actual dock bounds.
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
+    const dock = el.querySelector<HTMLElement>(".ob-dock");
     const updateLayout = () => {
       const vw = el.clientWidth;
       const vh = el.clientHeight;
       if (!vw || !vh) return;
       const isMobile = vw < 768;
-      const rightReserve = isMobile ? 0 : 198;
-      const bottomReserve = isMobile ? 64 : 36;
-      const availW = Math.max(320, vw - rightReserve);
-      const availH = Math.max(240, vh - bottomReserve);
+      const autoTapeWidth = showFeed && vw >= 900 ? Math.min(320, Math.round(vw * 0.2)) : 0;
+      const tapeWidth = autoTapeWidth
+        ? Math.min(
+            Math.max(tapeUserWidthRef.current ?? autoTapeWidth, 160),
+            Math.max(160, Math.round(vw * 0.45)),
+          )
+        : 0;
+      const railWidth = isMobile ? 0 : (dock?.offsetWidth ?? 0);
+      const header = isMobile ? 28 : 70;
+      const availW = Math.max(320, vw - tapeWidth - railWidth);
+      const availH = Math.max(240, vh - header);
       const s = Math.min(availW / 1920, availH / 1200);
       const tx = Math.max(1.05, Math.min(1.45, 0.96 / s));
-      const dockLeft = isMobile ? null : vw - 186;
-      const drawerRight = dockLeft !== null ? Math.max(16, vw - dockLeft + 10) : null;
       const next = {
-        left: Math.max(0, (availW - 1920 * s) / 2),
-        top: Math.max(0, (availH - 1200 * s) / 2),
+        left: railWidth + tapeWidth + Math.max(0, (availW - 1920 * s) / 2),
+        top: header + Math.max(0, (availH - 1200 * s) / 2),
         scale: s,
         tx,
         isMobile,
-        dockLeft,
-        drawerRight,
+        tapeWidth,
       };
       setStageLayout((prev) =>
         prev.left === next.left &&
@@ -310,17 +394,23 @@ export function OrderBlockTerminal({
         prev.scale === next.scale &&
         prev.tx === next.tx &&
         prev.isMobile === next.isMobile &&
-        prev.dockLeft === next.dockLeft &&
-        prev.drawerRight === next.drawerRight
+        prev.tapeWidth === next.tapeWidth
           ? prev
           : next,
       );
     };
 
     updateLayout();
+    relayoutRef.current = updateLayout;
     const ro = new ResizeObserver(updateLayout);
     ro.observe(el);
+    if (dock) ro.observe(dock);
     return () => ro.disconnect();
+  }, [showFeed]);
+
+  const handleTapeResize = useCallback((next: number) => {
+    tapeUserWidthRef.current = next;
+    relayoutRef.current();
   }, []);
 
   // Cache the stage rect per layout change instead of reading it on every
@@ -330,7 +420,6 @@ export function OrderBlockTerminal({
   }, [stageLayout]);
 
   useEffect(() => {
-    stageHiddenRef.current = stageLayout.isMobile;
   }, [stageLayout.isMobile]);
 
   // 2. Ambient parallax on #lyLight, coalesced to one write per frame
@@ -358,26 +447,28 @@ export function OrderBlockTerminal({
 
   // 3. Theme-only stage canvases
   useEffect(() => {
+    if (stageLayout.isMobile) return;
     if (cvLadderRef.current) drawLadderCanvas(cvLadderRef.current, theme);
     if (cvSpineRef.current) drawSpineCanvas(cvSpineRef.current, theme);
-  }, [theme]);
+  }, [theme, stageLayout.isMobile]);
 
-  // 4. Data-driven stage canvases
+  // 4. Data-driven stage canvases. Price/volume updates often leave every route's
+  // geometry unchanged, so only repaint when the plume/lens geometry key changes.
   useEffect(() => {
-    const drawData = () => {
-      if (cvPulseRef.current) drawPulseCanvas(cvPulseRef.current, snapshot, theme);
-      if (cvAxisRef.current)
-        drawAxisCanvas(cvAxisRef.current, adapted.minRet, adapted.maxRet, theme);
+    if (stageLayout.isMobile) return;
+    const drawData = (force = false) => {
+      if (!force && drawnGeometryRef.current === plumeGeometryKey) return;
+      drawnGeometryRef.current = plumeGeometryKey;
       if (cvPlumeRef.current)
         drawPlumeCanvas(cvPlumeRef.current, adapted.plumeItems, snapshot, theme);
-      if (cvWallsRef.current) drawWallsCanvas(cvWallsRef.current, snapshot, theme);
       if (cvLensRef.current)
         drawLensCanvas(cvLensRef.current, adapted.plumeItems, theme);
     };
 
-    drawData();
-    drawDataRef.current = drawData;
-  }, [adapted, snapshot, theme]);
+    drawDataRef.current = () => drawData(true);
+    const raf = requestAnimationFrame(() => drawData());
+    return () => cancelAnimationFrame(raf);
+  }, [adapted, snapshot, theme, plumeGeometryKey, stageLayout.isMobile]);
 
   // Repaint once after webfonts settle, not on every data update
   useEffect(() => {
@@ -397,67 +488,36 @@ export function OrderBlockTerminal({
     const h = cv.height;
     const sx = w / 1920;
     const sy = h / 1200;
-    let spineT = 0;
     let rafId = 0;
-    const motes = Array.from({ length: 42 }, (_, i) => ({
-      t: (i * 0.6180339) % 1,
-      spd: 0.00055 + (i % 7) * 0.00014,
-      yOff: ((i * 29) % 440) - 220,
-      isBull: i % 2 === 0,
-      r: i % 4 === 0 ? 1.8 : 1.15,
-    }));
-
-    const frame = () => {
-      if (document.hidden || stageHiddenRef.current) {
-        if (document.hidden) pulses.current = [];
-        rafId = requestAnimationFrame(frame);
+    let painted = false;
+    const drawFrame = (now: number) => {
+      const batch = stream.advance(now);
+      if (!stageLayout.isMobile && batch.length && !motion.matches) {
+        enqueueTrades(pulses.current, batch, routes.current, stream.getRate());
+      }
+      if (stageLayout.isMobile) {
+        painted = false;
         return;
       }
+      const active = pulses.current.length > 0 || activeTraceRef.current.length > 0;
+      if (!active) {
+        if (painted) {
+          painted = false;
+          ctx.clearRect(0, 0, w, h);
+        }
+        return;
+      }
+      painted = true;
       ctx.clearRect(0, 0, w, h);
       const isLight = themeRef.current === "light";
       const bull = isLight ? "14,159,99" : "25,229,140";
       const bullHi = isLight ? "8,122,74" : "124,255,196";
       const bear = isLight ? "226,61,79" : "255,59,92";
       const bearHi = isLight ? "194,29,60" : "255,154,168";
-      const spineCol = isLight ? "88,86,242" : "232,241,255";
-
-      // Subtle ambient flow motes drifting left-to-gate matching template depth
-      for (const m of motes) {
-        m.t = (m.t + m.spd) % 1;
-        const mx = (66 + m.t * (690 - 66)) * sx;
-        const spread = Math.sin(m.t * Math.PI) * m.yOff;
-        const my = (702.857 + (m.isBull ? -Math.abs(spread) : Math.abs(spread)) * 0.85) * sy;
-        const alpha = Math.sin(m.t * Math.PI) * (isLight ? 0.28 : 0.36);
-        if (alpha > 0.02) {
-          ctx.fillStyle = `rgba(${m.isBull ? bullHi : bearHi},${alpha.toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(mx, my, m.r * sx, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      spineT = (spineT + 0.0032) % 1;
-      const px = (66 + spineT * (1354 - 66)) * sx;
-      let py: number;
-      if (px / sx <= 690) py = 702.857 * sy;
-      else if (px / sx >= 810) py = 596 * sy;
-      else {
-        const u = (px / sx - 690) / 120;
-        const s = u * u * (3 - 2 * u);
-        py = (702.857 + (596 - 702.857) * s) * sy;
-      }
-      const g = ctx.createRadialGradient(px, py, 0, px, py, 16);
-      g.addColorStop(0, `rgba(${spineCol},0.9)`);
-      g.addColorStop(1, `rgba(${spineCol},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(px, py, 16, 0, Math.PI * 2);
-      ctx.fill();
-
       const trace = activeTraceRef.current;
       if (trace.length) {
         const isSingle = trace.length === 1;
-        const pulseA = 0.78 + 0.22 * Math.sin(performance.now() * 0.005);
+        const pulseA = motion.matches ? 1 : 0.78 + 0.22 * Math.sin(performance.now() * 0.005);
 
         trace.forEach((st) => {
           const isBu = st.side === "bu";
@@ -541,41 +601,69 @@ export function OrderBlockTerminal({
       }
 
       drawTrades(ctx, root, pulses.current, motion.matches);
+    };
+    const frame = (now: number) => {
+      rafId = 0;
+      drawFrame(now);
+      if (
+        pulses.current.length > 0 ||
+        activeTraceRef.current.length > 0 ||
+        stream.hasPendingWork()
+      ) {
+        rafId = requestAnimationFrame(frame);
+      }
+    };
+    const ensureFrame = () => {
+      if (rafId || document.hidden) return;
       rafId = requestAnimationFrame(frame);
     };
+    wakeFxRef.current = ensureFrame;
+    const unsubscribeWake = stream.subscribeWake(ensureFrame);
+    const syncVisibility = () => {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (document.hidden) {
+        pulses.current.length = 0;
+        painted = false;
+      } else {
+        // Resume with the current tape without replaying background trades.
+        stream.advance(performance.now() + 250);
+        ensureFrame();
+      }
+    };
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      unsubscribeWake();
+      if (wakeFxRef.current === ensureFrame) wakeFxRef.current = () => {};
+      pulses.current.length = 0;
+    };
+  }, [stageLayout.isMobile, stream]);
 
-    rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+  const brushMint = useCallback((mint: string, group?: string) => {
+    const found = routes.current.get(mint);
+    setActiveTrace(found ? [found] : []);
+    setBrushedMints(new Set([mint]));
+    setBrushedGroup(group ?? found?.row.category ?? null);
   }, []);
 
-  const brushMint = useCallback(
-    (mint: string, group?: string) => {
-      const found = adapted.byMint.get(mint);
-      setActiveTrace(found ? [found] : []);
-      setBrushedMints(new Set([mint]));
-      setBrushedGroup(group ?? found?.row.category ?? null);
-    },
-    [adapted.byMint],
-  );
-
-  const brushGroup = useCallback(
-    (groupId: string) => {
-      const matching = adapted.plumeItems.filter(
-        (u) => u.row.category === groupId,
-      );
-      setActiveTrace(matching);
-      setBrushedMints(new Set(matching.map((u) => u.mint)));
-      setBrushedGroup(groupId);
-    },
-    [adapted.plumeItems],
-  );
+  const brushGroup = useCallback((groupId: string) => {
+    const matching = plumeItemsRef.current.filter(
+      (u) => u.row.category === groupId,
+    );
+    setActiveTrace(matching);
+    setBrushedMints(new Set(matching.map((u) => u.mint)));
+    setBrushedGroup(groupId);
+  }, []);
 
   const clearBrush = useCallback(() => {
-    if (pinnedMint) return;
+    if (pinnedMintRef.current) return;
     setActiveTrace([]);
     setBrushedMints(new Set());
     setBrushedGroup(null);
-  }, [pinnedMint]);
+  }, []);
 
   const unpinAll = useCallback(() => {
     setPinnedMint(null);
@@ -583,8 +671,8 @@ export function OrderBlockTerminal({
     setActiveTrace([]);
     setBrushedMints(new Set());
     setBrushedGroup(null);
-    onInspectMint(null);
-  }, [onInspectMint]);
+    onInspectMintRef.current(null);
+  }, []);
 
   // Click outside interactive elements clears pin
   useEffect(() => {
@@ -592,7 +680,7 @@ export function OrderBlockTerminal({
       const target = e.target as Element | null;
       if (
         target?.closest(
-          "#obFind,.ob-dock,.dock-telemetry,.ob-tape-drawer,#inspector",
+          "#obFind,#obCmdPalette,.terminal-bar,.ob-dock,.dock-telemetry,.ob-tape-drawer,.recent-trades,#inspector",
         )
       ) {
         return;
@@ -605,8 +693,8 @@ export function OrderBlockTerminal({
     return () => document.removeEventListener("click", handleDocClick);
   }, [pinnedMint, unpinAll]);
 
-  const handleHoverTile = (tile: LiveTileItem) => {
-    if (!pinnedMint) {
+  const handleHoverTile = useCallback((tile: LiveTileItem) => {
+    if (!pinnedMintRef.current) {
       setInspector({
         row: tile.row,
         anchorLeft: tile.x,
@@ -614,18 +702,18 @@ export function OrderBlockTerminal({
         anchorWidth: tile.w,
         pinned: false,
       });
-      onInspectMint(tile.mint);
+      onInspectMintRef.current(tile.mint);
     }
     brushMint(tile.mint, tile.row.category);
-  };
+  }, [brushMint]);
 
-  const handleLeaveTile = () => {
-    if (!pinnedMint) setInspector(null);
+  const handleLeaveTile = useCallback(() => {
+    if (!pinnedMintRef.current) setInspector(null);
     clearBrush();
-  };
+  }, [clearBrush]);
 
-  const handleClickTile = (tile: LiveTileItem) => {
-    if (pinnedMint === tile.mint) {
+  const handleClickTile = useCallback((tile: LiveTileItem) => {
+    if (pinnedMintRef.current === tile.mint) {
       unpinAll();
     } else {
       setPinnedMint(tile.mint);
@@ -637,12 +725,12 @@ export function OrderBlockTerminal({
         pinned: true,
       });
       brushMint(tile.mint, tile.row.category);
-      onInspectMint(tile.mint);
+      onInspectMintRef.current(tile.mint);
     }
-  };
+  }, [brushMint, unpinAll]);
 
-  const handleHoverTicket = (tk: LiveTicketItem) => {
-    if (!pinnedMint) {
+  const handleHoverTicket = useCallback((tk: LiveTicketItem) => {
+    if (!pinnedMintRef.current) {
       setInspector({
         row: tk.row,
         anchorLeft: 1368,
@@ -650,18 +738,18 @@ export function OrderBlockTerminal({
         anchorWidth: 528,
         pinned: false,
       });
-      onInspectMint(tk.mint);
+      onInspectMintRef.current(tk.mint);
     }
     brushMint(tk.mint, tk.row.category);
-  };
+  }, [brushMint]);
 
-  const handleLeaveTicket = () => {
-    if (!pinnedMint) setInspector(null);
+  const handleLeaveTicket = useCallback(() => {
+    if (!pinnedMintRef.current) setInspector(null);
     clearBrush();
-  };
+  }, [clearBrush]);
 
-  const handleClickTicket = (tk: LiveTicketItem) => {
-    if (pinnedMint === tk.mint) {
+  const handleClickTicket = useCallback((tk: LiveTicketItem) => {
+    if (pinnedMintRef.current === tk.mint) {
       unpinAll();
     } else {
       setPinnedMint(tk.mint);
@@ -673,9 +761,9 @@ export function OrderBlockTerminal({
         pinned: true,
       });
       brushMint(tk.mint, tk.row.category);
-      onInspectMint(tk.mint);
+      onInspectMintRef.current(tk.mint);
     }
-  };
+  }, [brushMint, unpinAll]);
 
   const handleSelectSearchMint = (mint: string) => {
     const row =
@@ -696,7 +784,7 @@ export function OrderBlockTerminal({
   };
 
   const toStageCoords = (clientX: number, clientY: number) => {
-    const r = stageRef.current?.getBoundingClientRect();
+    const r = stageRectRef.current;
     if (!r || !r.width || !r.height) return { x: 0, y: 0 };
     return {
       x: ((clientX - r.left) / r.width) * 1920,
@@ -704,20 +792,29 @@ export function OrderBlockTerminal({
     };
   };
 
-  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const setFlowCursor = (next: boolean) => {
+    if (flowCursorRef.current === next) return;
+    flowCursorRef.current = next;
+    setFlowCursorPointer(next);
+  };
+
+  const processStageMove = (
+    clientX: number,
+    clientY: number,
+    target: Element | null,
+  ) => {
     if (pinnedMint) return;
-    const target = e.target as Element | null;
     if (target?.closest(".tile,.ticket,.bridge,#chips .chip,#obFind,#inspector")) {
       if (flowHoverMintRef.current) {
         flowHoverMintRef.current = null;
-        setFlowCursorPointer(false);
+        setFlowCursor(false);
       }
       return;
     }
-    const { x, y } = toStageCoords(e.clientX, e.clientY);
+    const { x, y } = toStageCoords(clientX, clientY);
     const hit = findFlowLineAt(adapted.plumeItems, x, y);
     if (hit) {
-      setFlowCursorPointer(true);
+      setFlowCursor(true);
       if (flowHoverMintRef.current !== hit.mint) {
         flowHoverMintRef.current = hit.mint;
         brushMint(hit.mint, hit.row.category);
@@ -733,11 +830,31 @@ export function OrderBlockTerminal({
       }
     } else if (flowHoverMintRef.current) {
       flowHoverMintRef.current = null;
-      setFlowCursorPointer(false);
+      setFlowCursor(false);
       setInspector(null);
       clearBrush();
     }
   };
+
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    pendingMoveRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      target: e.target as Element | null,
+    };
+    if (moveRafRef.current) return;
+    moveRafRef.current = requestAnimationFrame(() => {
+      moveRafRef.current = 0;
+      const pending = pendingMoveRef.current;
+      if (pending) processStageMove(pending.x, pending.y, pending.target);
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (moveRafRef.current) cancelAnimationFrame(moveRafRef.current);
+    };
+  }, []);
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element | null;
@@ -767,18 +884,66 @@ export function OrderBlockTerminal({
   };
 
   const isBrushing = activeTrace.length > 0;
-  const leadGroup = snapshot.groups[0] ?? null;
-  const pinnedRow = pinnedMint
-    ? snapshot.searchUniverse.find((r) => r.mint === pinnedMint) ??
-      snapshot.rows.find((r) => r.mint === pinnedMint) ??
-      null
-    : null;
+  const pinnedRow = useMemo(
+    () =>
+      pinnedMint
+        ? snapshot.searchUniverse.find((r) => r.mint === pinnedMint) ??
+          snapshot.rows.find((r) => r.mint === pinnedMint) ??
+          null
+        : null,
+    [pinnedMint, snapshot.searchUniverse, snapshot.rows],
+  );
+
+  const liveInspector = useMemo(() => {
+    if (!inspector) return null;
+    const mint = inspector.row.mint;
+    const row = adapted.byMint.get(mint)?.row ?? snapshot.searchUniverse.find(row => row.mint === mint);
+    if (!row) return null;
+    if (inspector.pinned) return { ...inspector, row };
+    const tile = adapted.tileByMint.get(mint);
+    const ticket = adapted.tickets.find(ticket => ticket.mint === mint);
+    if (inspector.anchorLeft === 1368 && ticket) return { ...inspector, row, anchorTop: ticket.top };
+    if (tile) return { ...inspector, row, anchorLeft: tile.x, anchorTop: tile.y, anchorWidth: tile.w };
+    return { ...inspector, row };
+  }, [inspector, adapted, snapshot.searchUniverse]);
 
   return (
+    <StreamContext.Provider value={stream}>
     <div ref={containerRef} className="ob-terminal" id="terminal">
       <div id="atmo" aria-hidden="true" />
       <div id="grain" aria-hidden="true" />
+      <span className="ob-sr-only" role="status" aria-live="polite">
+        {statusText}
+      </span>
+      <LiveStatusChip
+        connectionState={connectionState}
+        asOf={snapshot.asOf}
+        lastUpdatedAt={lastUpdatedAt}
+        reconnectAttempt={reconnectAttempt}
+        onRetry={onRetry}
+      />
 
+      <GlobalMarketStats />
+      <header className="terminal-bar">
+        <button type="button" className="terminal-search" data-dock-search-trigger
+          onClick={() => { setSearchOpen(true); setSearchSignal(value => value + 1); }}>
+          <Search size={14} /> Search tokens <kbd>⌘ K</kbd>
+        </button>
+        <strong>{marketLabel}</strong>
+        <span>{snapshot.window} volume <b>{showSkeleton ? "—" : formatUsdCompact(snapshot.venueVolumeUsd)}</b></span>
+        <span className="terminal-executions">Swaps <b>{showSkeleton ? "—" : snapshot.totalExecutions.toLocaleString("en-US")}</b></span>
+        <TradeRate />
+        <TradeStrip
+          loading={showSkeleton}
+          disconnected={connectionState === "disconnected"}
+          onOpen={() => setTapeOpen(true)}
+        />
+        <time>{snapshot.asOf ? formatUtcClock(snapshot.asOf) : "Syncing"}</time>
+        <button type="button" className="feed-toggle" aria-pressed={showFeed}
+          onClick={() => setShowFeed(value => !value)} title="Toggle recent trades panel">
+          <PanelLeft size={14} /> Trades
+        </button>
+      </header>
       {isFixtureMode ? (
         <div className="ob-fixture-banner">
           FIXTURE PREVIEW — NOT LIVE MAINNET DATA
@@ -789,18 +954,17 @@ export function OrderBlockTerminal({
         ref={stageRef}
         id="stage"
         className={`t3off crest2 amb${isBrushing ? " brush" : ""}`}
-        aria-label={snapshot.venue}
+        role="region"
+        aria-label={formatVenueName(snapshot.venue)}
+        aria-busy={showSkeleton || undefined}
         style={
           {
-            width: "1920px",
-            height: "1200px",
             left: `${stageLayout.left}px`,
             top: `${stageLayout.top}px`,
             transform: `scale(${stageLayout.scale})`,
             display: stageLayout.isMobile ? "none" : undefined,
             cursor: flowCursorPointer ? "pointer" : undefined,
             "--tx": stageLayout.tx.toFixed(5),
-            "--txc": "1.3",
           } as React.CSSProperties
         }
         onMouseMove={handleStageMouseMove}
@@ -812,106 +976,21 @@ export function OrderBlockTerminal({
         <div className="L" id="lyVig" />
         <div id="topRail" className="in" />
 
-        {/* Crest: Breadth, Leading Benchmark & Venue Status */}
         <div id="crest">
-          <div
-            className="blk pulse tight"
-            style={{ left: "24px", top: "12px", width: "672px", height: "82px" }}
-            role="img"
-            aria-label={`${snapshot.breadth.totalObserved} observed tokens (${snapshot.breadth.eligible} eligible, ${snapshot.breadth.excluded} excluded): ${snapshot.breadth.advancing} advancing, ${snapshot.breadth.declining} declining`}
-          >
-            <canvas
-              ref={cvPulseRef}
-              className="pcv"
-              id="cvPulse"
-              width={960}
-              height={117}
-              style={{ width: "672px", height: "82px" }}
-            />
-            <div className="pcount">
-              <div className="pc b">
-                <span className="k">
-                  <svg viewBox="0 0 8 8">
-                    <path d="M4 1.2l3.2 5.4H.8z" />
-                  </svg>
-                  ADVANCING
-                </span>
-                <b>{snapshot.breadth.advancing}</b>
-              </div>
-              <div className="pc r">
-                <span className="k">
-                  <svg viewBox="0 0 8 8">
-                    <path d="M4 6.8L.8 1.4h6.4z" />
-                  </svg>
-                  DECLINING
-                </span>
-                <b>{snapshot.breadth.declining}</b>
-              </div>
-            </div>
-            <i className="pz" style={{ left: "298px", top: "47px" }} />
-            <div
-              className={`ptag ${(leadGroup?.returnPct ?? 0) >= 0 ? "up" : "dn"}`}
-              data-sec={leadGroup?.id ?? "none"}
-              style={{
-                left: "290px",
-                top: "1px",
-                opacity: 1,
-                maxWidth: "235px",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-              title={
-                leadGroup
-                  ? `${leadGroup.label} · ${leadGroup.benchmark}`
-                  : snapshot.venue
-              }
-            >
-              <b>
-                {leadGroup
-                  ? `${leadGroup.label} (${leadGroup.advancing}/${leadGroup.eligible})`
-                  : marketLabel}
-              </b>
-              <span className="v">
-                {leadGroup
-                  ? formatSignedPct(leadGroup.returnPct)
-                  : snapshot.asOf > 0
-                    ? formatUtcClock(snapshot.asOf)
-                    : "SYNC"}
-              </span>
-            </div>
+          <div className="flow-summary">
+            <span>Incoming flow<TradeRate /></span>
+            <span>Advancing<b className="up">{snapshot.breadth.advancing}</b></span>
+            <span>Declining<b className="dn">{snapshot.breadth.declining}</b></span>
+            <span>Eligible<b>{snapshot.breadth.eligible}</b></span>
           </div>
         </div>
-
-        {/* Plume Canvases */}
         <div id="plumeWrap">
-          <canvas
-            ref={cvAxisRef}
-            className="cv dimmable"
-            width={94}
-            height={1532}
-            id="cvAxis"
-            style={{ left: 0, top: "92px", width: "66px", height: "1072px" }}
-          />
           <canvas
             ref={cvPlumeRef}
             className="cv dimmable"
             width={772}
             height={1555}
             id="cvPlume"
-            style={{
-              left: "60px",
-              top: "94px",
-              width: "540px",
-              height: "1088px",
-            }}
-          />
-          <canvas
-            ref={cvWallsRef}
-            className="cv dimmable"
-            width={772}
-            height={1555}
-            id="cvWalls"
             style={{
               left: "60px",
               top: "94px",
@@ -933,13 +1012,17 @@ export function OrderBlockTerminal({
                 className={`chip ${dir}${isHot ? " hot" : ""}`}
                 data-sec={group.id}
                 style={{ left: "72px", top: `${y}px` }}
-                title={`${group.label} · Benchmark: ${group.benchmark}`}
+                title={`${group.label} · ${group.advancing}/${group.eligible} advancing · Benchmark: ${group.benchmark}`}
+                tabIndex={0}
+                aria-label={`${group.label}, benchmark ${group.benchmark}, ${formatSignedPct(ret)}`}
                 onMouseEnter={() => brushGroup(group.id)}
                 onMouseLeave={clearBrush}
+                onFocus={() => brushGroup(group.id)}
+                onBlur={clearBrush}
               >
                 <div className="r1">
                   <span className="cap">
-                    {group.label} ({group.advancing}/{group.eligible})
+                    {group.label}
                   </span>
                   <span className="v">{formatSignedPct(ret)}</span>
                 </div>
@@ -1052,6 +1135,9 @@ export function OrderBlockTerminal({
             id="nReactor"
             style={{ left: "1354px", top: "596px" }}
           >
+            <div className="pressure" style={{ opacity: Math.min(1, Math.log1p(snapshot.telemetry?.pendingCount ?? 0) / 6) }}>
+              <div className="halo" />
+            </div>
             <div className="halo" />
             <svg width="40" height="40" viewBox="0 0 40 40">
               <g className="r1">
@@ -1198,7 +1284,6 @@ export function OrderBlockTerminal({
         {/* Up to 40 Mosaic Tiles */}
         <TileGrid
           tiles={adapted.tiles}
-          theme={theme}
           brushedMints={brushedMints}
           revealedTiles={adapted.tiles.length}
           revealedRets={adapted.tiles.length}
@@ -1209,8 +1294,9 @@ export function OrderBlockTerminal({
 
         {/* Up to 6 Featured Cards */}
         <TicketList
+          key={`${snapshot.market}-${snapshot.window}-${snapshot.ranking}`}
+          snapshot={snapshot}
           tickets={adapted.tickets}
-          theme={theme}
           brushedMints={brushedMints}
           revealedBridges={adapted.tickets.length}
           revealedTickets={adapted.tickets.length}
@@ -1224,8 +1310,8 @@ export function OrderBlockTerminal({
           <canvas
             ref={cvFxRef}
             className="cv"
-            width={2744}
-            height={1715}
+            width={1920}
+            height={1200}
             id="cvFx"
             style={{
               left: 0,
@@ -1237,7 +1323,27 @@ export function OrderBlockTerminal({
         </div>
 
         {/* Hover / Pinned Token Inspector */}
-        <InspectorPopup inspector={inspector} detail={detail} theme={theme} />
+        <InspectorPopup
+          snapshot={snapshot}
+          connectionState={connectionState}
+          onClose={unpinAll}
+          inspector={liveInspector}
+          detail={detail}
+        />
+
+        {showSkeleton ? <StageSkeleton /> : null}
+        {showEmptyPanel ? (
+          <StageEmpty
+            window={snapshot.window}
+            market={snapshot.market}
+            marketLabel={marketLabel}
+            partial={snapshot.completeness !== "current"}
+            offline={connectionState === "disconnected"}
+            onChangeWindow={handleWindowSwitch}
+            onChangeMarket={onChangeMarket}
+            onRetry={onRetry}
+          />
+        ) : null}
       </div>
 
       {/* Virtualized Mint/Symbol Search Popover */}
@@ -1247,6 +1353,10 @@ export function OrderBlockTerminal({
           detail={detail}
           connectionState={connectionState}
           pinnedMint={pinnedMint}
+          loading={showSkeleton}
+          onRetry={onRetry}
+          onChangeWindow={handleWindowSwitch}
+          onChangeMarket={onChangeMarket}
           onSelectMint={(mint) => {
             setPinnedMint(mint);
             onInspectMint(mint);
@@ -1257,6 +1367,8 @@ export function OrderBlockTerminal({
       <StockSearch
         items={adapted.searchItems}
         inputRef={searchInputRef}
+        loading={showSkeleton}
+        disconnected={connectionState === "disconnected"}
         onSelectMint={handleSelectSearchMint}
         openSignal={searchSignal}
         visible={searchOpen}
@@ -1264,39 +1376,70 @@ export function OrderBlockTerminal({
       />
 
       {/* Right / Bottom Floating Dock */}
-      <TradeStrip tape={snapshot.tape} onOpen={() => setTapeOpen(true)} />
+      {stageLayout.tapeWidth ? (
+        <RecentTrades
+          key={snapshot.subscriptionId}
+          width={stageLayout.tapeWidth}
+          loading={showSkeleton}
+          disconnected={connectionState === "disconnected"}
+          onResize={handleTapeResize}
+        />
+      ) : null}
       <FloatingDock
         marketControls={marketControls}
         marketLabel={marketLabel}
         snapshot={snapshot}
         connectionState={connectionState}
         lastUpdatedAt={lastUpdatedAt}
+        reconnectAttempt={reconnectAttempt}
         window={activeWindow}
         ranking={activeRanking}
         searchOpen={searchOpen}
         tapeOpen={tapeOpen}
-        dockLeft={stageLayout.dockLeft}
-        drawerRight={stageLayout.drawerRight}
         onChangeWindow={handleWindowSwitch}
         onChangeRanking={onChangeRanking}
         onToggleSearch={() => {
+          setPaletteOpen(false);
           setSearchOpen((prev) => !prev);
           setSearchSignal((s) => s + 1);
+        }}
+        onOpenPalette={() => {
+          setSearchOpen(false);
+          setPaletteOpen(true);
         }}
         onToggleTape={() => setTapeOpen((prev) => !prev)}
       />
 
+      {paletteOpen ? (
+        <CommandPalette
+          open={paletteOpen}
+          tokens={snapshot.searchUniverse.length ? snapshot.searchUniverse : snapshot.rows}
+          markets={availableMarkets}
+          activeMarket={snapshot.market}
+          activeWindow={activeWindow}
+          activeRanking={activeRanking}
+          onClose={() => setPaletteOpen(false)}
+          onSelectMint={handleSelectSearchMint}
+          onChangeMarket={(nextMarket) => onChangeMarket?.(nextMarket)}
+          onChangeWindow={handleWindowSwitch}
+          onChangeRanking={onChangeRanking}
+          onToggleTape={() => setTapeOpen((prev) => !prev)}
+        />
+      ) : null}
+
       {/* Live Finalized Trade Tape Drawer */}
-      <TradeTapeDrawer
+      {tapeOpen && <TradeTapeDrawer
+        key={JSON.stringify([snapshot.subscriptionId, pinnedMint, tapeOpen])}
         marketLabel={marketLabel}
         open={tapeOpen}
-        tape={snapshot.tape}
+        loading={showSkeleton}
+        disconnected={connectionState === "disconnected"}
         pinnedMint={pinnedMint}
         pinnedSymbol={pinnedRow?.symbol ?? null}
-        drawerRight={stageLayout.drawerRight}
-        onClose={() => setTapeOpen(false)}
+        onClose={closeTape}
         onClearPin={unpinAll}
-      />
+      />}
     </div>
+    </StreamContext.Provider>
   );
 }

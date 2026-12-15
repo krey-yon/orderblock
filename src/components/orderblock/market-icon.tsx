@@ -5,6 +5,20 @@ const MARKET_ICONS: Record<string, string> = {
   meteora: "/icons/meteora.png",
   orca: "/icons/orca.png",
   raydium: "/icons/raydium.png",
+  pumpswap: "/icons/pumpswap.png",
+  manifest: "/icons/manifest.png",
+  byreal: "/icons/byreal.png",
+  humidifi: "/icons/humidifi.png",
+  zerofi: "/icons/zerofi.png",
+  pancakeswap: "/icons/pancakeswap.png",
+  metadao: "/icons/metadao.png",
+  hadron: "/icons/hadron.png",
+  juplend: "/icons/juplend.png",
+  omnipair: "/icons/omnipair.png",
+  saros: "/icons/saros.png",
+  fluxbeam: "/icons/fluxbeam.png",
+  dexlab: "/icons/dexlab.png",
+  defituna: "/icons/defituna.png",
 };
 
 interface MarketIconProps {

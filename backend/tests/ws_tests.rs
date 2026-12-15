@@ -257,6 +257,23 @@ async fn websocket_subscribe_delta_inspect_and_window_switch() {
         if let WsMsg::Text(txt) = frame {
             let v: Value = serde_json::from_str(&txt).unwrap();
             if v["type"] == "delta" && v["subscriptionId"] == "sub-1" {
+                for field in [
+                    "coverageStart",
+                    "completeness",
+                    "telemetry",
+                    "pricedFraction",
+                    "venueVolumeUsd",
+                    "venueBuyShare",
+                    "totalExecutions",
+                    "uniqueSignatures",
+                    "breadth",
+                    "groups",
+                    "pulsePoints",
+                    "cards",
+                    "searchUniverse",
+                ] {
+                    assert!(v.get(field).is_some(), "legacy delta omitted {field}");
+                }
                 let jup = v["upserts"]
                     .as_array()
                     .unwrap()
@@ -355,17 +372,156 @@ async fn websocket_subscribe_delta_inspect_and_window_switch() {
     let _ = state.notify_tx.send(());
     loop {
         let frame = tokio::time::timeout(std::time::Duration::from_secs(3), ws.next())
-            .await.unwrap().unwrap().unwrap();
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
         if let WsMsg::Text(txt) = frame {
             let message: Value = serde_json::from_str(&txt).unwrap();
             if message["type"] == "trades" {
                 let trades = message["trades"].as_array().unwrap();
                 assert_eq!(trades.len(), 55);
-                assert!(trades.iter().all(|t| t["signature"].as_str().unwrap().starts_with("burst-")));
+                assert!(
+                    trades
+                        .iter()
+                        .all(|t| t["signature"].as_str().unwrap().starts_with("burst-"))
+                );
                 break;
             }
         }
     }
+}
+
+#[tokio::test]
+async fn websocket_compact_deltas_omit_unchanged_fields_when_opted_in() {
+    let mut cfg = AppConfig::from_env();
+    cfg.frontend_upstream = None;
+    cfg.enable_ingest = false;
+    cfg.min_liquidity_usd = 100.0;
+    cfg.min_swaps_window = 1;
+
+    let db = init_db("sqlite::memory:").await.unwrap();
+    let now = chrono::Utc::now().timestamp();
+    seed_db_metadata(&db, now).await;
+    let mut initial_swap = make_swap(
+        "CompactInitial111111111111111111111111111111",
+        now - 20,
+        100.0,
+        true,
+    );
+    initial_swap.venue = "raydium_cpmm".into();
+    commit_tx_swaps(
+        &db,
+        &[initial_swap.clone()],
+        &[],
+        &initial_swap.signature,
+        now,
+    )
+    .await
+    .unwrap();
+
+    let state = AppState::initialize(cfg, db.clone()).await.unwrap();
+    let app = build_router(state.clone(), "http://localhost:0");
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let (mut ws, _) = connect_async(format!("ws://{addr}/ws")).await.unwrap();
+    ws.send(WsMsg::Text(
+        json!({
+            "type": "subscribe", "requestId": "compact-1", "market": "raydium_cpmm",
+            "window": "1h", "ranking": "gainers", "search": "no-match", "compactDeltas": true
+        })
+        .to_string()
+        .into(),
+    ))
+    .await
+    .unwrap();
+
+    let first: Value = loop {
+        if let Some(Ok(WsMsg::Text(text))) = ws.next().await {
+            let value: Value = serde_json::from_str(&text).unwrap();
+            if value["type"] == "snapshot" {
+                break value;
+            }
+        }
+    };
+    assert_eq!(first["searchUniverse"].as_array().unwrap().len(), 0);
+
+    let mut next_swap = make_swap(
+        "CompactNext2222222222222222222222222222222",
+        now - 5,
+        120.0,
+        false,
+    );
+    next_swap.venue = "raydium_cpmm".into();
+    commit_tx_swaps(
+        &db,
+        std::slice::from_ref(&next_swap),
+        &[],
+        &next_swap.signature,
+        now,
+    )
+    .await
+    .unwrap();
+    state.analytics.write().await.ingest_swap(next_swap);
+    let _ = state.notify_tx.send(());
+
+    let delta: Value = loop {
+        let frame = tokio::time::timeout(std::time::Duration::from_secs(3), ws.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        if let WsMsg::Text(text) = frame {
+            let value: Value = serde_json::from_str(&text).unwrap();
+            if value["type"] == "delta" {
+                break value;
+            }
+        }
+    };
+    assert!(delta["seq"].as_u64().unwrap() > first["seq"].as_u64().unwrap());
+    let updated = rest_snapshot(
+        &build_router(state, "http://localhost:0"),
+        "market=raydium_cpmm&window=1h&ranking=gainers&search=no-match",
+    )
+    .await;
+    for field in [
+        "coverageStart",
+        "completeness",
+        "telemetry",
+        "pricedFraction",
+        "venueVolumeUsd",
+        "venueBuyShare",
+        "totalExecutions",
+        "uniqueSignatures",
+        "breadth",
+        "groups",
+        "pulsePoints",
+        "cards",
+        "searchUniverse",
+    ] {
+        if first[field] == updated[field] {
+            assert!(
+                delta.get(field).is_none(),
+                "unchanged compact field {field} was serialized"
+            );
+        } else {
+            assert!(
+                delta.get(field).is_some(),
+                "changed compact field {field} was omitted"
+            );
+        }
+    }
+    let omitted_results = ["cards", "searchUniverse"]
+        .into_iter()
+        .filter(|field| delta.get(*field).is_none())
+        .count();
+    assert!(
+        omitted_results > 0,
+        "unchanged empty result arrays should be omitted"
+    );
 }
 
 #[tokio::test]
@@ -508,17 +664,21 @@ async fn mid_backfill_restart_recovery_preserves_partial_status_and_totals() {
             },
         );
     }
-    let snap_clean = clean_state
-        .analytics
-        .read()
-        .await
-        .build_snapshot(TimeWindow::H1, RankingMode::Gainers, "clean", None);
+    let snap_clean = clean_state.analytics.read().await.build_snapshot(
+        TimeWindow::H1,
+        RankingMode::Gainers,
+        "clean",
+        None,
+    );
 
     assert_eq!(snap_recovered.completeness, CompletenessStatus::Partial);
     assert_eq!(snap_recovered.venue_volume_usd, snap_clean.venue_volume_usd);
     assert_eq!(snap_recovered.total_executions, snap_clean.total_executions);
     assert_eq!(snap_recovered.rows.len(), snap_clean.rows.len());
-    assert_eq!(snap_recovered.rows[0].volume_usd, snap_clean.rows[0].volume_usd);
+    assert_eq!(
+        snap_recovered.rows[0].volume_usd,
+        snap_clean.rows[0].volume_usd
+    );
     assert_eq!(
         snap_recovered.rows[0].net_flow_usd,
         snap_clean.rows[0].net_flow_usd
@@ -584,13 +744,115 @@ async fn market_snapshots_and_details_share_only_selected_executions() {
         assert_eq!(snapshot["tape"].as_array().unwrap().len(), executions);
     }
 
-    let detail = state.analytics.token_detail(Market::Orca, TEST_MINT.into(), TimeWindow::H1).await;
+    let detail = state
+        .analytics
+        .token_detail(Market::Orca, TEST_MINT.into(), TimeWindow::H1)
+        .await;
     assert_eq!(detail.swaps_count, 2);
     assert_eq!(detail.volume_usd, 500.0);
-    assert!(detail.recent_swaps.iter().all(|swap| swap.venue.starts_with("orca_")));
+    assert!(
+        detail
+            .recent_swaps
+            .iter()
+            .all(|swap| swap.venue.starts_with("orca_"))
+    );
 
-    let detail = state.analytics.token_detail(Market::Raydium, TEST_MINT.into(), TimeWindow::H1).await;
+    let detail = state
+        .analytics
+        .token_detail(Market::Raydium, TEST_MINT.into(), TimeWindow::H1)
+        .await;
     assert_eq!(detail.swaps_count, 2);
     assert_eq!(detail.volume_usd, 900.0);
-    assert!(detail.recent_swaps.iter().all(|swap| swap.venue.starts_with("raydium_")));
+    assert!(
+        detail
+            .recent_swaps
+            .iter()
+            .all(|swap| swap.venue.starts_with("raydium_"))
+    );
+}
+
+#[tokio::test]
+async fn websocket_streams_multiple_trade_bursts_with_contiguous_delta_seq() {
+    let mut cfg = AppConfig::from_env();
+    cfg.frontend_upstream = None;
+    cfg.enable_ingest = false;
+    cfg.min_liquidity_usd = 100.0;
+    cfg.min_swaps_window = 1;
+
+    let db = init_db("sqlite::memory:").await.unwrap();
+    let now = chrono::Utc::now().timestamp();
+    seed_db_metadata(&db, now).await;
+
+    let state = AppState::initialize(cfg, db).await.unwrap();
+    let app = build_router(state.clone(), "http://localhost:0");
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let (mut ws, _) = connect_async(format!("ws://{addr}/ws")).await.unwrap();
+    ws.send(WsMsg::Text(
+        json!({
+            "type": "subscribe",
+            "requestId": "req-burst",
+            "window": "5m",
+            "ranking": "most_traded"
+        })
+        .to_string()
+        .into(),
+    ))
+    .await
+    .unwrap();
+
+    let snap: Value = loop {
+        if let Some(Ok(WsMsg::Text(txt))) = ws.next().await {
+            let v: Value = serde_json::from_str(&txt).unwrap();
+            if v["type"] == "snapshot" {
+                break v;
+            }
+        }
+    };
+    let mut expected_delta_seq = snap["seq"].as_u64().unwrap();
+
+    for wave in 0..2 {
+        {
+            let mut guard = state.analytics.write().await;
+            for i in 0..10 {
+                guard.ingest_swap(make_swap(
+                    &format!("wave-{wave}-{i}"),
+                    now + wave,
+                    50.0,
+                    false,
+                ));
+            }
+        }
+        let _ = state.notify_tx.send(());
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+    }
+
+    let mut received_trades = 0usize;
+    let mut received_deltas = 0usize;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+    while tokio::time::Instant::now() < deadline && (received_trades < 20 || received_deltas == 0) {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if let Ok(Some(Ok(WsMsg::Text(txt)))) = tokio::time::timeout(remaining, ws.next()).await {
+            let v: Value = serde_json::from_str(&txt).unwrap();
+            match v["type"].as_str() {
+                Some("trades") => {
+                    received_trades += v["trades"].as_array().unwrap().len();
+                }
+                Some("delta") => {
+                    assert_eq!(v["prevSeq"].as_u64().unwrap(), expected_delta_seq);
+                    expected_delta_seq = v["seq"].as_u64().unwrap();
+                    received_deltas += 1;
+                }
+                Some("resync_required") => panic!("unexpected resync_required: {v}"),
+                _ => {}
+            }
+        }
+    }
+
+    assert_eq!(received_trades, 20);
+    assert!(received_deltas >= 1);
 }

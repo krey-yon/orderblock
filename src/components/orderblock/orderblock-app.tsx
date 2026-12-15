@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MarketIcon } from "@/components/orderblock/market-icon";
 import { OrderBlockTerminal } from "@/components/orderblock/terminal";
-import { createEmptySnapshot } from "@/lib/orderblock/meteora-adapter";
+import { createEmptySnapshot, formatVenueName } from "@/lib/orderblock/meteora-adapter";
+import { TradeStream } from "@/lib/orderblock/trade-stream";
 import { MeteoraSocketClient } from "@/lib/ws/meteora-socket";
 import type {
   FeedConnectionState,
@@ -12,14 +13,13 @@ import type {
   SnapshotPayload,
   TimeWindow,
   TokenDetailPayload,
-  TradeTapeItem,
 } from "@/types/meteora";
 import type { ThemeMode } from "@/types/orderblock";
 
 const DEFAULT_THEME: ThemeMode = "dark";
 
 function protocolLabel(protocol: string) {
-  return protocol.charAt(0).toUpperCase() + protocol.slice(1);
+  return formatVenueName(protocol);
 }
 
 interface OrderBlockAppProps {
@@ -41,6 +41,9 @@ export function OrderBlockApp({
   );
   const [market, setMarket] = useState(initialSnapshot?.market ?? "all");
   const [programs, setPrograms] = useState(initialPrograms);
+  const [catalogStatus, setCatalogStatus] = useState<"loaded" | "loading" | "fallback">(
+    initialPrograms && initialPrograms.length > 0 ? "loaded" : "loading",
+  );
   const [snapshot, setSnapshot] = useState<SnapshotPayload | null>(initialSnapshot);
   const protocols = useMemo(
     () => [
@@ -52,26 +55,33 @@ export function OrderBlockApp({
     ],
     [programs],
   );
-  const marketLabel = market === "all"
-    ? "All Markets"
-    : programs?.find((program) => program.id === market)?.label ?? protocolLabel(market);
-  // Keep the empty snapshot identity stable between renders while a market
-  // switch is in flight; otherwise every heartbeat re-runs the adapter and
-  // every canvas effect on an empty stage.
-  const currentSnapshot = useMemo(
-    () =>
-      snapshot?.market === market
-        ? snapshot
-        : createEmptySnapshot(windowVal, ranking, "synchronizing", market, marketLabel),
-    [snapshot, market, windowVal, ranking, marketLabel],
+  const availableMarkets = useMemo(
+    () => [
+      { id: "all", label: "All Markets" },
+      ...protocols.map((id) => ({ id, label: protocolLabel(id) })),
+    ],
+    [protocols],
   );
+  const rawMarketLabel = market === "all"
+    ? "All Markets"
+    : protocolLabel(programs?.find((program) => program.id === market)?.protocol ?? market);
+  const marketLabel = formatVenueName(rawMarketLabel);
+  // Keep the previous window/ranking snapshot visible while the resubscribe is
+  // in flight so switching windows updates in place instead of blanking the stage.
+  // A market switch still clears immediately because the venue data changed.
+  const currentSnapshot = useMemo(() => {
+    if (snapshot && snapshot.market === market) return snapshot;
+    return createEmptySnapshot(windowVal, ranking, "synchronizing", market, marketLabel);
+  }, [snapshot, market, windowVal, ranking, marketLabel]);
   const [detail, setDetail] = useState<TokenDetailPayload | null>(null);
   const [connectionState, setConnectionState] = useState<FeedConnectionState>(
     initialSnapshot ? initialSnapshot.completeness : "connecting",
   );
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
+  const hasLiveSnapshot = snapshot !== null && snapshot.market === market;
 
-  const tradeQueue = useRef<TradeTapeItem[]>([]);
+  const [stream] = useState(() => new TradeStream(initialSnapshot?.tape ?? []));
   const clientRef = useRef<MeteoraSocketClient | null>(null);
 
   useEffect(() => {
@@ -79,69 +89,84 @@ export function OrderBlockApp({
   }, []);
 
   useEffect(() => {
-    if (initialPrograms) return;
+    // A running terminal can outlive a backend deployment. Refresh the catalog
+    // after hydration and on tab return, retaining the last good list on failure.
     const controller = new AbortController();
     let retry: ReturnType<typeof setTimeout> | null = null;
+    let loading = false;
     const loadPrograms = async () => {
+      if (retry) clearTimeout(retry);
       retry = null;
+      if (document.hidden || loading) return;
+      loading = true;
       try {
         const response = await fetch("/api/v1/markets", { signal: controller.signal, cache: "no-store" });
         if (response.ok) {
           const catalog = (await response.json()) as MarketProgram[];
-          if (!controller.signal.aborted) setPrograms(catalog);
+          if (!Array.isArray(catalog) || !catalog.length || !catalog.every(item => typeof item?.protocol === "string")) throw new Error("Invalid market catalog");
+          if (controller.signal.aborted) return;
+          setPrograms(catalog);
+          setCatalogStatus("loaded");
+          retry = setTimeout(loadPrograms, 60_000);
           return;
         }
       } catch {
         if (controller.signal.aborted) return;
+      } finally {
+        loading = false;
       }
-      if (!controller.signal.aborted) retry = setTimeout(loadPrograms, 3000);
+      if (!controller.signal.aborted) {
+        setCatalogStatus((prev) => (prev === "loaded" ? "loaded" : "fallback"));
+        retry = setTimeout(loadPrograms, 3000);
+      }
     };
+    document.addEventListener("visibilitychange", loadPrograms);
     void loadPrograms();
     return () => {
+      document.removeEventListener("visibilitychange", loadPrograms);
       controller.abort();
       if (retry) clearTimeout(retry);
     };
-  }, [initialPrograms]);
+  }, []);
 
   useEffect(() => {
     const client = new MeteoraSocketClient(initialSnapshot, "all");
     clientRef.current = client;
-    client.onTrades = (trades) => {
-      if (!document.hidden) tradeQueue.current.push(...trades);
-    };
+    client.onTrades = stream.push;
+    client.onTapeReset = stream.reset;
 
     const unsub = client.subscribeListener((live) => {
       setSnapshot(live.snapshot);
       setDetail(live.detail);
       setConnectionState(live.connectionState);
       setLastUpdatedAt(live.lastUpdatedAt);
+      setReconnectAttempt(live.reconnectAttempt);
     });
 
     client.connect();
     return () => {
       client.onTrades = undefined;
+      client.onTapeReset = undefined;
       unsub();
       client.disconnect();
       clientRef.current = null;
     };
-  }, [initialSnapshot]);
+  }, [initialSnapshot, stream]);
 
   const handleChangeMarket = (nextMarket: string) => {
     if (nextMarket === market) return;
-    tradeQueue.current = [];
+    stream.reset([]);
     setMarket(nextMarket);
     setDetail(null);
     clientRef.current?.setSubscription({ market: nextMarket });
   };
 
   const handleChangeWindow = (nextWindow: TimeWindow) => {
-    tradeQueue.current = [];
     setWindowVal(nextWindow);
     clientRef.current?.setSubscription({ window: nextWindow });
   };
 
   const handleChangeRanking = (nextRanking: RankingMode) => {
-    tradeQueue.current = [];
     setRanking(nextRanking);
     clientRef.current?.setSubscription({ ranking: nextRanking });
   };
@@ -165,10 +190,22 @@ export function OrderBlockApp({
               onClick={() => handleChangeMarket(item)}
             >
               <MarketIcon id={item} label={label} />
+              <span>{label}</span>
             </button>
           );
         })}
       </nav>
+      {catalogStatus !== "loaded" ? (
+        <span
+          className="ob-mono"
+          role="status"
+          aria-live="polite"
+          style={{ fontSize: 10, opacity: 0.72, whiteSpace: "nowrap" }}
+          title="Synchronizing full DEX market catalog from backend"
+        >
+          {catalogStatus === "loading" ? "Syncing venues…" : "Fallback venues · retrying"}
+        </span>
+      ) : null}
     </div>
   );
 
@@ -181,13 +218,18 @@ export function OrderBlockApp({
               key={market}
               marketControls={marketControls}
               marketLabel={marketLabel}
-              tradeQueue={tradeQueue}
+              availableMarkets={availableMarkets}
+              stream={stream}
               snapshot={currentSnapshot}
               detail={detail}
               connectionState={connectionState}
               lastUpdatedAt={lastUpdatedAt}
+              reconnectAttempt={reconnectAttempt}
+              loading={!hasLiveSnapshot}
+              onRetry={() => clientRef.current?.retryNow()}
               activeWindow={windowVal}
               activeRanking={ranking}
+              onChangeMarket={handleChangeMarket}
               onChangeWindow={handleChangeWindow}
               onChangeRanking={handleChangeRanking}
               onInspectMint={handleInspectMint}

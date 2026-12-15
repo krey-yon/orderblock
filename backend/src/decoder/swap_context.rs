@@ -10,6 +10,7 @@ pub(super) struct SwapTransaction<'a> {
     pub(super) block_time: i64,
     pub(super) keys: Vec<&'a str>,
     pub(super) mints: HashMap<usize, &'a str>,
+    pub(super) owners: HashMap<usize, &'a str>,
 }
 
 pub(super) struct SwapInstruction<'a> {
@@ -28,6 +29,29 @@ impl<'a> SwapInstruction<'a> {
             .map_or_else(|| outer.to_string(), |inner| format!("{outer}.{inner}"))
     }
 
+    // Jup Lend sends the output through its liquidity program. Stop at
+    // sibling boundaries and never attribute a router's other legs to this pool.
+    pub(super) fn liquidity_transfers(&self, keys: &[&str], liquidity: &str) -> Vec<Movement> {
+        let mut inside = false;
+        let mut result = Vec::new();
+        for ix in self.following {
+            let depth = ix.stack_height.unwrap_or(2);
+            if depth <= self.depth {
+                break;
+            }
+            if depth == self.depth + 1 {
+                inside = keys.get(ix.program_id_index).copied() == Some(liquidity);
+            } else if inside
+                && depth == self.depth + 2
+                && let Some(movement) = token_movement(ix, keys)
+                && movement.is_transfer
+            {
+                result.push(movement);
+            }
+        }
+        result
+    }
+
     pub(super) fn movements(&self, keys: &[&str]) -> impl Iterator<Item = Movement> {
         self.following
             .iter()
@@ -39,6 +63,13 @@ impl<'a> SwapInstruction<'a> {
 
 impl<'a> SwapTransaction<'a> {
     pub(super) fn new(tx: &'a RpcTransaction, protocol: Protocol) -> Option<Self> {
+        Self::matching(tx, |program| program.protocol == protocol)
+    }
+
+    pub(super) fn matching(
+        tx: &'a RpcTransaction,
+        accepts: impl Fn(&TradingProgram) -> bool,
+    ) -> Option<Self> {
         let meta = tx.meta.as_ref().filter(|meta| meta.err.is_none())?;
         let block_time = tx.block_time?;
         let message = &tx.transaction.message;
@@ -52,9 +83,10 @@ impl<'a> SwapTransaction<'a> {
                     .map(String::as_str),
             );
         }
-        if !keys.iter().any(|key| {
-            venues::trading_program(key).is_some_and(|program| program.protocol == protocol)
-        }) {
+        if !keys
+            .iter()
+            .any(|key| venues::trading_program(key).is_some_and(&accepts))
+        {
             return None;
         }
         let mints = meta
@@ -63,18 +95,35 @@ impl<'a> SwapTransaction<'a> {
             .chain(&meta.post_token_balances)
             .map(|balance| (balance.account_index, balance.mint.as_str()))
             .collect();
+        let owners = meta
+            .pre_token_balances
+            .iter()
+            .chain(&meta.post_token_balances)
+            .filter_map(|balance| {
+                let owner = balance.owner.as_deref().filter(|o| !o.is_empty())?;
+                Some((balance.account_index, owner))
+            })
+            .collect();
         Some(Self {
             tx,
             meta,
             block_time,
             keys,
             mints,
+            owners,
         })
     }
 
     pub(super) fn instructions(
         &self,
         protocol: Protocol,
+    ) -> impl Iterator<Item = SwapInstruction<'a>> + '_ {
+        self.matching_instructions(move |program| program.protocol == protocol)
+    }
+
+    pub(super) fn matching_instructions(
+        &self,
+        accepts: impl Fn(&TradingProgram) -> bool + Copy + 'static,
     ) -> impl Iterator<Item = SwapInstruction<'a>> + '_ {
         self.tx
             .transaction
@@ -104,7 +153,7 @@ impl<'a> SwapTransaction<'a> {
                             .keys
                             .get(instruction.program_id_index)
                             .and_then(|key| venues::trading_program(key))?;
-                        (program.protocol == protocol).then_some(SwapInstruction {
+                        accepts(program).then_some(SwapInstruction {
                             outer,
                             inner,
                             instruction,
@@ -118,10 +167,10 @@ impl<'a> SwapTransaction<'a> {
 }
 
 pub(super) struct Movement {
-    source: usize,
-    destination: usize,
-    mint: Option<usize>,
-    amount: u64,
+    pub(super) source: usize,
+    pub(super) destination: usize,
+    pub(super) mint: Option<usize>,
+    pub(super) amount: u64,
     pub(super) is_transfer: bool,
 }
 

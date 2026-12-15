@@ -72,7 +72,7 @@ pub struct ThresholdsInfo {
     pub baseline_freshness_secs: i64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BreadthInfo {
     pub advancing: usize,
@@ -83,7 +83,7 @@ pub struct BreadthInfo {
     pub total_observed: usize,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupMetric {
     pub id: String,
@@ -121,6 +121,20 @@ pub struct TokenRow {
     pub eligible: bool,
     pub venues: Vec<String>,
     pub vwap_usd: Option<f64>,
+    #[serde(default)]
+    pub directional_cvd_usd: f64,
+    #[serde(default)]
+    pub ofi_score: f64,
+    #[serde(default)]
+    pub arb_volume_usd: f64,
+    #[serde(default)]
+    pub whale_net_flow_usd: f64,
+    #[serde(default)]
+    pub whale_swaps: usize,
+    #[serde(default)]
+    pub sweep_count: usize,
+    #[serde(default)]
+    pub sandwich_count: usize,
     pub sparkline: Vec<Option<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub card_ohlcv: Vec<OhlcvCandle>,
@@ -152,6 +166,14 @@ pub struct TradeTapeItem {
     pub quote_mint: Option<String>,
     pub variant: String,
     pub trader_wallet: Option<String>,
+    #[serde(default)]
+    pub is_arb: bool,
+    #[serde(default)]
+    pub is_whale: bool,
+    #[serde(default)]
+    pub is_sweep: bool,
+    #[serde(default)]
+    pub is_sandwich: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -194,6 +216,18 @@ pub struct TokenDetailPayload {
     pub price_usd: Option<f64>,
     pub return_pct: Option<f64>,
     pub vwap_usd: Option<f64>,
+    #[serde(default)]
+    pub directional_cvd_usd: f64,
+    #[serde(default)]
+    pub ofi_score: f64,
+    #[serde(default)]
+    pub arb_volume_usd: f64,
+    #[serde(default)]
+    pub whale_net_flow_usd: f64,
+    #[serde(default)]
+    pub sweep_count: usize,
+    #[serde(default)]
+    pub sandwich_count: usize,
     pub buy_usd: f64,
     pub sell_usd: f64,
     pub volume_usd: f64,
@@ -208,7 +242,7 @@ pub struct TokenDetailPayload {
     pub recent_swaps: Vec<TradeTapeItem>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IngestTelemetry {
     pub ws_connected: bool,
@@ -220,6 +254,8 @@ pub struct IngestTelemetry {
     pub pending_count: i64,
     pub queue_age_ms: u64,
     pub rpc_throttles: u64,
+    pub rpc_requests: u64,
+    pub rpc_failures: u64,
     pub unknown_variants_count: i64,
     pub swaps_retained: usize,
     pub pools_known: usize,
@@ -259,4 +295,18 @@ pub struct SnapshotPayload {
     pub search_universe: Vec<TokenRow>,
     pub tape: Vec<TradeTapeItem>,
     pub telemetry: IngestTelemetry,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminMarketRow {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub program_count: usize,
+    pub executions: usize,
+    pub unique_signatures: usize,
+    pub priced_executions: usize,
+    pub priced_fraction: f64,
+    pub volume_usd: f64,
+    pub active_tokens: usize,
 }

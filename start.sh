@@ -6,6 +6,9 @@ BACKEND_DIR="$ROOT_DIR/backend"
 PORT="${PORT:-3000}"
 FRONTEND_PORT="${FRONTEND_PORT:-3001}"
 START_MODE="${START_MODE:-dev}"
+# Keep Rust build artifacts out of the Next.js watched tree, or Turbopack
+# never settles while cargo writes to them.
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/orderblock/target}"
 
 if [ ! -f "$BACKEND_DIR/.env" ]; then
   echo "Missing $BACKEND_DIR/.env. Copy backend/.env.example to backend/.env and configure SOLANA_HTTP_URL, SOLANA_WS_URL, and COINGECKO_API_KEY." >&2
@@ -17,10 +20,10 @@ mkdir -p "$BACKEND_DIR/data"
 echo "Building orderblock-backend..."
 if [ "$START_MODE" = "prod" ]; then
   cargo build --release --manifest-path "$BACKEND_DIR/Cargo.toml"
-  BACKEND_BINARY=./target/release/orderblock-backend
+  BACKEND_BINARY="$CARGO_TARGET_DIR/release/orderblock-backend"
 else
   cargo build --manifest-path "$BACKEND_DIR/Cargo.toml"
-  BACKEND_BINARY=./target/debug/orderblock-backend
+  BACKEND_BINARY="$CARGO_TARGET_DIR/debug/orderblock-backend"
 fi
 
 if [ "$START_MODE" = "prod" ]; then

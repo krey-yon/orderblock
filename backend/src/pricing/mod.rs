@@ -9,6 +9,7 @@ use serde::Deserialize;
 use sqlx::SqlitePool;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 
@@ -69,9 +70,11 @@ pub struct PricingEngine {
     quote_freshness_secs: i64,
     // mint -> (ts_secs -> (price_usd, source))
     quote_series: Arc<RwLock<QuoteSeriesMap>>,
-    // mint -> metadata_updated_at
-    metadata_fetched_at: Arc<RwLock<HashMap<String, i64>>>,
+    // Earliest retry time per mint, including short cooldowns for provider misses.
+    metadata_next_fetch: Arc<RwLock<HashMap<String, i64>>>,
     pool_liquidity_fetched_at: Arc<RwLock<HashMap<String, i64>>>,
+    pub cg_requests: Arc<AtomicU64>,
+    pub cg_failures: Arc<AtomicU64>,
 }
 
 impl PricingEngine {
@@ -88,8 +91,29 @@ impl PricingEngine {
             api_key: config.coingecko_api_key.clone(),
             quote_freshness_secs: config.quote_freshness_secs,
             quote_series: Arc::new(RwLock::new(HashMap::new())),
-            metadata_fetched_at: Arc::new(RwLock::new(HashMap::new())),
+            metadata_next_fetch: Arc::new(RwLock::new(HashMap::new())),
             pool_liquidity_fetched_at: Arc::new(RwLock::new(HashMap::new())),
+            cg_requests: Arc::new(AtomicU64::new(0)),
+            cg_failures: Arc::new(AtomicU64::new(0)),
+        }
+    }
+
+    async fn cg_send(
+        &self,
+        request: reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response, reqwest::Error> {
+        self.cg_requests.fetch_add(1, Ordering::Relaxed);
+        match request.send().await {
+            Ok(resp) => {
+                if !resp.status().is_success() {
+                    self.cg_failures.fetch_add(1, Ordering::Relaxed);
+                }
+                Ok(resp)
+            }
+            Err(err) => {
+                self.cg_failures.fetch_add(1, Ordering::Relaxed);
+                Err(err)
+            }
         }
     }
 
@@ -97,10 +121,7 @@ impl PricingEngine {
         let rows = load_quote_history_since(db, min_ts_secs).await?;
         let mut guard = self.quote_series.write().await;
         for (mint, ts, price, source) in rows {
-            guard
-                .entry(mint)
-                .or_default()
-                .insert(ts, (price, source));
+            guard.entry(mint).or_default().insert(ts, (price, source));
         }
         Ok(())
     }
@@ -138,12 +159,12 @@ impl PricingEngine {
 
         let mut db_points = Vec::new();
         for (mint, cg_id, _, _) in QUOTE_PRIORITY {
-            let url = format!("{}/coins/{cg_id}/market_chart?vs_currency=usd&days=1", self.base_url);
+            let url = format!(
+                "{}/coins/{cg_id}/market_chart?vs_currency=usd&days=1",
+                self.base_url
+            );
             let resp = self
-                .http
-                .get(&url)
-                .header(self.plan.header_name(), key)
-                .send()
+                .cg_send(self.http.get(&url).header(self.plan.header_name(), key))
                 .await;
 
             match resp {
@@ -163,7 +184,11 @@ impl PricingEngine {
                                 ));
                             }
                         }
-                        debug!(mint = *mint, count = map.len(), "refreshed CoinGecko quote series");
+                        debug!(
+                            mint = *mint,
+                            count = map.len(),
+                            "refreshed CoinGecko quote series"
+                        );
                     }
                 }
                 Ok(r) => {
@@ -184,19 +209,18 @@ impl PricingEngine {
     pub async fn enrich_mints_batch(
         &self,
         db: &SqlitePool,
-        mints: &[(String, u8)],
+        mints: &[(String, Option<u8>)],
         now_secs: i64,
     ) -> Vec<MintRow> {
         let Some(key) = self.api_key.as_ref() else {
             return Vec::new();
         };
 
-        let mut due: Vec<(String, u8)> = Vec::new();
+        let mut due: Vec<(String, Option<u8>)> = Vec::new();
         {
-            let fetched = self.metadata_fetched_at.read().await;
+            let fetched = self.metadata_next_fetch.read().await;
             for (mint, dec) in mints {
-                let last = fetched.get(mint).copied().unwrap_or(0);
-                if now_secs - last >= 300 {
+                if now_secs >= fetched.get(mint).copied().unwrap_or(0) {
                     due.push((mint.clone(), *dec));
                 }
             }
@@ -204,13 +228,6 @@ impl PricingEngine {
 
         if due.is_empty() {
             return Vec::new();
-        }
-
-        {
-            let mut fetched = self.metadata_fetched_at.write().await;
-            for (mint, _) in &due {
-                fetched.insert(mint.clone(), now_secs);
-            }
         }
 
         #[derive(Deserialize)]
@@ -250,10 +267,7 @@ impl PricingEngine {
             );
 
             let resp = self
-                .http
-                .get(&url)
-                .header(self.plan.header_name(), key)
-                .send()
+                .cg_send(self.http.get(&url).header(self.plan.header_name(), key))
                 .await;
 
             match resp {
@@ -261,13 +275,15 @@ impl PricingEngine {
                     if let Ok(body) = r.json::<MultiTokenResponse>().await {
                         for item in body.data {
                             let attr = item.attributes;
-                            let decimals = attr.decimals.unwrap_or_else(|| {
-                                chunk
-                                    .iter()
-                                    .find(|(m, _)| *m == attr.address)
-                                    .map(|(_, d)| *d)
-                                    .unwrap_or(6)
-                            });
+                            // On-chain decimals take precedence over provider metadata.
+                            let Some((_, known)) =
+                                chunk.iter().find(|(mint, _)| *mint == attr.address)
+                            else {
+                                continue;
+                            };
+                            let Some(decimals) = known.or(attr.decimals) else {
+                                continue;
+                            };
                             let spot = attr
                                 .price_usd
                                 .as_deref()
@@ -326,15 +342,21 @@ impl PricingEngine {
             }
         }
 
+        let mut fetched = self.metadata_next_fetch.write().await;
+        for (mint, _) in due {
+            fetched
+                .entry(mint)
+                .and_modify(|time| *time = (*time).max(now_secs + 30))
+                .or_insert(now_secs + 30);
+        }
+        for row in &updated_rows {
+            fetched.insert(row.mint_pubkey.clone(), now_secs + 300);
+        }
         updated_rows
     }
 
     /// Fetch cached CoinGecko pool liquidity context (`reserve_in_usd`) for a DLMM pool (max once per 5m per pool).
-    pub async fn fetch_pool_liquidity(
-        &self,
-        pool_pubkey: &str,
-        now_secs: i64,
-    ) -> Option<f64> {
+    pub async fn fetch_pool_liquidity(&self, pool_pubkey: &str, now_secs: i64) -> Option<f64> {
         let key = self.api_key.as_ref()?;
         {
             let cache = self.pool_liquidity_fetched_at.read().await;
@@ -367,10 +389,7 @@ impl PricingEngine {
             self.base_url
         );
         let resp = self
-            .http
-            .get(&url)
-            .header(self.plan.header_name(), key)
-            .send()
+            .cg_send(self.http.get(&url).header(self.plan.header_name(), key))
             .await
             .ok()?;
 
@@ -387,13 +406,10 @@ impl PricingEngine {
             .filter(|v| v.is_finite() && *v >= 0.0)
     }
 
-    /// Seed active Meteora DLMM (`meteora`) and DAMM v2 (`meteora-damm-v2`) pools, tokens, and
+    /// Seed Solana DEX pools, tokens, and
     /// verified CoinGecko sector categories into SQLite + analytics.
     /// Provider volumes/returns are NEVER used in local calculations.
-    pub async fn sync_meteora_dex_catalog(
-        &self,
-        db: &SqlitePool,
-    ) -> (Vec<PoolRow>, Vec<MintRow>) {
+    pub async fn sync_dex_catalog(&self, db: &SqlitePool) -> (Vec<PoolRow>, Vec<MintRow>) {
         let Some(key) = self.api_key.as_ref() else {
             return (Vec::new(), Vec::new());
         };
@@ -421,10 +437,7 @@ impl PricingEngine {
                 self.base_url
             );
             if let Ok(resp) = self
-                .http
-                .get(&url)
-                .header(self.plan.header_name(), key)
-                .send()
+                .cg_send(self.http.get(&url).header(self.plan.header_name(), key))
                 .await
                 && resp.status().is_success()
                 && let Ok(coins) = resp.json::<Vec<MarketCoin>>().await
@@ -438,7 +451,7 @@ impl PricingEngine {
             tokio::time::sleep(std::time::Duration::from_millis(40)).await;
         }
 
-        // 2. Paginate both Meteora DEXes (`meteora` DLMM + `meteora-damm-v2` DAMM v2).
+        // 2. Use the provider’s Solana DEX slugs for pool metadata only.
         #[derive(Deserialize)]
         struct DexPoolsResp {
             #[serde(default)]
@@ -496,17 +509,36 @@ impl PricingEngine {
             ("meteora-damm-v2", "damm_v2"),
             ("meteora-dlmm-pro", "dlmm_pro"),
             ("meteora-dbc", "dbc"),
+            ("raydium-clmm", "raydium_clmm"),
+            ("raydium-launchlab", "raydium_launchlab"),
+            ("pumpswap", "pumpswap"),
+            ("manifest", "manifest"),
+            ("humidifi", "humidifi"),
+            ("zerofi", "zerofi"),
+            ("byreal", "byreal"),
+            ("pancakeswap-v3-solana", "pancakeswap"),
+            ("metadao", "metadao"),
+            ("hadron", "hadron"),
+            ("jup-lend-amm", "juplend"),
+            ("saros-amm", "saros_amm"),
+            ("saros-dlmm", "saros_dlmm"),
+            ("fluxbeam", "fluxbeam"),
+            ("dexlab", "dexlab"),
+            ("defituna", "defituna"),
         ] {
-            for page in 1..=4_u32 {
+            // Bound new catalog requests to one page per DEX per refresh.
+            let pages = if dex_slug.starts_with("meteora") {
+                4
+            } else {
+                1
+            };
+            for page in 1..=pages {
                 let url = format!(
                     "{}/onchain/networks/solana/dexes/{dex_slug}/pools?page={page}&sort=h24_volume_usd_desc&include=base_token,quote_token",
                     self.base_url
                 );
                 let resp = self
-                    .http
-                    .get(&url)
-                    .header(self.plan.header_name(), key)
-                    .send()
+                    .cg_send(self.http.get(&url).header(self.plan.header_name(), key))
                     .await;
 
                 match resp {
@@ -533,7 +565,9 @@ impl PricingEngine {
                                     WSOL_MINT => Some("INFRA".to_string()),
                                     _ => None,
                                 });
-                            let decimals = inc.attributes.decimals.unwrap_or(6);
+                            let Some(decimals) = inc.attributes.decimals else {
+                                continue;
+                            };
                             mints_map.insert(
                                 mint.clone(),
                                 MintRow {
@@ -659,9 +693,9 @@ impl PricingEngine {
 
         // Cache metadata timestamp so enrich_mints_batch doesn't immediately refetch catalog tokens.
         {
-            let mut cache = self.metadata_fetched_at.write().await;
+            let mut cache = self.metadata_next_fetch.write().await;
             for row in &mints_out {
-                cache.insert(row.mint_pubkey.clone(), now_secs);
+                cache.insert(row.mint_pubkey.clone(), now_secs + 300);
             }
         }
 
@@ -669,7 +703,7 @@ impl PricingEngine {
             pools = pools_out.len(),
             tokens = mints_out.len(),
             categories_loaded = category_by_cg_id.len(),
-            "Synced dual-venue CoinGecko Meteora catalog (DLMM + DAMM v2)"
+            "Synced CoinGecko Solana DEX catalog"
         );
 
         (pools_out, mints_out)

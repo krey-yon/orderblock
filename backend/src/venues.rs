@@ -8,6 +8,101 @@ pub enum Protocol {
     Meteora,
     Orca,
     Raydium,
+    #[serde(rename = "pumpswap")]
+    PumpSwap,
+    Manifest,
+    Byreal,
+    Humidifi,
+    Zerofi,
+    Pancakeswap,
+    Metadao,
+    Hadron,
+    Juplend,
+    Omnipair,
+    Saros,
+    Fluxbeam,
+    Dexlab,
+    Defituna,
+}
+
+pub static ALL_PROTOCOLS: &[Protocol] = &[
+    Protocol::Meteora,
+    Protocol::Orca,
+    Protocol::Raydium,
+    Protocol::PumpSwap,
+    Protocol::Manifest,
+    Protocol::Byreal,
+    Protocol::Humidifi,
+    Protocol::Zerofi,
+    Protocol::Pancakeswap,
+    Protocol::Metadao,
+    Protocol::Hadron,
+    Protocol::Juplend,
+    Protocol::Omnipair,
+    Protocol::Saros,
+    Protocol::Fluxbeam,
+    Protocol::Dexlab,
+    Protocol::Defituna,
+];
+
+impl Protocol {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Meteora => "meteora",
+            Self::Orca => "orca",
+            Self::Raydium => "raydium",
+            Self::PumpSwap => "pumpswap",
+            Self::Manifest => "manifest",
+            Self::Byreal => "byreal",
+            Self::Humidifi => "humidifi",
+            Self::Zerofi => "zerofi",
+            Self::Pancakeswap => "pancakeswap",
+            Self::Metadao => "metadao",
+            Self::Hadron => "hadron",
+            Self::Juplend => "juplend",
+            Self::Omnipair => "omnipair",
+            Self::Saros => "saros",
+            Self::Fluxbeam => "fluxbeam",
+            Self::Dexlab => "dexlab",
+            Self::Defituna => "defituna",
+        }
+    }
+
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Meteora => "Meteora",
+            Self::Orca => "Orca",
+            Self::Raydium => "Raydium",
+            Self::PumpSwap => "PumpSwap",
+            Self::Manifest => "Manifest",
+            Self::Byreal => "Byreal",
+            Self::Humidifi => "HumidiFi",
+            Self::Zerofi => "ZeroFi",
+            Self::Pancakeswap => "PancakeSwap",
+            Self::Metadao => "MetaDAO",
+            Self::Hadron => "Hadron",
+            Self::Juplend => "Jup Lend",
+            Self::Omnipair => "Omnipair",
+            Self::Saros => "Saros",
+            Self::Fluxbeam => "FluxBeam",
+            Self::Dexlab => "Dexlab",
+            Self::Defituna => "DefiTuna",
+        }
+    }
+}
+
+pub fn protocol_for_venue(venue: &str) -> Option<Protocol> {
+    TRADING_PROGRAMS
+        .iter()
+        .find(|program| program.id == venue)
+        .map(|program| program.protocol)
+}
+
+pub fn program_count_for_protocol(protocol: Protocol) -> usize {
+    TRADING_PROGRAMS
+        .iter()
+        .filter(|program| program.protocol == protocol)
+        .count()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -19,6 +114,7 @@ pub struct TradingProgram {
     pub program_id: &'static str,
 }
 
+pub const PUMPSWAP: &str = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA";
 pub const WHIRLPOOL: &str = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
 pub const WHIRLPOOL_IMMUTABLE: &str = "iwhrLHdsgrvmnwU8GF2FSmyabSMjfHwFGJAX2ufJ3ZN";
 pub const ORCA_SWAP_V2: &str = "9W959DqEETiGZocYWCQPaJ6sBmUzgfxXfqGeTEdp3aQP";
@@ -121,6 +217,96 @@ pub static TRADING_PROGRAMS: &[TradingProgram] = &[
         protocol: Protocol::Raydium,
         program_id: RAYDIUM_STABLE,
     },
+    TradingProgram {
+        id: "pumpswap",
+        label: "PumpSwap",
+        protocol: Protocol::PumpSwap,
+        program_id: PUMPSWAP,
+    },
+    TradingProgram {
+        id: "manifest",
+        label: "Manifest",
+        protocol: Protocol::Manifest,
+        program_id: "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms",
+    },
+    TradingProgram {
+        id: "byreal",
+        label: "Byreal",
+        protocol: Protocol::Byreal,
+        program_id: "REALQqNEomY6cQGZJUGwywTBD2UmDT32rZcNnfxQ5N2",
+    },
+    TradingProgram {
+        id: "humidifi",
+        label: "HumidiFi",
+        protocol: Protocol::Humidifi,
+        program_id: "9H6tua7jkLhdm3w8BvgpTn5LZNU7g4ZynDmCiNN3q6Rp",
+    },
+    TradingProgram {
+        id: "zerofi",
+        label: "ZeroFi",
+        protocol: Protocol::Zerofi,
+        program_id: "ZERor4xhbUycZ6gb9ntrhqscUcZmAbQDjEAtCf4hbZY",
+    },
+    TradingProgram {
+        id: "pancakeswap",
+        label: "PancakeSwap",
+        protocol: Protocol::Pancakeswap,
+        program_id: "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+    },
+    TradingProgram {
+        id: "metadao",
+        label: "MetaDAO",
+        protocol: Protocol::Metadao,
+        program_id: "FUTARELBfJfQ8RDGhg1wdhddq1odMAJUePHFuBYfUxKq",
+    },
+    TradingProgram {
+        id: "hadron",
+        label: "Hadron",
+        protocol: Protocol::Hadron,
+        program_id: "HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8",
+    },
+    TradingProgram {
+        id: "juplend",
+        label: "Jup Lend",
+        protocol: Protocol::Juplend,
+        program_id: "jupZ4m2GqUCJ5iueMfzQf8khFfH31d4XAQt3RzCT9Vd",
+    },
+    TradingProgram {
+        id: "omnipair",
+        label: "Omnipair",
+        protocol: Protocol::Omnipair,
+        program_id: "omnixgS8fnqHfCcTGKWj6JtKjzpJZ1Y5y9pyFkQDkYE",
+    },
+    TradingProgram {
+        id: "saros_amm",
+        label: "Saros",
+        protocol: Protocol::Saros,
+        program_id: "SSwapUtytfBdBn1b9NUGG6foMVPtcWgpRU32HToDUZr",
+    },
+    TradingProgram {
+        id: "saros_dlmm",
+        label: "Saros",
+        protocol: Protocol::Saros,
+        program_id: "1qbkdrr3z4ryLA7pZykqxvxWPoeifcVKo6ZG9CfkvVE",
+    },
+    TradingProgram {
+        id: "fluxbeam",
+        label: "FluxBeam",
+        protocol: Protocol::Fluxbeam,
+        program_id: "FLUXubRmkEi2q6K3Y9kBPg9248ggaZVsoSFhtJHSrm1X",
+    },
+    TradingProgram {
+        id: "dexlab",
+        label: "Dexlab",
+        protocol: Protocol::Dexlab,
+        program_id: "DSwpgjMvXhtGn6BsbqmacdBZyfLj6jSWf3HJpdJtmg6N",
+    },
+    TradingProgram {
+        id: "defituna",
+        label: "DefiTuna",
+        protocol: Protocol::Defituna,
+        program_id: "fUSioN9YKKSa3CUC2YUc4tPkHJ5Y6XW1yz8y6F7qWz9",
+    },
 ];
 
 static PROGRAMS_BY_ADDRESS: LazyLock<HashMap<&str, &TradingProgram>> = LazyLock::new(|| {
@@ -141,6 +327,7 @@ pub enum Market {
     Meteora,
     Orca,
     Raydium,
+    Saros,
     Venue(&'static TradingProgram),
 }
 
@@ -151,6 +338,7 @@ impl Market {
             Self::Meteora => "meteora",
             Self::Orca => "orca",
             Self::Raydium => "raydium",
+            Self::Saros => "saros",
             Self::Venue(program) => program.id,
         }
     }
@@ -161,6 +349,7 @@ impl Market {
             Self::Meteora => crate::analytics::VENUE_LABEL,
             Self::Orca => "Solana Mainnet · Orca",
             Self::Raydium => "Solana Mainnet · Raydium",
+            Self::Saros => "Saros",
             Self::Venue(program) => program.label,
         }
     }
@@ -171,6 +360,7 @@ impl Market {
             Self::Meteora => Protocol::Meteora,
             Self::Orca => Protocol::Orca,
             Self::Raydium => Protocol::Raydium,
+            Self::Saros => Protocol::Saros,
             Self::Venue(program) => return program.id == venue,
         };
         TRADING_PROGRAMS
@@ -193,6 +383,7 @@ impl<'de> Deserialize<'de> for Market {
             "meteora" => Ok(Self::Meteora),
             "orca" => Ok(Self::Orca),
             "raydium" => Ok(Self::Raydium),
+            "saros" => Ok(Self::Saros),
             _ => TRADING_PROGRAMS
                 .iter()
                 .find(|program| program.id == id)

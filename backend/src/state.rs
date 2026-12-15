@@ -4,6 +4,7 @@ use crate::db::{
     count_pending_signatures, count_unknown_variants, load_all_mints, load_all_pools,
     load_checkpoint, load_swaps_since,
 };
+use crate::ingest::SolanaRpcClient;
 use crate::market::MarketState;
 use crate::pricing::PricingEngine;
 use crate::venues::market_checkpoint_id;
@@ -14,6 +15,7 @@ use tokio::sync::broadcast;
 #[derive(Clone)]
 pub struct AppState {
     pub config: AppConfig,
+    pub rpc: SolanaRpcClient,
     pub db: SqlitePool,
     pub analytics: MarketState,
     pub pricing: PricingEngine,
@@ -23,6 +25,14 @@ pub struct AppState {
 
 impl AppState {
     pub async fn initialize(config: AppConfig, db: SqlitePool) -> Result<Self, sqlx::Error> {
+        let rpc = SolanaRpcClient::new_pool_with_limits(
+            config.solana_http_urls.clone(),
+            config.rpc_max_concurrency,
+            config.rpc_min_interval_ms,
+            config.rpc_global_max_rps,
+            config.rpc_daily_credit_budget,
+        )
+        .with_commitment(config.solana_commitment);
         let pricing = PricingEngine::new(&config);
         let analytics = MarketState::new(AnalyticsEngine::new(
             config.min_liquidity_usd,
@@ -39,7 +49,11 @@ impl AppState {
         let mints = load_all_mints(&db).await?;
         let swaps = load_swaps_since(&db, warm_since).await?;
         let scope = market_checkpoint_id(&config.solana_cluster);
-        let mut checkpoint = load_checkpoint(&db, &scope).await?;
+        let mut checkpoint = if config.enable_ingest {
+            crate::ingest::restore_coverage(&db, &scope, &config, now_secs).await?
+        } else {
+            load_checkpoint(&db, &scope).await?
+        };
         if checkpoint.is_none() && !config.enable_ingest {
             checkpoint = load_checkpoint(&db, &config.solana_cluster).await?;
         }
@@ -54,12 +68,11 @@ impl AppState {
             for m in mints {
                 guard.mints.insert(m.mint_pubkey.clone(), m);
             }
-            for s in swaps
+            let cluster_swaps: Vec<_> = swaps
                 .into_iter()
                 .filter(|swap| swap.cluster == config.solana_cluster)
-            {
-                guard.insert_swap(s, false);
-            }
+                .collect();
+            guard.insert_swaps_batch(cluster_swaps, false);
             if let Some(cp) = checkpoint {
                 guard.telemetry.last_covered_slot = cp.last_covered_slot;
                 guard.telemetry.last_covered_block_time = cp.last_covered_block_time;
@@ -83,6 +96,7 @@ impl AppState {
 
         Ok(Self {
             config,
+            rpc,
             db,
             analytics,
             pricing,

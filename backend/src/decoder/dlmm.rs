@@ -251,6 +251,8 @@ pub struct RpcLoadedAddresses {
 pub struct RpcTokenBalance {
     pub account_index: usize,
     pub mint: String,
+    #[serde(default)]
+    pub owner: Option<String>,
     pub ui_token_amount: RpcUiTokenAmount,
 }
 

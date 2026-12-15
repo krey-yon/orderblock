@@ -1,6 +1,8 @@
-use orderblock_backend::db::{commit_tx_swaps, init_db, load_swaps_since, SwapRow};
+use orderblock_backend::db::{SwapRow, commit_tx_swaps, init_db, load_swaps_since};
 use orderblock_backend::decoder::damm_v1::{DAMM_V1_PROGRAM_ID, IX_DAMM_V1_SWAP};
-use orderblock_backend::decoder::dbc::{DBC_PROGRAM_ID, EVT_DBC_SWAP2, EVT_DBC_SWAP3, IX_DBC_SWAP2};
+use orderblock_backend::decoder::dbc::{
+    DBC_PROGRAM_ID, EVT_DBC_SWAP2, EVT_DBC_SWAP3, IX_DBC_SWAP2,
+};
 use orderblock_backend::decoder::dlmm::{
     ANCHOR_EVENT_CPI_TAG, DLMM_PROGRAM_ID, IX_SWAP, RpcCompiledInstruction,
     RpcInnerInstructionGroup, RpcLoadedAddresses, RpcTokenBalance, RpcTransaction, RpcTxEnvelope,
@@ -20,7 +22,8 @@ const REAL_DAMM_V2_SIG: &str =
 
 #[test]
 fn decodes_real_mainnet_dlmm_swap2_without_double_counting() {
-    let tx: RpcTransaction = serde_json::from_str(REAL_MAINNET_TX_JSON).expect("valid fixture json");
+    let tx: RpcTransaction =
+        serde_json::from_str(REAL_MAINNET_TX_JSON).expect("valid fixture json");
     let decoded = decode_transaction(REAL_MAINNET_SIG, &tx);
 
     assert!(decoded.unknown_variants.is_empty());
@@ -32,15 +35,27 @@ fn decodes_real_mainnet_dlmm_swap2_without_double_counting() {
     assert_eq!(swap.block_time, 1_797_021_125);
     assert_eq!(swap.variant, "swap2");
     assert_eq!(swap.instruction_path, "2");
-    assert_eq!(swap.pool_pubkey, "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5");
-    assert_eq!(swap.trader_wallet, "MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa");
+    assert_eq!(
+        swap.pool_pubkey,
+        "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5"
+    );
+    assert_eq!(
+        swap.trader_wallet,
+        "MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa"
+    );
     assert!(!swap.swap_for_y);
     assert_eq!(swap.mint_in, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
     assert_eq!(swap.mint_out, "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1");
     assert_eq!(swap.raw_amount_in, 3_674_342_532);
     assert_eq!(swap.raw_amount_out, 4_853_716);
-    assert_eq!(decoded.mint_decimal_hints.get(&swap.mint_in).copied(), Some(6));
-    assert_eq!(decoded.mint_decimal_hints.get(&swap.mint_out).copied(), Some(6));
+    assert_eq!(
+        decoded.mint_decimal_hints.get(&swap.mint_in).copied(),
+        Some(6)
+    );
+    assert_eq!(
+        decoded.mint_decimal_hints.get(&swap.mint_out).copied(),
+        Some(6)
+    );
     assert_eq!(swap.venue, "dlmm");
 }
 
@@ -59,15 +74,30 @@ fn decodes_real_mainnet_damm_v2_swap2() {
     assert_eq!(swap.block_time, 1_797_024_722);
     assert_eq!(swap.variant, "damm_v2_swap2");
     assert_eq!(swap.instruction_path, "5");
-    assert_eq!(swap.pool_pubkey, "HmkqB1cRoL49u4rdD3fpSZz35pp5ZMTB8NVojduYDC3N");
-    assert_eq!(swap.trader_wallet, "6ZGLfN6Q4ySKi71eZCxugDXpr8bLKKX5ESLhfUaWHbLF");
+    assert_eq!(
+        swap.pool_pubkey,
+        "HmkqB1cRoL49u4rdD3fpSZz35pp5ZMTB8NVojduYDC3N"
+    );
+    assert_eq!(
+        swap.trader_wallet,
+        "6ZGLfN6Q4ySKi71eZCxugDXpr8bLKKX5ESLhfUaWHbLF"
+    );
     assert!(swap.swap_for_y);
     assert_eq!(swap.mint_in, "So11111111111111111111111111111111111111112");
-    assert_eq!(swap.mint_out, "EMr6miE9vmA1C9xicX3zzoicpVoPNRyVmxMY2US3uAAs");
+    assert_eq!(
+        swap.mint_out,
+        "EMr6miE9vmA1C9xicX3zzoicpVoPNRyVmxMY2US3uAAs"
+    );
     assert_eq!(swap.raw_amount_in, 308_233);
     assert_eq!(swap.raw_amount_out, 769_108_719);
-    assert_eq!(decoded.mint_decimal_hints.get(&swap.mint_in).copied(), Some(9));
-    assert_eq!(decoded.mint_decimal_hints.get(&swap.mint_out).copied(), Some(6));
+    assert_eq!(
+        decoded.mint_decimal_hints.get(&swap.mint_in).copied(),
+        Some(9)
+    );
+    assert_eq!(
+        decoded.mint_decimal_hints.get(&swap.mint_out).copied(),
+        Some(6)
+    );
 }
 
 fn encode_swap_event(
@@ -220,15 +250,24 @@ fn decodes_routed_multi_hop_and_excludes_failed_and_deposits() {
     let out = decode_transaction("RoutedSig111", &ok_tx);
     assert_eq!(out.swaps.len(), 2);
     assert_eq!(out.swaps[0].instruction_path, "0.0");
-    assert_eq!(out.swaps[0].pool_pubkey, "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5");
+    assert_eq!(
+        out.swaps[0].pool_pubkey,
+        "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5"
+    );
     assert_eq!(out.swaps[0].raw_amount_in, 1_000_000_000);
     assert_eq!(out.swaps[1].instruction_path, "0.2");
-    assert_eq!(out.swaps[1].pool_pubkey, "7Bqxw8DRkHJc1iGcxbXJFqH9NPtJABetRSFQJsPEYaJp");
+    assert_eq!(
+        out.swaps[1].pool_pubkey,
+        "7Bqxw8DRkHJc1iGcxbXJFqH9NPtJABetRSFQJsPEYaJp"
+    );
     assert_eq!(out.swaps[1].raw_amount_out, 74_000);
 
     // Deposits excluded, unknown discriminator retained
     assert_eq!(out.unknown_variants.len(), 1);
-    assert_eq!(out.unknown_variants[0].discriminator_hex, "0909090909090909");
+    assert_eq!(
+        out.unknown_variants[0].discriminator_hex,
+        "0909090909090909"
+    );
 
     // Failed transactions produce zero swaps and zero unknowns
     let failed_tx = sample_routed_multi_hop_tx(true);
@@ -275,9 +314,15 @@ async fn replaying_same_transaction_twice_is_idempotent_in_sqlite() {
         created_at: 1_797_021_130,
     };
 
-    let first = commit_tx_swaps(&pool, std::slice::from_ref(&row), &[], REAL_MAINNET_SIG, 1_797_021_130)
-        .await
-        .unwrap();
+    let first = commit_tx_swaps(
+        &pool,
+        std::slice::from_ref(&row),
+        &[],
+        REAL_MAINNET_SIG,
+        1_797_021_130,
+    )
+    .await
+    .unwrap();
     assert_eq!(first.len(), 1);
 
     let second = commit_tx_swaps(&pool, &[row], &[], REAL_MAINNET_SIG, 1_797_021_135)
@@ -297,12 +342,12 @@ fn decodes_dlmm_pro_swap_and_evt_swap() {
     let mint_y = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v".to_string();
     let dummy = "11111111111111111111111111111111".to_string();
     let keys = vec![
-        user.clone(),                // 0
-        DLMM_PRO_PROGRAM_ID.into(),  // 1
-        pool.clone(),                // 2
-        mint_x.clone(),              // 3
-        mint_y.clone(),              // 4
-        dummy,                       // 5
+        user.clone(),               // 0
+        DLMM_PRO_PROGRAM_ID.into(), // 1
+        pool.clone(),               // 2
+        mint_x.clone(),             // 3
+        mint_y.clone(),             // 4
+        dummy,                      // 5
     ];
 
     let mut ix_data = Vec::from(IX_DLMM_PRO_SWAP);
@@ -323,12 +368,12 @@ fn decodes_dlmm_pro_swap_and_evt_swap() {
     ev.extend_from_slice(&1_u128.to_le_bytes());
     ev.push(1); // swap_for_y = true at offset 72
     ev.extend_from_slice(&250_000_u64.to_le_bytes()); // amount_in 73..81
-    ev.extend_from_slice(&0_u64.to_le_bytes());       // amount_left 81..89
+    ev.extend_from_slice(&0_u64.to_le_bytes()); // amount_left 81..89
     ev.extend_from_slice(&18_500_000_u64.to_le_bytes()); // amount_out 89..97
     ev.extend_from_slice(&0_u64.to_le_bytes());
     ev.extend_from_slice(&0_u64.to_le_bytes());
-    ev.extend_from_slice(&500_u64.to_le_bytes());     // mm_fee 113..121
-    ev.extend_from_slice(&100_u64.to_le_bytes());     // protocol_fee 121..129
+    ev.extend_from_slice(&500_u64.to_le_bytes()); // mm_fee 113..121
+    ev.extend_from_slice(&100_u64.to_le_bytes()); // protocol_fee 121..129
     ev.extend_from_slice(&[0_u8; 26]);
 
     let tx = RpcTransaction {
@@ -383,12 +428,12 @@ fn decodes_dbc_swap2_and_swap3_events() {
     let base_mint = "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1".to_string();
     let quote_mint = "So11111111111111111111111111111111111111112".to_string();
     let keys = vec![
-        user,                     // 0
-        DBC_PROGRAM_ID.into(),    // 1
-        pool.clone(),             // 2
-        cfg.clone(),              // 3
-        base_mint.clone(),        // 4
-        quote_mint.clone(),       // 5
+        user,                  // 0
+        DBC_PROGRAM_ID.into(), // 1
+        pool.clone(),          // 2
+        cfg.clone(),           // 3
+        base_mint.clone(),     // 4
+        quote_mint.clone(),    // 5
     ];
 
     let mut ix_data = Vec::from(IX_DBC_SWAP2);
@@ -404,7 +449,7 @@ fn decodes_dbc_swap2_and_swap3_events() {
     ev2.extend_from_slice(&ANCHOR_EVENT_CPI_TAG);
     ev2.extend_from_slice(&EVT_DBC_SWAP2);
     ev2.extend_from_slice(&bs58::decode(&pool).into_vec().unwrap()); // 0..32
-    ev2.extend_from_slice(&bs58::decode(&cfg).into_vec().unwrap());  // 32..64
+    ev2.extend_from_slice(&bs58::decode(&cfg).into_vec().unwrap()); // 32..64
     ev2.push(1); // 64 trade_direction = 1 (QuoteToBase -> swap_for_y=false)
     ev2.push(0); // 65 has_referral
     ev2.extend_from_slice(&[0_u8; 17]); // 66..83 SwapParameters2
@@ -413,7 +458,7 @@ fn decodes_dbc_swap2_and_swap3_events() {
     ev2.extend_from_slice(&42_000_000_u64.to_le_bytes()); // 107..115 output_amount
     ev2.extend_from_slice(&[0_u8; 16]); // 115..131 next_sqrt_price
     ev2.extend_from_slice(&200_u64.to_le_bytes()); // 131..139 trading_fee
-    ev2.extend_from_slice(&50_u64.to_le_bytes());  // 139..147 protocol_fee
+    ev2.extend_from_slice(&50_u64.to_le_bytes()); // 139..147 protocol_fee
     ev2.extend_from_slice(&[0_u8; 32]);
 
     // EvtSwap3 payload (156B)
@@ -421,14 +466,14 @@ fn decodes_dbc_swap2_and_swap3_events() {
     ev3.extend_from_slice(&ANCHOR_EVENT_CPI_TAG);
     ev3.extend_from_slice(&EVT_DBC_SWAP3);
     ev3.extend_from_slice(&bs58::decode(&pool).into_vec().unwrap()); // 0..32
-    ev3.extend_from_slice(&bs58::decode(&cfg).into_vec().unwrap());  // 32..64
+    ev3.extend_from_slice(&bs58::decode(&cfg).into_vec().unwrap()); // 32..64
     ev3.push(0); // 64 trade_direction = 0 (BaseToQuote -> swap_for_y=true)
     ev3.extend_from_slice(&[0_u8; 3]); // 65..68
     ev3.extend_from_slice(&15_000_000_u64.to_le_bytes()); // 68..76 incl_in
     ev3.extend_from_slice(&[0_u8; 16]); // 76..92
     ev3.extend_from_slice(&500_000_000_u64.to_le_bytes()); // 92..100 excl_out
     ev3.extend_from_slice(&300_u64.to_le_bytes()); // 100..108 trading_fee
-    ev3.extend_from_slice(&25_u64.to_le_bytes());  // 108..116 protocol_fee
+    ev3.extend_from_slice(&25_u64.to_le_bytes()); // 108..116 protocol_fee
     ev3.extend_from_slice(&[0_u8; 40]);
 
     let tx = RpcTransaction {
@@ -511,14 +556,14 @@ fn decodes_damm_v1_swap_via_inner_spl_transfers() {
 
     // indices: 0 user, 1 DAMM_V1, 2 SPL_TOKEN, 3 pool, 4 src_tok, 5 dst_tok, 6 vault_tok, 7 dummy
     let keys = vec![
-        user,                       // 0
-        DAMM_V1_PROGRAM_ID.into(),  // 1
-        SPL_TOKEN_PROGRAM_ID.into(),// 2
-        pool,                       // 3
-        src_tok,                    // 4
-        dst_tok,                    // 5
-        vault_tok,                  // 6
-        dummy,                      // 7
+        user,                        // 0
+        DAMM_V1_PROGRAM_ID.into(),   // 1
+        SPL_TOKEN_PROGRAM_ID.into(), // 2
+        pool,                        // 3
+        src_tok,                     // 4
+        dst_tok,                     // 5
+        vault_tok,                   // 6
+        dummy,                       // 7
     ];
 
     let mut swap_ix = Vec::from(IX_DAMM_V1_SWAP);
@@ -575,12 +620,20 @@ fn decodes_damm_v1_swap_via_inner_spl_transfers() {
                 RpcTokenBalance {
                     account_index: 4,
                     mint: mint_a.clone(),
-                    ui_token_amount: RpcUiTokenAmount { amount: "0".into(), decimals: 9 },
+                    owner: None,
+                    ui_token_amount: RpcUiTokenAmount {
+                        amount: "0".into(),
+                        decimals: 9,
+                    },
                 },
                 RpcTokenBalance {
                     account_index: 5,
                     mint: mint_b.clone(),
-                    ui_token_amount: RpcUiTokenAmount { amount: "0".into(), decimals: 6 },
+                    owner: None,
+                    ui_token_amount: RpcUiTokenAmount {
+                        amount: "0".into(),
+                        decimals: 6,
+                    },
                 },
             ],
             post_token_balances: vec![],
@@ -595,4 +648,170 @@ fn decodes_damm_v1_swap_via_inner_spl_transfers() {
     assert_eq!(out.swaps[0].mint_out, mint_b);
     assert_eq!(out.swaps[0].raw_amount_in, 2_500_000_000);
     assert_eq!(out.swaps[0].raw_amount_out, 350_000_000);
+}
+
+fn pumpswap_fixture(sell: bool) -> RpcTransaction {
+    use orderblock_backend::decoder::dlmm::{
+        RpcInnerInstructionGroup, RpcTokenBalance, RpcUiTokenAmount,
+    };
+    use orderblock_backend::venues::PUMPSWAP;
+
+    let pool = "11111111111111111111111111111111";
+    let trader = "SysvarRent111111111111111111111111111111111";
+    let base = "So11111111111111111111111111111111111111112";
+    let quote = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    let mut ix_data = if sell {
+        vec![51, 230, 133, 164, 1, 127, 131, 173]
+    } else {
+        vec![102, 6, 61, 18, 1, 218, 235, 234]
+    };
+    ix_data.extend_from_slice(&17_u64.to_le_bytes());
+    ix_data.extend_from_slice(&9_u64.to_le_bytes());
+    let token_transfer = |source, mint, destination, amount: u64| {
+        let mut data = vec![12];
+        data.extend_from_slice(&amount.to_le_bytes());
+        RpcCompiledInstruction {
+            program_id_index: 9,
+            accounts: vec![source, mint, destination],
+            data: bs58::encode(data).into_string(),
+            stack_height: Some(2),
+        }
+    };
+    let (input, output) = if sell {
+        (token_transfer(5, 3, 7, 17), token_transfer(8, 4, 6, 9))
+    } else {
+        (token_transfer(6, 4, 8, 17), token_transfer(7, 3, 5, 9))
+    };
+    RpcTransaction {
+        slot: 123,
+        block_time: Some(456),
+        transaction: RpcTxEnvelope {
+            message: RpcTxMessage {
+                account_keys: vec![
+                    pool.into(),
+                    trader.into(),
+                    "GlobalConfig111111111111111111111111111111".into(),
+                    base.into(),
+                    quote.into(),
+                    "UserBase111111111111111111111111111111111".into(),
+                    "UserQuote1111111111111111111111111111111".into(),
+                    "PoolBase11111111111111111111111111111111".into(),
+                    "PoolQuote1111111111111111111111111111111".into(),
+                    SPL_TOKEN_PROGRAM_ID.into(),
+                    PUMPSWAP.into(),
+                ],
+                instructions: vec![RpcCompiledInstruction {
+                    program_id_index: 10,
+                    accounts: (0..9).collect(),
+                    data: bs58::encode(ix_data).into_string(),
+                    stack_height: Some(1),
+                }],
+            },
+            signatures: vec!["PumpSwapFixture".into()],
+        },
+        meta: Some(RpcTxMeta {
+            err: None,
+            inner_instructions: vec![RpcInnerInstructionGroup {
+                index: 0,
+                instructions: vec![input, output],
+            }],
+            loaded_addresses: None,
+            log_messages: None,
+            pre_token_balances: vec![RpcTokenBalance {
+                account_index: 5,
+                mint: base.into(),
+                owner: None,
+                ui_token_amount: RpcUiTokenAmount {
+                    amount: "17".into(),
+                    decimals: 9,
+                },
+            }],
+            post_token_balances: vec![],
+        }),
+    }
+}
+
+#[test]
+fn decodes_official_pumpswap_buy_and_sell_account_flows() {
+    use orderblock_backend::decoder::decode_trade_transaction;
+
+    for (sell, expected_variant, mint_in, mint_out, swap_for_y) in [
+        (
+            false,
+            "buy",
+            "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "So11111111111111111111111111111111111111112",
+            false,
+        ),
+        (
+            true,
+            "sell",
+            "So11111111111111111111111111111111111111112",
+            "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            true,
+        ),
+    ] {
+        let tx = pumpswap_fixture(sell);
+        let decoded = decode_trade_transaction("PumpSwapFixture", &tx);
+        assert_eq!(decoded.swaps.len(), 1);
+        let swap = &decoded.swaps[0];
+        assert_eq!(swap.venue, "pumpswap");
+        assert_eq!(swap.variant, expected_variant);
+        assert_eq!(swap.instruction_path, "0");
+        assert_eq!(swap.pool_pubkey, "11111111111111111111111111111111");
+        assert_eq!(
+            swap.trader_wallet,
+            "SysvarRent111111111111111111111111111111111"
+        );
+        assert_eq!(swap.mint_in, mint_in);
+        assert_eq!(swap.mint_out, mint_out);
+        assert_eq!(swap.swap_for_y, swap_for_y);
+        assert_eq!(swap.raw_amount_in, 17);
+        assert_eq!(swap.raw_amount_out, 9);
+    }
+}
+
+#[test]
+fn pumpswap_rejects_wrong_transfer_direction_and_truncated_instruction() {
+    use orderblock_backend::decoder::decode_trade_transaction;
+
+    let mut tx = pumpswap_fixture(false);
+    tx.meta.as_mut().unwrap().inner_instructions[0].instructions[0].accounts = vec![5, 3, 7];
+    assert!(
+        decode_trade_transaction("PumpSwapFixture", &tx)
+            .swaps
+            .is_empty()
+    );
+
+    let mut tx = pumpswap_fixture(false);
+    let mut data = bs58::decode(&tx.transaction.message.instructions[0].data)
+        .into_vec()
+        .unwrap();
+    data.truncate(23);
+    tx.transaction.message.instructions[0].data = bs58::encode(data).into_string();
+    assert!(
+        decode_trade_transaction("PumpSwapFixture", &tx)
+            .swaps
+            .is_empty()
+    );
+}
+
+#[test]
+fn decodes_pumpswap_v2_account_prefix() {
+    use orderblock_backend::decoder::decode_trade_transaction;
+
+    let mut tx = pumpswap_fixture(false);
+    let mut data = bs58::decode(&tx.transaction.message.instructions[0].data)
+        .into_vec()
+        .unwrap();
+    data[..8].copy_from_slice(&[184, 23, 238, 97, 103, 197, 211, 61]);
+    tx.transaction.message.instructions[0].data = bs58::encode(data).into_string();
+    tx.transaction.message.instructions[0].accounts = (0..17).collect();
+
+    let decoded = decode_trade_transaction("PumpSwapV2Fixture", &tx);
+    assert_eq!(decoded.swaps.len(), 1);
+    assert_eq!(decoded.swaps[0].venue, "pumpswap");
+    assert_eq!(decoded.swaps[0].variant, "buy_v2");
+    assert_eq!(decoded.swaps[0].raw_amount_in, 17);
+    assert_eq!(decoded.swaps[0].raw_amount_out, 9);
 }

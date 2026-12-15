@@ -1,0 +1,31 @@
+services:
+  orderblock:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://127.0.0.1:3000
+    container_name: orderblock
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      BACKEND_PORT: "3000"
+      FRONTEND_PORT: "8080"
+      CORS_ORIGIN: "http://localhost:3000"
+      SOLANA_COMMITMENT: "confirmed"
+      WS_BATCH_INTERVAL_MS: "50"
+      WS_DELTA_INTERVAL_MS: "250"
+      DATABASE_URL: "sqlite:///app/data/orderblock.db?mode=rwc"
+    ports:
+      - "3000:3000"
+    volumes:
+      # Named persistent volume for SQLite DB & checkpoints.
+      # To reuse your host database instead, swap this line for:
+      # - ./backend/data:/app/data
+      - orderblock-data:/app/data
+
+volumes:
+  orderblock-data:

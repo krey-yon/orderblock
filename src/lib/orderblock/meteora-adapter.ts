@@ -1,3 +1,9 @@
+import {
+  computeMarketSignals,
+  neutralSignals,
+  type MarketSignals,
+  type RowSignals,
+} from "@/lib/orderblock/signals";
 import type {
   CompletenessStatus,
   GroupMetric,
@@ -59,6 +65,7 @@ export interface LiveTileItem {
   op: number;
   obTop: number;
   obH: number;
+  signals: RowSignals;
 }
 
 export interface LiveTicketItem {
@@ -76,10 +83,6 @@ export interface LiveTicketItem {
   top: number;
   h: number;
   bridgeY: number;
-  cw: number;
-  ch: number;
-  chartW: number;
-  chartH: number;
 }
 
 export interface LiveGroupChip {
@@ -106,8 +109,8 @@ export interface AdaptedStageModel {
   tickets: LiveTicketItem[];
   chips: LiveGroupChip[];
   searchItems: LiveSearchItem[];
-  minRet: number;
-  maxRet: number;
+  market: MarketSignals;
+
 }
 
 export function formatUtcClock(epochSecs: number | null | undefined): string {
@@ -136,7 +139,9 @@ export function shortMint(mint: string | null | undefined): string {
 export function formatSignedPct(val: number | null | undefined): string {
   if (val === null || val === undefined || Number.isNaN(val)) return "—";
   const sign = val > 0 ? "+" : val < 0 ? "−" : "";
-  return `${sign}${Math.abs(val).toFixed(2)}%`;
+  const magnitude = Math.abs(val);
+  if (magnitude > 0 && magnitude < .0005) return `${val < 0 ? "↓" : "↑"}<0.001%`;
+  return `${sign}${magnitude.toFixed(magnitude > 0 && magnitude < .005 ? 3 : 2)}%`;
 }
 
 export function formatUsdPrice(val: number | null | undefined): string {
@@ -176,45 +181,44 @@ export function makeMonogram(symbol: string, mint: string): string {
 }
 
 export function formatVenueBadge(venue?: string | null): string {
-  switch (venue) {
-    case "dlmm":
-      return "DLMM";
-    case "damm_v2":
-      return "DAMM v2";
-    case "dlmm_pro":
-      return "DLMM Pro";
-    case "damm_v1":
-      return "DAMM v1";
-    case "dbc":
-      return "DBC";
-    case "orca_whirlpool":
-      return "Whirlpools";
-    case "orca_whirlpool_immutable":
-      return "Immutable Whirlpools";
-    case "orca_swap_v1":
-      return "Orca V1";
-    case "orca_swap_v2":
-      return "Orca V2";
-    case "orca_wavebreak":
-      return "Wavebreak";
-    case "raydium_amm_v4":
-      return "AMM v4";
-    case "raydium_cpmm":
-      return "CPMM";
-    case "raydium_clmm":
-      return "CLMM";
-    case "raydium_launchlab":
-      return "LaunchLab";
-    case "raydium_stable":
-      return "Stable AMM";
-    default:
-      return venue ? venue.toUpperCase() : "DLMM";
-  }
+  if (!venue) return "—";
+  const key = venue.toLowerCase();
+  if (key === "meteora" || /^(dlmm|damm|dbc)(_|$)/.test(key)) return "Meteora";
+  if (key === "orca" || key.startsWith("orca_")) return "Orca";
+  if (key === "raydium" || key.startsWith("raydium_")) return "Raydium";
+  return formatVenueName(venue);
+}
+
+export function formatVenueName(label?: string | null): string {
+  if (!label) return "All Markets";
+  const value = label.replace(/^Solana Mainnet\s*·\s*/i, "").split(" (")[0].trim();
+  if (/^all markets$/i.test(value)) return "All Markets";
+  const key = value.toLowerCase().replace(/[\s_-]+/g, "");
+  const known: Record<string, string> = {
+    meteora: "Meteora", orca: "Orca", raydium: "Raydium", pumpswap: "PumpSwap",
+    manifest: "Manifest", humidifi: "HumidiFi", byreal: "Byreal", zerofi: "ZeroFi",
+    pancakeswap: "PancakeSwap", metadao: "MetaDAO", hadron: "Hadron", juplend: "Jup Lend",
+    omnipair: "Omnipair", saros: "Saros", fluxbeam: "FluxBeam", dexlab: "DexLab", defituna: "DefiTuna",
+    dlmm: "Meteora", dlmmpro: "Meteora", dammv1: "Meteora", dammv2: "Meteora", dbc: "Meteora",
+    whirlpools: "Orca", immutablewhirlpools: "Orca", orcav1: "Orca", orcav2: "Orca", wavebreak: "Orca",
+    ammiv4: "Raydium", cpmm: "Raydium", clmm: "Raydium", launchlab: "Raydium", stableamm: "Raydium",
+    tokenswapv1: "Orca", tokenswapv2: "Orca",
+  };
+  if (known[key]) return known[key];
+  if (key.startsWith("saros")) return "Saros";
+  if (key.startsWith("meteora")) return "Meteora";
+  if (key.startsWith("orca")) return "Orca";
+  if (key.startsWith("raydium")) return "Raydium";
+  return value
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }
 
 export function formatVenueList(venues?: string[] | null): string {
-  if (!venues || venues.length === 0) return "DLMM";
-  return venues.map((v) => formatVenueBadge(v)).join(" + ");
+  if (!venues || venues.length === 0) return "—";
+  return [...new Set(venues.map((v) => formatVenueBadge(v)))].join(" + ");
 }
 
 export function createEmptySnapshot(
@@ -222,7 +226,7 @@ export function createEmptySnapshot(
   ranking: RankingMode = "gainers",
   completeness: CompletenessStatus = "synchronizing",
   market = "meteora",
-  venue = "Solana Mainnet · Meteora Aggregated (DLMM · DAMM v2 · DLMM Pro · DAMM v1 · DBC)",
+  venue = "Solana Mainnet · Meteora",
 ): SnapshotPayload {
   return {
     schemaVersion: 1,
@@ -234,11 +238,9 @@ export function createEmptySnapshot(
     asOf: 0,
     coverageStart: null,
     venue,
-    programId: "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+    programId: "",
     decoderCommit: "1532e540db41ac405dbf4c5bb2ddfceaa1f98ff1",
     idlVersion: "0.12.0",
-    dammV2ProgramId: "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
-    dammV2IdlVersion: "10e8ca3171e467265438bad0de234f5e487c962d (v0.2.5)",
     completeness,
     pricedFraction: 0,
     venueVolumeUsd: 0,
@@ -279,128 +281,160 @@ interface SlotBox {
   pk: boolean;
 }
 
-const BULL_SLOTS: SlotBox[] = [
-  // Column 1 (3 Hero Bull)
-  { col: 1, x: 816, y: 120, w: 224, h: 112, pk: true },
-  { col: 1, x: 816, y: 244, w: 224, h: 112, pk: true },
-  { col: 1, x: 816, y: 368, w: 224, h: 112, pk: true },
-  // Column 2 (4)
-  { col: 2, x: 1052, y: 120, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 214, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 308, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 402, w: 124, h: 86, pk: false },
-  // Column 3 (5)
-  { col: 3, x: 1188, y: 120, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 196, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 272, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 348, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 424, w: 80, h: 68, pk: false },
-  // Column 4 (8)
-  { col: 4, x: 1278, y: 120, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 168, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 216, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 264, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 312, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 360, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 408, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 456, w: 56, h: 42, pk: false },
-];
+// Each half of the reference stage has a 562px stack with 6px gutters.
+// The three largest tiles share their exact edges with the featured tickets.
+function stageSlots(top: number, heights: number[][]): SlotBox[] {
+  return heights.flatMap((column, i) => {
+    const x = [1168, 1030, 910, 810][i];
+    const w = [172, 132, 114, 94][i];
+    let y = top;
+    return column.map(h => {
+      const slot = { col: ([1, 2, 3, 4] as const)[i], x, y, w, h, pk: i === 0 };
+      y += h + 6;
+      return slot;
+    });
+  });
+}
 
-const BEAR_SLOTS: SlotBox[] = [
-  // Column 1 (3 Hero Bear)
-  { col: 1, x: 816, y: 716, w: 224, h: 112, pk: true },
-  { col: 1, x: 816, y: 840, w: 224, h: 112, pk: true },
-  { col: 1, x: 816, y: 964, w: 224, h: 112, pk: true },
-  // Column 2 (4)
-  { col: 2, x: 1052, y: 716, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 810, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 904, w: 124, h: 86, pk: false },
-  { col: 2, x: 1052, y: 998, w: 124, h: 86, pk: false },
-  // Column 3 (5)
-  { col: 3, x: 1188, y: 716, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 792, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 868, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 944, w: 80, h: 68, pk: false },
-  { col: 3, x: 1188, y: 1020, w: 80, h: 68, pk: false },
-  // Column 4 (8)
-  { col: 4, x: 1278, y: 716, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 764, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 812, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 860, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 908, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 956, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 1004, w: 56, h: 42, pk: false },
-  { col: 4, x: 1278, y: 1052, w: 56, h: 42, pk: false },
-];
+const BULL_SLOTS = stageSlots(20, [
+  [230, 164, 156], [139, 138, 135, 132], [111, 109, 108, 106, 104],
+  [67, 67, 65, 65, 64, 64, 64, 64],
+]);
+const BEAR_SLOTS = stageSlots(610, [
+  [230, 163, 157], [144, 136, 132, 132], [110, 109, 108, 107, 104],
+  [67, 67, 67, 65, 64, 64, 64, 62],
+]);
+const TICKET_SLOTS = [BULL_SLOTS, BEAR_SLOTS].flatMap(slots =>
+  slots.slice(0, 3).map(({ y, h }, index) => ({
+    rank: (["p1", "p2", "p3"] as const)[index],
+    hero: index === 0, top: y, h, bridgeY: y + h / 2,
+  })),
+);
 
-const TICKET_SLOTS: Array<{
-  rank: "p1" | "p2" | "p3";
-  hero: boolean;
-  top: number;
-  h: number;
-  bridgeY: number;
-  chartW: number;
-  chartH: number;
-}> = [
-  { rank: "p1", hero: true, top: 24, h: 252, bridgeY: 146, chartW: 314, chartH: 136 },
-  { rank: "p2", hero: false, top: 290, h: 128, bridgeY: 350, chartW: 310, chartH: 76 },
-  { rank: "p3", hero: false, top: 432, h: 128, bridgeY: 494, chartW: 310, chartH: 76 },
-  { rank: "p1", hero: true, top: 626, h: 252, bridgeY: 748, chartW: 314, chartH: 136 },
-  { rank: "p2", hero: false, top: 892, h: 128, bridgeY: 952, chartW: 310, chartH: 76 },
-  { rank: "p3", hero: false, top: 1034, h: 128, bridgeY: 1094, chartW: 310, chartH: 76 },
-];
+export const SKELETON_TICKET_SLOTS = TICKET_SLOTS.map(({ top, h, hero }) => ({ top, h, hero }));
+
+function skeletonSlots(slots: SlotBox[]) {
+  const perColumn: Record<number, number> = { 1: 3, 2: 2, 3: 2, 4: 1 };
+  const seen: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  return slots.filter((slot) => {
+    if (seen[slot.col] >= perColumn[slot.col]) return false;
+    seen[slot.col] += 1;
+    return true;
+  });
+}
+
+export const SKELETON_TILE_SLOTS = [
+  ...skeletonSlots(BULL_SLOTS),
+  ...skeletonSlots(BEAR_SLOTS),
+].map(({ x, y, w, h, col, pk }) => ({ x, y, w, h, col, pk }));
 
 function isBullRow(row: TokenRow): boolean {
   if (row.returnPct !== null) return row.returnPct >= 0;
   return row.netFlowUsd >= 0;
 }
 
+interface PlumeGeometry {
+  signature: string;
+  ptsPath: StagePoint[];
+  lens: LiveLensCurve | null;
+}
+const plumeGeometryCache = new Map<string, PlumeGeometry>();
+const tileObjectCache = new Map<string, LiveTileItem>();
+const ticketObjectCache = new Map<string, LiveTicketItem>();
+const OBJECT_CACHE_MAX = 1024;
+
+function sameSignals(a: RowSignals, b: RowSignals): boolean {
+  if (
+    a.side !== b.side ||
+    a.ensemble !== b.ensemble ||
+    a.trend !== b.trend ||
+    a.timing !== b.timing ||
+    a.volume !== b.volume ||
+    a.risk !== b.risk ||
+    a.contrarian !== b.contrarian ||
+    a.agreement !== b.agreement ||
+    a.stretchZ !== b.stretchZ ||
+    a.flags.length !== b.flags.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.flags.length; i++) {
+    if (a.flags[i] !== b.flags[i]) return false;
+  }
+  return true;
+}
+
+function rememberBounded<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.size >= OBJECT_CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+function reuseTile(candidate: LiveTileItem): LiveTileItem {
+  const cached = tileObjectCache.get(candidate.mint);
+  if (
+    cached &&
+    cached.row === candidate.row &&
+    cached.col === candidate.col &&
+    cached.pk === candidate.pk &&
+    cached.side === candidate.side &&
+    cached.rk === candidate.rk &&
+    cached.mg === candidate.mg &&
+    cached.pcText === candidate.pcText &&
+    cached.subLabel === candidate.subLabel &&
+    cached.buyPips === candidate.buyPips &&
+    cached.x === candidate.x &&
+    cached.y === candidate.y &&
+    cached.w === candidate.w &&
+    cached.h === candidate.h &&
+    sameSignals(cached.signals, candidate.signals)
+  ) {
+    return cached;
+  }
+  rememberBounded(tileObjectCache, candidate.mint, candidate);
+  return candidate;
+}
+
+function reuseTicket(candidate: LiveTicketItem): LiveTicketItem {
+  const cached = ticketObjectCache.get(candidate.mint);
+  if (
+    cached &&
+    cached.row === candidate.row &&
+    cached.rank === candidate.rank &&
+    cached.hero === candidate.hero &&
+    cached.side === candidate.side &&
+    cached.rk === candidate.rk &&
+    cached.mg === candidate.mg &&
+    cached.pcText === candidate.pcText &&
+    cached.priceText === candidate.priceText &&
+    cached.netFlowText === candidate.netFlowText &&
+    cached.buySharePct === candidate.buySharePct &&
+    cached.top === candidate.top &&
+    cached.h === candidate.h &&
+    cached.bridgeY === candidate.bridgeY
+  ) {
+    return cached;
+  }
+  rememberBounded(ticketObjectCache, candidate.mint, candidate);
+  return candidate;
+}
+
 export function adaptMeteoraSnapshot(snapshot: SnapshotPayload): AdaptedStageModel {
   const zeroY = 702.857;
-  const minY = 112;
-  const maxY = 1144;
+  const market = computeMarketSignals(snapshot);
+  const signalsFor = (mint: string): RowSignals =>
+    market.rows.get(mint) ?? neutralSignals(mint);
 
-  // Determine return Y scale dynamically from observed data
-  let minRet = -3;
-  let maxRet = 3;
-  const allRows = snapshot.searchUniverse.length ? snapshot.searchUniverse : snapshot.rows;
-  for (const r of allRows) {
-    if (r.returnPct !== null && Number.isFinite(r.returnPct)) {
-      if (r.returnPct < minRet) minRet = Math.max(-50, Math.floor(r.returnPct));
-      if (r.returnPct > maxRet) maxRet = Math.min(50, Math.ceil(r.returnPct));
-    }
+  // Keep the feed's order within each side, including cards outside the first 40.
+  const universe = new Map<string, TokenRow>();
+  for (const source of [snapshot.cards, snapshot.rows, snapshot.searchUniverse]) {
+    for (const row of source) if (!universe.has(row.mint)) universe.set(row.mint, row);
   }
-  const posSpan = Math.max(1, maxRet);
-  const negSpan = Math.max(1, Math.abs(minRet));
-
-  const retToY = (retPct: number | null, netFlowUsd: number): number => {
-    if (retPct === null || !Number.isFinite(retPct)) {
-      // Fall back to bounded net-flow direction near spine if return is unavailable
-      const nudge = Math.max(-0.5, Math.min(0.5, netFlowUsd / 25_000));
-      return zeroY - nudge * 60;
-    }
-    if (retPct >= 0) {
-      const frac = Math.min(1, retPct / posSpan);
-      return zeroY - frac * (zeroY - minY);
-    }
-    const frac = Math.min(1, Math.abs(retPct) / negSpan);
-    return zeroY + frac * (maxY - zeroY);
-  };
-
-  // Partition up to 40 displayed rows into bull slots (top half) and bear slots (bottom half).
-  const bullRows: TokenRow[] = [];
-  const bearRows: TokenRow[] = [];
-  for (const row of snapshot.rows.slice(0, 40)) {
-    if (isBullRow(row) && bullRows.length < BULL_SLOTS.length) {
-      bullRows.push(row);
-    } else if (!isBullRow(row) && bearRows.length < BEAR_SLOTS.length) {
-      bearRows.push(row);
-    } else if (bullRows.length < BULL_SLOTS.length) {
-      bullRows.push(row);
-    } else if (bearRows.length < BEAR_SLOTS.length) {
-      bearRows.push(row);
-    }
-  }
+  const allRows = Array.from(universe.values());
+  const bullRows = allRows.filter(isBullRow).slice(0, 20);
+  const bearRows = allRows.filter(row => !isBullRow(row)).slice(0, 20);
 
   const tiles: LiveTileItem[] = [];
   const tileByMint = new Map<string, LiveTileItem>();
@@ -437,30 +471,19 @@ export function adaptMeteoraSnapshot(snapshot: SnapshotPayload): AdaptedStageMod
         op: 0.92,
         obTop: Math.round(slot.h * 0.42),
         obH: 14,
+        signals: signalsFor(row.mint),
       };
-      tiles.push(tile);
-      tileByMint.set(row.mint, tile);
+      const stable = reuseTile(tile);
+      tiles.push(stable);
+      tileByMint.set(row.mint, stable);
     });
   };
 
   placeTiles(bullRows, BULL_SLOTS);
   placeTiles(bearRows, BEAR_SLOTS);
 
-  // Place up to 6 featured cards (3 bullish slots + 3 bearish/remaining slots)
-  const cardSource = snapshot.cards.length ? snapshot.cards : snapshot.rows.slice(0, 6);
-  const topCardRows: TokenRow[] = [];
-  const botCardRows: TokenRow[] = [];
-  for (const row of cardSource) {
-    if (isBullRow(row) && topCardRows.length < 3) {
-      topCardRows.push(row);
-    } else if (!isBullRow(row) && botCardRows.length < 3) {
-      botCardRows.push(row);
-    } else if (topCardRows.length < 3) {
-      topCardRows.push(row);
-    } else if (botCardRows.length < 3) {
-      botCardRows.push(row);
-    }
-  }
+  const topCardRows = bullRows.slice(0, 3);
+  const botCardRows = bearRows.slice(0, 3);
 
   const tickets: LiveTicketItem[] = [];
   const ticketByMint = new Map<string, LiveTicketItem>();
@@ -485,66 +508,61 @@ export function adaptMeteoraSnapshot(snapshot: SnapshotPayload): AdaptedStageMod
       top: slot.top,
       h: slot.h,
       bridgeY: slot.bridgeY,
-      cw: Math.round(slot.chartW * 1.43),
-      ch: Math.round(slot.chartH * 1.43),
-      chartW: slot.chartW,
-      chartH: slot.chartH,
     };
-    tickets.push(t);
-    ticketByMint.set(row.mint, t);
+    const stable = reuseTicket(t);
+    tickets.push(stable);
+    ticketByMint.set(row.mint, stable);
   };
 
   topCardRows.forEach((row, idx) => buildTicket(row, idx, idx + 1));
   botCardRows.forEach((row, idx) => buildTicket(row, 3 + idx, idx + 1));
 
-  // Build plume paths from up to 210 observed tokens across [66, 592] -> gate [690] -> lens -> tile
-  const plumeSource = allRows.length ? allRows.slice(0, 210) : snapshot.rows;
+  // Keep all visible targets routable, even in a very one-sided market.
+  const plumeSource = allRows.filter((row, index) => index < 210 || tileByMint.has(row.mint));
   const plumeItems: LivePlumeItem[] = [];
   const byMint = new Map<string, LivePlumeItem>();
+  const ranks = { bu: 0, be: 0 };
+  const counts = { bu: 0, be: 0 };
+  for (const row of plumeSource) counts[isBullRow(row) ? "bu" : "be"]++;
 
   plumeSource.forEach((row, idx) => {
-    const nowY = retToY(row.returnPct, row.netFlowUsd);
-    const side: "bu" | "be" = isBullRow(row) ? "bu" : "be";
-    const spk = row.sparkline;
-    const ptsPath: StagePoint[] = [];
-
-    // Compute baseline from first valid sparkline observation (or baselinePriceUsd)
-    const firstValid =
-      row.baselinePriceUsd && row.baselinePriceUsd > 0
-        ? row.baselinePriceUsd
-        : spk.find((v): v is number => v !== null && v > 0) ?? null;
-
-    if (spk.length >= 2 && firstValid && firstValid > 0) {
-      const steps = spk.length;
-      for (let i = 0; i < steps; i++) {
-        const px = 66 + (i / (steps - 1)) * (592 - 66);
-        const val = spk[i];
-        if (val === null || val <= 0) {
-          ptsPath.push({ x: px, y: zeroY, isGap: true });
-        } else {
-          const pct = ((val - firstValid) / firstValid) * 100;
-          ptsPath.push({ x: px, y: retToY(pct, row.netFlowUsd), isGap: false });
-        }
-      }
-    } else {
-      ptsPath.push({ x: 66, y: zeroY, isGap: false });
-      ptsPath.push({ x: 592, y: nowY, isGap: false });
-    }
-
+    const side = isBullRow(row) ? "bu" : "be";
+    const rank = ranks[side]++;
     const tile = tileByMint.get(row.mint);
+    const fraction = (rank - 19) / Math.max(1, counts[side] - 19);
+    const nowY = tile
+      ? (side === "bu" ? 104 : 1152) + (side === "bu" ? 1 : -1) * rank * 99.8 / 19
+      : zeroY + ((side === "bu" ? 204 : 1052) - zeroY) * (1 - fraction);
+    const signature = `${side}:${nowY}:${tile ? `${tile.x}:${tile.y}:${tile.h}` : ""}`;
+    let geometry = plumeGeometryCache.get(row.mint);
+    if (!geometry || geometry.signature !== signature) {
+      const ptsPath: StagePoint[] = [];
+      for (let step = 0; step <= 32; step++) {
+        const t = step / 32;
+        const bend = t * (2 - t);
+        ptsPath.push({ x: 66 + 526 * t, y: zeroY + (nowY - zeroY) * bend, isGap: false });
+      }
+      const lens: LiveLensCurve | null = tile
+        ? {
+            sx: GATE_X,
+            sy: nowY,
+            cp1x: GATE_X + (tile.x - GATE_X) * .42,
+            cp1y: nowY,
+            cp2x: GATE_X + (tile.x - GATE_X) * .62,
+            cp2y: tile.y + tile.h / 2,
+            ex: tile.x,
+            ey: tile.y + tile.h / 2,
+          }
+        : null;
+      geometry = { signature, ptsPath, lens };
+      if (plumeGeometryCache.size >= OBJECT_CACHE_MAX) {
+        const oldest = plumeGeometryCache.keys().next().value;
+        if (oldest !== undefined) plumeGeometryCache.delete(oldest);
+      }
+      plumeGeometryCache.set(row.mint, geometry);
+    }
+    const { ptsPath, lens } = geometry;
     const ticket = ticketByMint.get(row.mint);
-    const lens: LiveLensCurve | null = tile
-      ? {
-          sx: GATE_X,
-          sy: nowY,
-          cp1x: GATE_X + 64,
-          cp1y: nowY,
-          cp2x: tile.x - 56,
-          cp2y: tile.y + tile.h / 2,
-          ex: tile.x,
-          ey: tile.y + tile.h / 2,
-        }
-      : null;
 
     const item: LivePlumeItem = {
       row,
@@ -570,8 +588,8 @@ export function adaptMeteoraSnapshot(snapshot: SnapshotPayload): AdaptedStageMod
   const chips: LiveGroupChip[] = snapshot.groups.slice(0, 16).map((group) => {
     const isUp = (group.returnPct ?? 0) >= 0;
     const y = isUp
-      ? Math.min(640, 124 + upGroupIdx++ * 42)
-      : Math.min(1110, 732 + dnGroupIdx++ * 42);
+      ? 118 + upGroupIdx++ * 30
+      : 746 + dnGroupIdx++ * 25;
     return { group, y };
   });
 
@@ -599,7 +617,6 @@ export function adaptMeteoraSnapshot(snapshot: SnapshotPayload): AdaptedStageMod
     tickets,
     chips,
     searchItems,
-    minRet,
-    maxRet,
+    market,
   };
 }

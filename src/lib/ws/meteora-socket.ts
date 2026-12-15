@@ -13,7 +13,7 @@ import type {
   TradeTapeItem,
 } from "@/types/meteora";
 
-const MAX_TAPE_ITEMS = 120;
+const MAX_TAPE_ITEMS = 400;
 
 export interface LiveTerminalState {
   connectionState: FeedConnectionState;
@@ -21,6 +21,7 @@ export interface LiveTerminalState {
   lastError: string | null;
   snapshot: SnapshotPayload | null;
   detail: TokenDetailPayload | null;
+  reconnectAttempt: number;
 }
 
 type StateListener = (state: LiveTerminalState) => void;
@@ -43,20 +44,20 @@ function applyDeltaToSnapshot(prev: SnapshotPayload, delta: DeltaPayload): Snaps
     ...prev,
     seq: delta.seq,
     asOf: delta.asOf,
-    coverageStart: delta.coverageStart,
-    completeness: delta.completeness,
+    coverageStart: delta.coverageStart === undefined ? prev.coverageStart : delta.coverageStart,
+    completeness: delta.completeness ?? prev.completeness,
     telemetry: delta.telemetry ?? prev.telemetry,
-    pricedFraction: delta.pricedFraction,
-    venueVolumeUsd: delta.venueVolumeUsd,
-    venueBuyShare: delta.venueBuyShare,
-    totalExecutions: delta.totalExecutions,
-    uniqueSignatures: delta.uniqueSignatures,
-    breadth: delta.breadth,
-    groups: delta.groups,
-    pulsePoints: delta.pulsePoints,
+    pricedFraction: delta.pricedFraction ?? prev.pricedFraction,
+    venueVolumeUsd: delta.venueVolumeUsd ?? prev.venueVolumeUsd,
+    venueBuyShare: delta.venueBuyShare === undefined ? prev.venueBuyShare : delta.venueBuyShare,
+    totalExecutions: delta.totalExecutions ?? prev.totalExecutions,
+    uniqueSignatures: delta.uniqueSignatures ?? prev.uniqueSignatures,
+    breadth: delta.breadth ?? prev.breadth,
+    groups: delta.groups ?? prev.groups,
+    pulsePoints: delta.pulsePoints ?? prev.pulsePoints,
     rows: nextRows,
-    cards: delta.cards,
-    searchUniverse: delta.searchUniverse,
+    cards: delta.cards ?? prev.cards,
+    searchUniverse: delta.searchUniverse ?? prev.searchUniverse,
   };
 }
 
@@ -67,13 +68,13 @@ function mergeTrades(existing: TradeTapeItem[], incoming: TradeTapeItem[]): Trad
     if (seen.has(item.eventKey)) continue;
     seen.add(item.eventKey);
     merged.push(item);
-
   }
   merged.sort((a, b) => b.blockTime - a.blockTime || b.slot - a.slot || b.eventOrdinal - a.eventOrdinal);
   return merged.slice(0, MAX_TAPE_ITEMS);
 }
 
 export class MeteoraSocketClient {
+  onTapeReset?: (tape: TradeTapeItem[]) => void;
   onTrades?: (trades: TradeTapeItem[]) => void;
   private ws: WebSocket | null = null;
   private listeners = new Set<StateListener>();
@@ -83,6 +84,7 @@ export class MeteoraSocketClient {
     lastError: null,
     snapshot: null,
     detail: null,
+    reconnectAttempt: 0,
   };
 
   private market: string;
@@ -97,14 +99,22 @@ export class MeteoraSocketClient {
   private reqCounter = 0;
   private restRequestId = 0;
 
+  private publishTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private restPollTimer: ReturnType<typeof setInterval> | null = null;
   private closed = false;
+  private resetTapeOnNextSnapshot = false;
+  private readonly compactDeltas: boolean;
 
-  constructor(initialSnapshot?: SnapshotPayload | null, initialMarket = "meteora") {
+  constructor(
+    initialSnapshot?: SnapshotPayload | null,
+    initialMarket = "meteora",
+    options: { compactDeltas?: boolean } = {},
+  ) {
     this.market = initialSnapshot?.market ?? initialMarket;
+    this.compactDeltas = options.compactDeltas ?? true;
     if (initialSnapshot) {
       this.window = initialSnapshot.window;
       this.ranking = initialSnapshot.ranking;
@@ -121,11 +131,18 @@ export class MeteoraSocketClient {
     };
   }
 
-  private emit(partial: Partial<LiveTerminalState>) {
+  private publish = () => {
+    if (this.publishTimer) clearTimeout(this.publishTimer);
+    this.publishTimer = null;
+    for (const listener of this.listeners) listener(this.state);
+  };
+
+  // Advance the sequence immediately. Deliver adjacent delta and trade messages
+  // together, without postponing the deadline when another message arrives.
+  private emit(partial: Partial<LiveTerminalState>, batch = false) {
     this.state = { ...this.state, ...partial };
-    for (const listener of this.listeners) {
-      listener(this.state);
-    }
+    if (!batch) this.publish();
+    else this.publishTimer ??= setTimeout(this.publish, 64);
   }
 
   private nextRequestId(prefix: string): string {
@@ -144,6 +161,9 @@ export class MeteoraSocketClient {
 
   disconnect() {
     this.closed = true;
+    this.restRequestId++;
+    if (this.publishTimer) clearTimeout(this.publishTimer);
+    this.publishTimer = null;
     this.stopRestFallback();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
@@ -175,17 +195,22 @@ export class MeteoraSocketClient {
       this.market = next.market;
       this.inspectedMint = null;
       this.activeInspectRequestId = null;
+      this.resetTapeOnNextSnapshot = true;
       this.emit({ snapshot: null, detail: null, connectionState: "synchronizing" });
       resubscribe = true;
     }
     if (next.window && next.window !== this.window) {
       this.window = next.window;
       this.inspectedMint = null;
-      this.emit({ detail: null });
+      this.resetTapeOnNextSnapshot = true;
+      this.emit({ detail: null, connectionState: "synchronizing" });
       resubscribe = true;
     }
     if (next.ranking && next.ranking !== this.ranking) {
       this.ranking = next.ranking;
+      this.inspectedMint = null;
+      this.activeInspectRequestId = null;
+      this.emit({ detail: null, connectionState: "synchronizing" });
       resubscribe = true;
     }
     if (next.search !== undefined && next.search !== this.search) {
@@ -244,8 +269,12 @@ export class MeteoraSocketClient {
       const data = (await res.json()) as SnapshotPayload;
       if (request !== this.restRequestId || this.activeSubscriptionId) return;
       if (data.market !== this.market || data.window !== this.window || data.ranking !== this.ranking) return;
+      const priorTape = this.resetTapeOnNextSnapshot ? [] : (this.state.snapshot?.tape ?? []);
+      this.resetTapeOnNextSnapshot = false;
+      const tape = mergeTrades(data.tape, priorTape);
+      this.onTapeReset?.(tape);
       this.emit({
-        snapshot: data,
+        snapshot: { ...data, tape },
         connectionState: data.completeness,
         lastUpdatedAt: Date.now(),
         lastError: null,
@@ -292,29 +321,37 @@ export class MeteoraSocketClient {
       return;
     }
 
-    this.emit({
-      connectionState: this.state.snapshot ? "disconnected" : "connecting",
-    });
+    if (!this.state.snapshot) this.emit({ connectionState: "connecting" });
 
     const socket = new WebSocket(this.getWsUrl());
     this.ws = socket;
 
+    let lastMessage = Date.now();
     socket.onopen = () => {
+      if (socket !== this.ws || this.closed) return;
+      lastMessage = Date.now();
       this.reconnectAttempt = 0;
-      this.emit({ lastError: null });
+      this.emit({ lastError: null, connectionState: "synchronizing", reconnectAttempt: 0 });
       this.sendSubscribe();
 
       if (this.pingTimer) clearInterval(this.pingTimer);
       this.pingTimer = setInterval(() => {
-        if (this.ws?.readyState === WebSocket.OPEN) {
+        if (socket.readyState === WebSocket.OPEN) {
+          // The server sends a heartbeat every 15s, including on idle markets.
+          if (Date.now() - lastMessage > 35000) {
+            socket.close(4000, "Feed heartbeat timeout");
+            return;
+          }
           this.send({ type: "ping", requestId: null });
         }
       }, 20_000);
     };
 
     socket.onmessage = (event) => {
+      if (socket !== this.ws || this.closed) return;
       try {
         const msg = JSON.parse(String(event.data)) as ServerWsMessage;
+        lastMessage = Date.now();
         this.handleMessage(msg);
       } catch {
         // Ignore malformed frame
@@ -322,36 +359,60 @@ export class MeteoraSocketClient {
     };
 
     socket.onerror = () => {
+      if (socket !== this.ws || this.closed) return;
       this.startRestFallback();
       this.emit({
-        connectionState: this.state.snapshot ? this.state.snapshot.completeness : "disconnected",
+        connectionState: "disconnected",
         lastError: "WebSocket transport error",
       });
     };
 
     socket.onclose = () => {
+      if (socket !== this.ws || this.closed) return;
       this.activeSubscriptionId = null;
       if (this.pingTimer) {
         clearInterval(this.pingTimer);
         this.pingTimer = null;
       }
       this.ws = null;
-      if (this.closed) return;
 
       this.startRestFallback();
-      this.emit({
-        connectionState: this.state.snapshot ? this.state.snapshot.completeness : "disconnected",
-      });
       this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 7);
+      this.emit({
+        connectionState: "disconnected",
+        reconnectAttempt: this.reconnectAttempt,
+      });
       const baseMs = Math.min(500 * 2 ** this.reconnectAttempt, 15_000);
       const jitter = Math.floor(Math.random() * 450);
       this.reconnectTimer = setTimeout(() => this.openSocket(), baseMs + jitter);
     };
   }
 
+  retryNow() {
+    if (this.closed) return;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      const previous = this.ws;
+      this.ws = null;
+      try {
+        previous.close();
+      } catch {
+        // ignore close errors
+      }
+    }
+    this.reconnectAttempt = 0;
+    this.emit({ connectionState: "synchronizing", lastError: null, reconnectAttempt: 0 });
+    this.openSocket();
+    this.startRestFallback();
+  }
+
   private sendSubscribe() {
     const reqId = this.nextRequestId("sub");
     this.activeRequestId = reqId;
+    if (this.state.connectionState !== "synchronizing") this.emit({ connectionState: "synchronizing" });
     this.activeSubscriptionId = null;
     this.activeInspectRequestId = this.inspectedMint ? reqId : null;
     this.restRequestId++;
@@ -363,6 +424,7 @@ export class MeteoraSocketClient {
       ranking: this.ranking,
       mint: this.inspectedMint,
       search: this.search.trim() ? this.search.trim() : null,
+      compactDeltas: this.compactDeltas,
     });
   }
 
@@ -376,13 +438,18 @@ export class MeteoraSocketClient {
     const now = Date.now();
     switch (msg.type) {
       case "snapshot": {
-        if (msg.requestId !== this.activeRequestId || msg.market !== this.market) {
+        if (msg.requestId !== this.activeRequestId || msg.market !== this.market ||
+            msg.window !== this.window || msg.ranking !== this.ranking) {
           return; // Discard late snapshot from superseded window/ranking subscription
         }
         this.stopRestFallback();
         this.activeSubscriptionId = msg.subscriptionId;
+        const priorTape = this.resetTapeOnNextSnapshot ? [] : (this.state.snapshot?.tape ?? []);
+        this.resetTapeOnNextSnapshot = false;
+        const tape = mergeTrades(msg.tape, priorTape);
+        this.onTapeReset?.(tape);
         this.emit({
-          snapshot: msg,
+          snapshot: { ...msg, tape },
           connectionState: msg.completeness,
           lastUpdatedAt: now,
           lastError: null,
@@ -395,7 +462,8 @@ export class MeteoraSocketClient {
         }
         const current = this.state.snapshot;
         if (!current) return;
-        if (msg.prevSeq !== current.seq && msg.seq !== current.seq) {
+        if (msg.seq <= current.seq) return;
+        if (msg.prevSeq !== current.seq) {
           // Sequence gap -> request fresh snapshot
           this.sendSubscribe();
           return;
@@ -403,9 +471,9 @@ export class MeteoraSocketClient {
         const updated = applyDeltaToSnapshot(current, msg);
         this.emit({
           snapshot: updated,
-          connectionState: msg.completeness,
+          connectionState: msg.completeness ?? current.completeness,
           lastUpdatedAt: now,
-        });
+        }, true);
         return;
       }
       case "trades": {
@@ -420,15 +488,21 @@ export class MeteoraSocketClient {
           seen.add(item.eventKey);
           return true;
         });
-        if (fresh.length) this.onTrades?.(fresh);
+        if (!fresh.length) return;
+        this.onTrades?.(fresh);
+        // Dedicated tape consumers paint independently of the ranking tree.
+        // Keep history for reconnects without publishing a full React update.
+        if (this.onTapeReset && this.onTrades) {
+          this.state = { ...this.state, snapshot: { ...current, tape: fresh.concat(current.tape).slice(0, MAX_TAPE_ITEMS) }, lastUpdatedAt: now };
+          return;
+        }
         this.emit({
           snapshot: {
             ...current,
-            seq: Math.max(current.seq, msg.seq),
             tape: mergeTrades(current.tape, msg.trades),
           },
           lastUpdatedAt: now,
-        });
+        }, true);
         return;
       }
       case "detail": {
@@ -441,12 +515,8 @@ export class MeteoraSocketClient {
         });
         return;
       }
-      case "heartbeat": {
-        this.emit({
-          connectionState: this.state.snapshot ? this.state.snapshot.completeness : "synchronizing",
-        });
+      case "heartbeat":
         return;
-      }
       case "resync_required": {
         if (!this.activeSubscriptionId || msg.subscriptionId === this.activeSubscriptionId) {
           this.sendSubscribe();

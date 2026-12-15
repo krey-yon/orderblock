@@ -32,9 +32,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!backend/.env.example
 
 # vercel
 .vercel
+
+# local tooling and generated artifacts
+.opencode/
+.verify-artifacts/
+/output/
+/crypto-swarm-100.html
+/ui-swarm-100.html
+/data/
 
 # typescript
 *.tsbuildinfo

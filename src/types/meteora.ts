@@ -61,6 +61,13 @@ export interface TokenRow {
   eligible: boolean;
   venues?: string[];
   vwapUsd?: number | null;
+  directionalCvdUsd?: number;
+  ofiScore?: number;
+  arbVolumeUsd?: number;
+  whaleNetFlowUsd?: number;
+  whaleSwaps?: number;
+  sweepCount?: number;
+  sandwichCount?: number;
   sparkline: Array<number | null>;
   cardOhlcv?: OhlcvCandle[];
 }
@@ -89,6 +96,10 @@ export interface TradeTapeItem {
   quoteMint: string | null;
   variant: string;
   traderWallet: string | null;
+  isArb?: boolean;
+  isWhale?: boolean;
+  isSweep?: boolean;
+  isSandwich?: boolean;
 }
 
 export interface OhlcvCandle {
@@ -125,6 +136,12 @@ export interface TokenDetailPayload {
   priceUsd: number | null;
   returnPct: number | null;
   vwapUsd: number | null;
+  directionalCvdUsd?: number;
+  ofiScore?: number;
+  arbVolumeUsd?: number;
+  whaleNetFlowUsd?: number;
+  sweepCount?: number;
+  sandwichCount?: number;
   buyUsd: number;
   sellUsd: number;
   volumeUsd: number;
@@ -200,21 +217,21 @@ export interface DeltaPayload {
   prevSeq: number;
   seq: number;
   asOf: number;
-  coverageStart: number | null;
-  completeness: CompletenessStatus;
+  coverageStart?: number | null;
+  completeness?: CompletenessStatus;
   telemetry?: IngestTelemetry;
-  pricedFraction: number;
-  venueVolumeUsd: number;
-  venueBuyShare: number | null;
-  totalExecutions: number;
-  uniqueSignatures: number;
-  breadth: BreadthInfo;
-  groups: GroupMetric[];
-  pulsePoints: Array<number | null>;
+  pricedFraction?: number;
+  venueVolumeUsd?: number;
+  venueBuyShare?: number | null;
+  totalExecutions?: number;
+  uniqueSignatures?: number;
+  breadth?: BreadthInfo;
+  groups?: GroupMetric[];
+  pulsePoints?: Array<number | null>;
   upserts: TokenRow[];
   removals: string[];
-  cards: TokenRow[];
-  searchUniverse: TokenRow[];
+  cards?: TokenRow[];
+  searchUniverse?: TokenRow[];
 }
 
 export type ServerWsMessage =
@@ -235,6 +252,7 @@ export type ClientWsMessage =
       ranking: RankingMode;
       mint?: string | null;
       search?: string | null;
+      compactDeltas?: boolean;
     }
   | {
       type: "inspect";

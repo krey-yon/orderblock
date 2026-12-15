@@ -61,7 +61,10 @@ const KNOWN_NON_SWAP_DISCS: [[u8; 8]; 41] = [
 /// 0..8 discriminator, 8..40 token_x_mint, 40..72 token_y_mint, 72..104 reserve_x, 104..136 reserve_y.
 pub fn decode_dlmm_pro_pool_account(data: &[u8]) -> Result<DecodedLbPair, String> {
     if data.len() < 136 {
-        return Err(format!("DLMM Pro Pool account too short: {} bytes", data.len()));
+        return Err(format!(
+            "DLMM Pro Pool account too short: {} bytes",
+            data.len()
+        ));
     }
     if data[0..8] != DLMM_PRO_POOL_DISCRIMINATOR {
         return Err("Invalid DLMM Pro Pool discriminator".to_string());

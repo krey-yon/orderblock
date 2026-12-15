@@ -5,6 +5,7 @@ use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::{SinkExt, StreamExt};
+use std::time::Duration;
 use tokio_tungstenite::tungstenite::Message as UpstreamMsg;
 
 #[derive(Clone)]
@@ -16,6 +17,10 @@ pub struct ProxyConfig {
 
 impl ProxyConfig {
     pub fn new(upstream: &str) -> Self {
+        Self::with_timeout(upstream, Duration::from_secs(30))
+    }
+
+    pub fn with_timeout(upstream: &str, timeout: Duration) -> Self {
         let base = upstream.trim_end_matches('/').to_string();
         let ws_base = if let Some(rest) = base.strip_prefix("https://") {
             format!("wss://{rest}")
@@ -26,6 +31,8 @@ impl ProxyConfig {
         };
         Self {
             client: reqwest::Client::builder()
+                .connect_timeout(Duration::from_secs(5))
+                .timeout(timeout)
                 .redirect(reqwest::redirect::Policy::none())
                 .build()
                 .expect("proxy reqwest client"),
@@ -92,12 +99,18 @@ pub async fn proxy_fallback(State(proxy): State<ProxyConfig>, req: Request) -> R
         builder = builder.header(k, v);
     }
 
-    let Ok(upstream_resp) = builder.send().await else {
-        return (
-            StatusCode::BAD_GATEWAY,
-            "Frontend upstream is starting or unavailable",
-        )
-            .into_response();
+    let upstream_resp = match builder.send().await {
+        Ok(resp) => resp,
+        Err(err) if err.is_timeout() => {
+            return (StatusCode::GATEWAY_TIMEOUT, "Frontend upstream timed out").into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                "Frontend upstream is starting or unavailable",
+            )
+                .into_response();
+        }
     };
 
     let status = upstream_resp.status();
@@ -175,5 +188,39 @@ async fn forward_ws(client_ws: WebSocket, target_ws: String) {
     tokio::select! {
         _ = c_to_u => {},
         _ = u_to_c => {},
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::Router;
+    use axum::routing::{any, get};
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn returns_504_when_upstream_exceeds_proxy_timeout() {
+        let upstream_app = Router::new().route(
+            "/slow",
+            get(|| async {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                "too late"
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind slow upstream");
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, upstream_app).await;
+        });
+
+        let proxy = ProxyConfig::with_timeout(&format!("http://{addr}"), Duration::from_millis(50));
+        let app = Router::new().fallback(any(proxy_fallback).with_state(proxy));
+        let res = app
+            .oneshot(Request::builder().uri("/slow").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::GATEWAY_TIMEOUT);
     }
 }

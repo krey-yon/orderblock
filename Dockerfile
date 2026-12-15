@@ -27,7 +27,7 @@ RUN pnpm build
 
 FROM node:22-slim AS runtime
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl wget tini \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=backend-builder /build/target/release/orderblock-backend /usr/local/bin/orderblock-backend

@@ -7,7 +7,7 @@
 .verify-artifacts
 node_modules
 output
-data
+/data
 docs
 *.db
 *.db-wal

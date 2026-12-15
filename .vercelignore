@@ -4,5 +4,15 @@ node_modules
 backend
 /data
 output
+docs
+scripts
+.opencode
+.verify-artifacts
+.github
+TODO.md
+.vercel
+.env
+.env.*
+*.html
 public/sidebar-drafts.html
 tsconfig.tsbuildinfo

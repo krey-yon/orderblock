@@ -2,15 +2,12 @@
 
 ## Market / venue scope
 
-- [ ] Add PumpSwap (`pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA`), the largest missing venue.
-- [ ] Add BisonFi (`BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi`).
-- [ ] Add the prop-AMM cluster: Tessera V (`TessVdML9pBGgG9yGks7o4HewRaXVAMuoVj4x83GLQH`), Manifest (`MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms`), GoonFi V2 (`goonuddtQRrWqqn5nFyczVKaie28f3kDkHWkHtURSLE`), Scorch (`SCoRcH8c2dpjvcJD6FiPbCSQyQgu3PcUAWj2Xxx3mqn`), SolFi V2 (`SV2EYYJyRz2YhfXwXnhNAevDEui5Q6yrfyo13WtupPF`).
-- [ ] Add the long tail: Phoenix (`PhoeNiXZ8ByJGLkxNfZRnkUfjvmuYqLR89jjFHGqdXY`), Lifinity, Saros, Aquifer, AlphaQ, ZeroFi, HumidiFi.
-- [ ] Before each venue, confirm the program is still active and write a decoder with swap-only tests.
+- [ ] See [docs/solana-dex-coverage.md](docs/solana-dex-coverage.md) for the 17 supported brands / 30 program addresses and the per-brand variant/route caveats.
+- [ ] Close the remaining long-tail decoder gaps listed in the coverage doc, confirming each program is active and adding swap-only replay fixtures per venue.
 
 ## RPC / ingest budget
 
-- [ ] Upgrade the Helius plan when the current budget is no longer enough, then raise `RPC_MIN_INTERVAL_MS` from 280 (currently caps us at ~3.6 req/s) and `RPC_MAX_CONCURRENCY`.
+- [ ] Upgrade the Helius plan when the current budget is no longer enough, then raise `RPC_GLOBAL_MAX_RPS`, `RPC_MIN_INTERVAL_MS`, and `RPC_MAX_CONCURRENCY` within the plan limits.
 - [ ] Revisit backfill gating thresholds (`queue_age_ms > 5000` pause) once coverage is continuous.
 
 ## Decoder observability
@@ -27,6 +24,7 @@
 
 ## UI
 
+- [ ] Add a deterministic replay mode for live-feed outages (`?fixture=1` currently only shows the fixture banner).
 - [ ] Virtualize the trade tape drawer before raising the 400-row cap further.
 - [ ] Revisit the snapshot caps (40 rows, 40 tape items) once the feed is faster.
 - [ ] Re-check the 55 % of mints excluded by `MIN_LIQUIDITY_USD` / `MIN_SWAPS_WINDOW`.

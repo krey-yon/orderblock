@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BACKEND_PORT="${BACKEND_PORT:-${PORT:-8080}}"
-FRONTEND_PORT="${FRONTEND_PORT:-3000}"
+BACKEND_PORT="${BACKEND_PORT:-${PORT:-3000}}"
+FRONTEND_PORT="${FRONTEND_PORT:-8080}"
 DATABASE_URL="${DATABASE_URL:-sqlite:///app/data/orderblock.db?mode=rwc}"
 
 mkdir -p /app/data

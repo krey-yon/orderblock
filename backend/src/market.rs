@@ -3,10 +3,13 @@ use crate::analytics::{
     TokenDetailPayload, capture_catalog, capture_swaps, collect_keys,
 };
 use crate::venues::Market;
+use futures_util::FutureExt;
 use std::collections::{HashMap, HashSet};
+use std::panic::AssertUnwindSafe;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{OnceCell, RwLock, RwLockMappedWriteGuard, RwLockReadGuard, RwLockWriteGuard};
+use tracing::warn;
 
 const SNAPSHOT_REFRESH_MIN_INTERVAL: Duration = Duration::from_secs(1);
 const SNAPSHOT_MAX_STALE: Duration = Duration::from_secs(120);
@@ -152,11 +155,25 @@ impl MarketState {
         cache.refreshing.remove(&key);
     }
 
+    async fn clear_refreshing(&self, key: SnapshotKey) {
+        let data = self.inner.read().await;
+        let mut cache = data.snapshots.lock().unwrap();
+        cache.refreshing.remove(&key);
+    }
+
     fn spawn_refresh(&self, key: SnapshotKey) {
         let state = self.clone();
         tokio::spawn(async move {
-            let snapshot = state.compute_ranked(key).await;
-            state.store_snapshot(key, snapshot).await;
+            match AssertUnwindSafe(state.compute_ranked(key))
+                .catch_unwind()
+                .await
+            {
+                Ok(snapshot) => state.store_snapshot(key, snapshot).await,
+                Err(_) => {
+                    warn!("market snapshot refresh panicked; clearing in-flight marker");
+                    state.clear_refreshing(key).await;
+                }
+            }
         });
     }
 
@@ -169,7 +186,7 @@ impl MarketState {
         let key = (market, window, ranking);
         enum Action {
             Cached(Arc<RankedSnapshot>, bool),
-            Compute,
+            StartRefresh,
             Wait,
         }
 
@@ -201,13 +218,13 @@ impl MarketState {
                         Action::Wait
                     } else {
                         cache.refreshing.insert(key);
-                        Action::Compute
+                        Action::StartRefresh
                     }
                 } else if cache.refreshing.contains(&key) {
                     Action::Wait
                 } else {
                     cache.refreshing.insert(key);
-                    Action::Compute
+                    Action::StartRefresh
                 }
             };
 
@@ -221,10 +238,9 @@ impl MarketState {
                 Action::Wait => {
                     tokio::time::sleep(Duration::from_millis(25)).await;
                 }
-                Action::Compute => {
-                    let snapshot = self.compute_ranked(key).await;
-                    self.store_snapshot(key, snapshot.clone()).await;
-                    return snapshot;
+                Action::StartRefresh => {
+                    self.spawn_refresh(key);
+                    tokio::time::sleep(Duration::from_millis(25)).await;
                 }
             }
         }

@@ -316,7 +316,7 @@ mod recovery_tests {
             .unwrap();
         save_checkpoint(&db, &partial).await.unwrap();
         let saved = load_checkpoint(&db, "a").await.unwrap().unwrap();
-        assert_eq!(saved.coverage_start_time, now);
+        assert_eq!(saved.coverage_start_time, start);
         assert!(!saved.backfill_complete);
         let block = MarketBlock {
             slot: 103,

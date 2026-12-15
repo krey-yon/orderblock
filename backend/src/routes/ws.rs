@@ -415,6 +415,9 @@ async fn handle_ws(socket: WebSocket, state: AppState) {
                     .snapshot(sub.market, sub.window, sub.ranking, &sub.subscription_id, sub.search.as_deref())
                     .await;
                 if snap.seq == sub.last_seq {
+                    // The shared snapshot cache is stale-while-revalidate; keep the
+                    // delta dirty so the refreshed snapshot is delivered promptly.
+                    dirty_delta = true;
                     continue;
                 }
                 let prev_seq = sub.last_seq;

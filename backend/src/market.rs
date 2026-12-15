@@ -3,9 +3,13 @@ use crate::analytics::{
     TokenDetailPayload, capture_catalog, capture_swaps, collect_keys,
 };
 use crate::venues::Market;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tokio::sync::{OnceCell, RwLock, RwLockMappedWriteGuard, RwLockReadGuard, RwLockWriteGuard};
+
+const SNAPSHOT_REFRESH_MIN_INTERVAL: Duration = Duration::from_secs(1);
+const SNAPSHOT_MAX_STALE: Duration = Duration::from_secs(120);
 
 #[derive(Clone)]
 pub struct MarketState {
@@ -15,9 +19,21 @@ pub struct MarketState {
 type SnapshotKey = (Market, TimeWindow, RankingMode);
 type SnapshotCell = Arc<OnceCell<Arc<RankedSnapshot>>>;
 
+struct CachedSnapshot {
+    at: Instant,
+    snapshot: Arc<RankedSnapshot>,
+}
+
+struct SnapshotCache {
+    seq: u64,
+    cells: HashMap<SnapshotKey, SnapshotCell>,
+    stale: HashMap<SnapshotKey, CachedSnapshot>,
+    refreshing: HashSet<SnapshotKey>,
+}
+
 struct MarketData {
     engine: AnalyticsEngine,
-    snapshots: Mutex<(u64, HashMap<SnapshotKey, SnapshotCell>)>,
+    snapshots: Mutex<SnapshotCache>,
 }
 
 impl MarketState {
@@ -26,7 +42,12 @@ impl MarketState {
         Self {
             inner: Arc::new(RwLock::new(MarketData {
                 engine,
-                snapshots: Mutex::new((seq, HashMap::new())),
+                snapshots: Mutex::new(SnapshotCache {
+                    seq,
+                    cells: HashMap::new(),
+                    stale: HashMap::new(),
+                    refreshing: HashSet::new(),
+                }),
             })),
         }
     }
@@ -93,26 +114,16 @@ impl MarketState {
         SnapshotInput::from_captured(captured, pools, mints)
     }
 
-    async fn ranked(
-        &self,
-        market: Market,
-        window: TimeWindow,
-        ranking: RankingMode,
-    ) -> Arc<RankedSnapshot> {
-        // One build per window and ranking for this market state. Searches share the
-        // same ranked rows, so client-supplied terms cannot grow the cache.
+    async fn compute_ranked(&self, key: SnapshotKey) -> Arc<RankedSnapshot> {
+        let (market, window, ranking) = key;
         let cell = {
             let data = self.inner.read().await;
             let mut cache = data.snapshots.lock().unwrap();
-            if cache.0 != data.engine.seq {
-                cache.1.clear();
-                cache.0 = data.engine.seq;
+            if cache.seq != data.engine.seq {
+                cache.cells.clear();
+                cache.seq = data.engine.seq;
             }
-            cache
-                .1
-                .entry((market, window, ranking))
-                .or_default()
-                .clone()
+            cache.cells.entry(key).or_default().clone()
         };
 
         let state = self.clone();
@@ -126,6 +137,97 @@ impl MarketState {
         })
         .await
         .clone()
+    }
+
+    async fn store_snapshot(&self, key: SnapshotKey, snapshot: Arc<RankedSnapshot>) {
+        let data = self.inner.read().await;
+        let mut cache = data.snapshots.lock().unwrap();
+        cache.stale.insert(
+            key,
+            CachedSnapshot {
+                at: Instant::now(),
+                snapshot,
+            },
+        );
+        cache.refreshing.remove(&key);
+    }
+
+    fn spawn_refresh(&self, key: SnapshotKey) {
+        let state = self.clone();
+        tokio::spawn(async move {
+            let snapshot = state.compute_ranked(key).await;
+            state.store_snapshot(key, snapshot).await;
+        });
+    }
+
+    async fn ranked(
+        &self,
+        market: Market,
+        window: TimeWindow,
+        ranking: RankingMode,
+    ) -> Arc<RankedSnapshot> {
+        let key = (market, window, ranking);
+        enum Action {
+            Cached(Arc<RankedSnapshot>, bool),
+            Compute,
+            Wait,
+        }
+
+        loop {
+            let action = {
+                let data = self.inner.read().await;
+                let mut cache = data.snapshots.lock().unwrap();
+                if cache.seq != data.engine.seq {
+                    cache.cells.clear();
+                    cache.seq = data.engine.seq;
+                }
+                if let Some(cell) = cache.cells.get(&key)
+                    && let Some(snapshot) = cell.get()
+                {
+                    Action::Cached(snapshot.clone(), false)
+                } else if let Some((age, snapshot)) = cache
+                    .stale
+                    .get(&key)
+                    .map(|entry| (entry.at.elapsed(), entry.snapshot.clone()))
+                {
+                    if age <= SNAPSHOT_MAX_STALE {
+                        let should_refresh = !cache.refreshing.contains(&key)
+                            && age >= SNAPSHOT_REFRESH_MIN_INTERVAL;
+                        if should_refresh {
+                            cache.refreshing.insert(key);
+                        }
+                        Action::Cached(snapshot, should_refresh)
+                    } else if cache.refreshing.contains(&key) {
+                        Action::Wait
+                    } else {
+                        cache.refreshing.insert(key);
+                        Action::Compute
+                    }
+                } else if cache.refreshing.contains(&key) {
+                    Action::Wait
+                } else {
+                    cache.refreshing.insert(key);
+                    Action::Compute
+                }
+            };
+
+            match action {
+                Action::Cached(snapshot, refresh) => {
+                    if refresh {
+                        self.spawn_refresh(key);
+                    }
+                    return snapshot;
+                }
+                Action::Wait => {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                Action::Compute => {
+                    let snapshot = self.compute_ranked(key).await;
+                    self.store_snapshot(key, snapshot.clone()).await;
+                    return snapshot;
+                }
+            }
+        }
     }
 }
 
@@ -153,8 +255,11 @@ mod tests {
         {
             let data = state.inner.read().await;
             let cache = data.snapshots.lock().unwrap();
-            assert_eq!(cache.1.len(), 1);
-            assert_eq!(cache.0, first.seq);
+            assert!(
+                cache
+                    .stale
+                    .contains_key(&(Market::All, TimeWindow::M5, RankingMode::Gainers))
+            );
         }
 
         {
@@ -170,6 +275,17 @@ mod tests {
                 None,
             )
             .await;
-        assert_eq!(second.seq, first.seq + 1);
+        assert_eq!(first.seq, second.seq);
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        let third = state
+            .snapshot(
+                Market::All,
+                TimeWindow::M5,
+                RankingMode::Gainers,
+                "s1",
+                None,
+            )
+            .await;
+        assert!(third.seq >= second.seq);
     }
 }

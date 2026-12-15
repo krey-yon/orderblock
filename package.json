@@ -9,7 +9,7 @@
     "start": "next start",
     "start:terminal": "START_MODE=prod bash ./start.sh",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs scripts/check-terminal-sync.mjs scripts/check-trade-stream.mjs",
     "test:signals": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-signals.mjs"
   },
